@@ -138,12 +138,25 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const roleItems = navItemsForRole(profile.role).filter(item =>
     item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true
   );
+  const hasSpecialty = profile.role === 'expert' && (
+    profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
+  );
+  const specialistKeys = new Set<PageKey>([
+    'dashboard', 'profile', 'leave', 'messages',
+    ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
+    ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
+    ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+  ]);
   const items = profile.is_disciplinary_committee
     ? roleItems.filter(item => item.key === 'secretariat' || item.key === 'archive' || item.key === 'profile')
-    : roleItems;
+    : hasSpecialty
+      ? roleItems.filter(item => specialistKeys.has(item.key))
+      : roleItems;
   const mobileKeys: PageKey[] = profile.is_disciplinary_committee
     ? ['secretariat', 'archive', 'profile']
-    : mobileNavKeysForRole(profile.role);
+    : hasSpecialty
+      ? ['dashboard', ...items.map(item => item.key).filter(key => key !== 'dashboard')]
+      : mobileNavKeysForRole(profile.role);
   const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
