@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Clipboard, Wand2 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 type DocumentKind = 'letter' | 'reply' | 'minutes' | 'agenda' | 'report' | 'summary' | 'actions';
 
@@ -20,6 +21,8 @@ export default function AdministrativeWritingAssistant() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const [context, setContext] = useState('');
   const [copied, setCopied] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const prompt = useMemo(() => {
     const selected = KINDS.find(item => item.value === kind)!;
     return [
@@ -31,6 +34,37 @@ export default function AdministrativeWritingAssistant() {
       'یادداشت‌ها یا متن مبنا:\n' + notes.trim(),
     ].filter(Boolean).join('\n\n');
   }, [kind, notes, context]);
+
+  async function generateDraft() {
+    if (!notes.trim() || generating) return;
+    setGenerating(true);
+    setErrorMessage('');
+    try {
+      const { data, error } = await supabase.functions.invoke<{ draft?: string; error?: string }>(
+        'administrative-writing',
+        { body: { kind, notes: notes.trim(), context: context.trim() } },
+      );
+      if (error) {
+        const response = (error as { context?: Response }).context;
+        if (response) {
+          try {
+            const payload = await response.clone().json() as { error?: string };
+            if (payload.error) throw new Error(payload.error);
+          } catch (cause) {
+            if (cause instanceof Error && cause.message !== 'Unexpected end of JSON input') throw cause;
+          }
+        }
+        throw new Error(error.message || 'ارتباط با سرویس نگارش هوشمند برقرار نشد.');
+      }
+      if (!data?.draft?.trim()) throw new Error(data?.error || 'پیش‌نویس معتبری دریافت نشد.');
+      setDraft(data.draft.trim());
+      requestAnimationFrame(() => editorRef.current?.focus());
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'تولید پیش‌نویس انجام نشد؛ دوباره تلاش کنید.');
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   function wrapSelection(before: string, after = before) {
     const editor = editorRef.current;
@@ -49,7 +83,7 @@ export default function AdministrativeWritingAssistant() {
   function prefixLine(prefix: string) {
     const editor = editorRef.current;
     const start = editor?.selectionStart ?? draft.length;
-    const lineStart = draft.lastIndexOf('\\n', Math.max(0, start - 1)) + 1;
+    const lineStart = draft.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
     setDraft(draft.slice(0, lineStart) + prefix + draft.slice(lineStart));
     requestAnimationFrame(() => {
       editor?.focus();
@@ -95,7 +129,7 @@ export default function AdministrativeWritingAssistant() {
         <Wand2 size={18} className="text-brand-600" />
         <div>
           <h3 className="font-bold">دستیار تدوین اسناد اداری</h3>
-          <p className="text-xs text-ink-600">آماده‌سازی دستور دقیق برای نگارش و بازبینی پیش‌نویس‌ها</p>
+          <p className="text-xs text-ink-600">تولید پیش‌نویس فارسی با هوش مصنوعی و امکان ویرایش پیش از استفاده رسمی</p>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -115,21 +149,25 @@ export default function AdministrativeWritingAssistant() {
         <textarea className="field-input min-h-32" value={notes} onChange={event => setNotes(event.target.value)} placeholder="هرچه در اختیار دارید وارد کنید؛ حتی یادداشت‌های کوتاه و نامرتب..." />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" disabled={!notes.trim()} onClick={() => void copyPrompt()}>
-          <Clipboard size={15} />
-          کپی دستور نگارش
+        <button type="button" className="btn" disabled={!notes.trim() || generating} onClick={() => void generateDraft()}>
+          <Wand2 size={15} />
+          {generating ? 'در حال تهیه پیش‌نویس…' : 'تولید پیش‌نویس با هوش مصنوعی'}
         </button>
-        <span className="text-xs text-ink-500">دستور را در ابزار هوش مصنوعی اجرا کنید و پاسخ را در ویرایشگر پایین قرار دهید.</span>
+        <button type="button" className="btn btn-secondary" disabled={!notes.trim() || generating} onClick={() => void copyPrompt()}>
+          <Clipboard size={15} />
+          {copied ? 'کپی شد' : 'کپی دستور جایگزین'}
+        </button>
       </div>
+      {errorMessage && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
       <details className="rounded-lg bg-ink-50 p-3">
-        <summary className="cursor-pointer text-xs font-semibold">مشاهده دستور آماده</summary>
+        <summary className="cursor-pointer text-xs font-semibold">مشاهده دستور آماده برای استفاده جایگزین</summary>
         <pre className="mt-2 whitespace-pre-wrap break-words text-xs leading-6 text-ink-700">{prompt}</pre>
       </details>
 
       <div className="flex flex-col gap-2 border-t border-ink-200 pt-4">
         <div>
           <h4 className="font-bold">ویرایشگر پیش‌نویس</h4>
-          <p className="mt-1 text-xs text-ink-500">متن تولیدشده یا نوشته خودتان را اینجا وارد و اصلاح کنید. قالب‌بندی به‌صورت Markdown ذخیره می‌شود.</p>
+          <p className="mt-1 text-xs text-ink-500">پیش‌نویس تولیدشده یا متن خودتان را بازبینی و اصلاح کنید؛ متن تا زمان تأیید انسانی پیش‌نویس محسوب می‌شود.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-tiny" onClick={() => wrapSelection('**')}>پررنگ</button>
@@ -144,7 +182,7 @@ export default function AdministrativeWritingAssistant() {
           onChange={event => setDraft(event.target.value)}
           rows={14}
           className="field-input min-h-[280px] resize-y leading-8"
-          placeholder="پیش‌نویس نامه، صورت‌جلسه یا گزارش را اینجا بنویسید یا از پاسخ ابزار هوش مصنوعی جای‌گذاری کنید…"
+          placeholder="پیش‌نویس نامه، صورت‌جلسه یا گزارش در این قسمت نمایش داده می‌شود…"
           aria-label="ویرایشگر متن پیش‌نویس"
         />
         <div className="flex flex-wrap gap-2">
@@ -157,7 +195,7 @@ export default function AdministrativeWritingAssistant() {
           <button type="button" className="btn btn-secondary" disabled={!draft} onClick={() => setDraft('')}>پاک‌کردن ویرایشگر</button>
         </div>
       </div>
-      <p className="text-[11px] text-ink-500">تولید خودکار متن با مدل هوش مصنوعی هنوز به اتصال سرویس جداگانه نیاز دارد؛ این ویرایشگر امکان نوشتن، اصلاح و آماده‌سازی خروجی را داخل سامانه فراهم می‌کند.</p>
+      <p className="text-[11px] text-ink-500">پیش‌نویس‌ها را پیش از ثبت یا ارسال رسمی بازبینی کنید؛ اطلاعات ناقص باید تکمیل و صحت شماره‌ها و تاریخ‌ها کنترل شود.</p>
     </section>
   );
 }
