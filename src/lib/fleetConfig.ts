@@ -11,7 +11,6 @@ import {
   Gavel,
   MessageSquare,
   Settings,
-  UserCheck,
   UserCog,
   UserCircle,
   Users,
