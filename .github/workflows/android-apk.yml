@@ -29,7 +29,7 @@ jobs:
       - name: Install web dependencies
         run: npm ci
       - name: Install Capacitor toolchain
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 sharp
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 sharp pngjs
       - name: Build production web application
         run: npm run build
       - name: Verify production web bundle
@@ -63,28 +63,41 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
-          import { mkdir, rm } from 'node:fs/promises';
+          import { PNG } from 'pngjs';
+          import { readFile, mkdir, rm } from 'node:fs/promises';
           import { join } from 'node:path';
 
           const source = 'public/icons/icon-512.png';
           const androidRes = 'android/app/src/main/res';
-          const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 
-          // Keep density-specific PNGs and add a no-density PNG as a universal fallback.
+          // Decode while tolerating stale PNG chunk CRCs, then re-encode a canonical PNG.
+          const input = await readFile(source);
+          const decoded = PNG.sync.read(input, { checkCRC: false });
+          if (!decoded.width || !decoded.height || decoded.width !== decoded.height) {
+            throw new Error(`Launcher source must be a non-empty square PNG; got ${decoded.width}x${decoded.height}`);
+          }
+          const normalized = PNG.sync.write(decoded, { colorType: 6, inputColorType: decoded.colorType });
+          const metadata = await sharp(normalized).metadata();
+          if (metadata.format !== 'png' || metadata.width !== metadata.height) {
+            throw new Error('Normalized launcher image is not a valid square PNG');
+          }
+
+          const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
           for (const [density, size] of Object.entries(densities)) {
             const dir = join(androidRes, `mipmap-${density}`);
             await mkdir(dir, { recursive: true });
-            await sharp(source).resize(size, size, { fit: 'contain' }).png().toFile(join(dir, 'ic_launcher.png'));
-            await sharp(source).resize(size, size, { fit: 'contain' }).png().toFile(join(dir, 'ic_launcher_round.png'));
+            for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
+              await sharp(normalized).resize(size, size, { fit: 'contain' }).png().toFile(join(dir, name));
+            }
           }
           const noDensityDir = join(androidRes, 'mipmap-nodpi');
           await mkdir(noDensityDir, { recursive: true });
-          await sharp(source).resize(512, 512, { fit: 'contain' }).png().toFile(join(noDensityDir, 'ic_launcher.png'));
-          await sharp(source).resize(512, 512, { fit: 'contain' }).png().toFile(join(noDensityDir, 'ic_launcher_round.png'));
-
-          // Remove adaptive XML variants so Android/Samsung must resolve the real PNG launcher icon.
+          for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
+            await sharp(normalized).resize(512, 512, { fit: 'contain' }).png().toFile(join(noDensityDir, name));
+          }
           await rm(join(androidRes, 'mipmap-anydpi-v26/ic_launcher.xml'), { force: true });
           await rm(join(androidRes, 'mipmap-anydpi-v26/ic_launcher_round.xml'), { force: true });
+          console.log(`Normalized launcher image: ${metadata.width}x${metadata.height} PNG`);
           NODE
       - name: Bind launcher icons in Android manifest and verify resources
         run: |
