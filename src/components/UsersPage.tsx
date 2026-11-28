@@ -30,6 +30,7 @@ export default function UsersPage({ onNotify }: Props) {
   const [lifecycleTarget, setLifecycleTarget] = useState<Profile | null>(null);
   const [showInactiveUsers, setShowInactiveUsers] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentRole, setCurrentRole] = useState<Profile['role'] | null>(null);
   const [claimingAdmin, setClaimingAdmin] = useState(false);
 
   const currentProfile = users?.find(user => user.user_id === currentUserId) ?? null;
@@ -46,7 +47,14 @@ export default function UsersPage({ onNotify }: Props) {
       supabase.from('profiles').select('*').eq('approval_status', 'approved').order('created_at', { ascending: true }),
       supabase.from('drivers').select('id, name').order('name', { ascending: true }),
     ]);
-    setCurrentUserId(authResult.data.user?.id ?? null);
+    const signedInUserId = authResult.data.user?.id ?? null;
+    setCurrentUserId(signedInUserId);
+    if (signedInUserId) {
+      const ownProfileResult = await supabase.from('profiles').select('role').eq('user_id', signedInUserId).maybeSingle();
+      setCurrentRole(ownProfileResult.data?.role ?? null);
+    } else {
+      setCurrentRole(null);
+    }
     if (profilesResult.error || driversResult.error) {
       setLoadError('اطلاعات کاربران دریافت نشد. لطفاً دوباره تلاش کنید.');
       return;
@@ -287,7 +295,7 @@ export default function UsersPage({ onNotify }: Props) {
                           ویرایش
                         </button>
                       )}
-                      {user.role !== 'admin' && user.is_active && (currentProfile?.role === 'admin' || user.role === 'expert') && (
+                      {user.role !== 'admin' && user.is_active && (currentRole === 'admin' || user.role === 'expert') && (
                         <button
                           type="button"
                           className="btn-tiny btn-tiny-danger"
@@ -295,7 +303,7 @@ export default function UsersPage({ onNotify }: Props) {
                           onClick={() => void removeUser(user)}
                         >
                           <Trash2 size={13} />
-                          قطع دسترسی
+                          حذف از کاربران
                         </button>
                       )}
                       {user.role === 'driver' && user.driver_id && user.is_active && (
