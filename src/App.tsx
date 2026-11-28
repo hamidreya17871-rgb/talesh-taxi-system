@@ -30,7 +30,6 @@ import { useToast } from '@/hooks/useToast';
 import {
   ENTITY_KEYS,
   defaultPageForRole,
-  mobileNavKeysForRole,
   navItemsForRole,
   navItems,
   type EntityKey,
