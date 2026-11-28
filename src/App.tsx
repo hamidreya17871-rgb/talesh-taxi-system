@@ -151,6 +151,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+    ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
   // Keep the primary navigation focused on the five sections requested by the organization.
   // Existing role and specialty permissions still determine which of these sections are available.
@@ -163,7 +164,6 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   ]);
   const items = roleItems.filter(item =>
     primaryNavigationKeys.has(item.key) &&
-    (!profile.is_disciplinary_committee || item.key === 'dashboard' || item.key === 'disciplinary' || item.key === 'secretariat') &&
     (!hasSpecialty || specialistKeys.has(item.key))
   );
   const mobileKeys: PageKey[] = items.map(item => item.key);
