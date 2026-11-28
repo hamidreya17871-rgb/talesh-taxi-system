@@ -10,6 +10,9 @@ export type Profile = {
   is_active: boolean;
   is_line_inspector?: boolean;
   is_disciplinary_committee?: boolean;
+  is_organization_inspector?: boolean;
+  is_license_expert?: boolean;
+  is_secretariat_expert?: boolean;
   approval_status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   signature_data_url?: string | null;
