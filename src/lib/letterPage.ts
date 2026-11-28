@@ -1,4 +1,4 @@
-import { formatPersianDate } from '@/lib/format';
+import { isoToJalali, toPersianDigits } from '@/lib/jalali';
 
 const LETTERHEAD_FILE = '/file_00000000b04481f4b5dfa592b07ecabc.png';
 
@@ -42,7 +42,10 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
   const paperSize = input.paperSize ?? 'A4';
   const pageWidth = paperSize === 'A5' ? '148mm' : '210mm';
   const pageHeight = paperSize === 'A5' ? '210mm' : '297mm';
-  const dateText = formatPersianDate(input.date);
+  const jalaliDate = isoToJalali(input.date);
+  const dateText = jalaliDate
+    ? toPersianDigits(`${jalaliDate.year}/${String(jalaliDate.month).padStart(2, '0')}/${String(jalaliDate.day).padStart(2, '0')}`)
+    : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : 'ندارد';
 
   return `<!doctype html>
