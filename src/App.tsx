@@ -41,6 +41,7 @@ import {
 import { buildBackup, buildCsv, downloadFile, parseBackup } from '@/lib/fileExport';
 import { todayIso } from '@/lib/format';
 import { LICENSE_APPROVED_STATUS } from '@/lib/reviews';
+import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import type { Profile } from '@/lib/staff';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
@@ -326,7 +327,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
               <button type="button" onClick={() => { setLicenseSection('licenses'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'licenses' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پروانه‌ها</button>
               <button type="button" onClick={() => { setLicenseSection('documents'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'documents' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>مدارک تمدید</button>
-              {profile.role !== 'driver' && <button type="button" onClick={() => { setLicenseSection('review'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'review' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>کارتابل ثبت پروانه ({data.licenses.filter(item => item.status === 'در انتظار بررسی').length})</button>}
+              {profile.role !== 'driver' && <button type="button" onClick={() => { setLicenseSection('review'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'review' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>کارتابل ثبت پروانه ({data.licenses.filter(item => item.status === LICENSE_PENDING_STATUS).length})</button>}
             </div>
           </div>
           {activeSection === 'licenses' && profile.role === 'driver' ? (
