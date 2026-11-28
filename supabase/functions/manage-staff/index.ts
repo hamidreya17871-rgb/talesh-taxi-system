@@ -235,26 +235,53 @@ async function handleCreate(req: Request, body: Record<string, unknown>): Promis
   return json({ user_id: userId });
 }
 
-async function handleDeleteExpert(req: Request, body: Record<string, unknown>): Promise<Response> {
+async function handleDeactivateUser(req: Request, body: Record<string, unknown>): Promise<Response> {
   const callerId = await requireStaff(req, ["manager"]);
   const userId = body.user_id;
   if (typeof userId !== "string" || !UUID_PATTERN.test(userId)) throw invalid();
-  if (userId === callerId) throw new RequestError("شما نمی‌توانید حساب خود را حذف کنید.", 400);
+  if (userId === callerId) throw new RequestError("شما نمی‌توانید دسترسی حساب خودتان را قطع کنید.", 400);
 
-  const { data: target, error: targetError } = await admin
-    .from("profiles")
-    .select("role")
+  const { data: caller, error: callerError } = await admin.from("profiles")
+    .select("role").eq("user_id", callerId).maybeSingle();
+  if (callerError) throw callerError;
+  if (!caller) throw new RequestError("حساب مدیر درخواست‌کننده پیدا نشد.", 403);
+
+  const { data: target, error: targetError } = await admin.from("profiles")
+    .select("user_id, role, is_active, driver_id")
     .eq("user_id", userId)
     .maybeSingle();
   if (targetError) throw targetError;
   if (!target) throw new RequestError("کاربر پیدا نشد.", 404);
-  if (target.role !== "expert") throw new RequestError("فقط حساب کارشناس قابل حذف است.", 400);
+  if (target.role === "admin") {
+    throw new RequestError("برای حفاظت از مدیرکل یگانه، قطع دسترسی حساب مدیرکل از این بخش مجاز نیست.", 403);
+  }
+  if (caller.role !== "admin" && target.role !== "expert") {
+    throw new RequestError("مدیر سازمان فقط مجاز به قطع دسترسی کارشناسان است؛ مدیریت سایر نقش‌ها در اختیار مدیرکل است.", 403);
+  }
+  if (!target.is_active) throw new RequestError("این حساب قبلاً غیرفعال شده است.", 409);
 
-  const { error: profileError } = await admin.from("profiles").delete().eq("user_id", userId);
-  if (profileError) throw profileError;
-  const { error: authError } = await admin.auth.admin.deleteUser(userId);
-  if (authError) throw authError;
-  return json({ user_id: userId });
+  if (target.role === "manager") {
+    const { count, error } = await admin.from("profiles")
+      .select("user_id", { count: "exact", head: true })
+      .eq("role", "manager").eq("is_active", true).eq("approval_status", "approved");
+    if (error) throw error;
+    if ((count ?? 0) <= 1) {
+      throw new RequestError("غیرفعال‌سازی آخرین مدیر سازمان مجاز نیست؛ ابتدا مدیر جایگزین تعیین کنید.", 409);
+    }
+  }
+
+  const { error: banError } = await admin.auth.admin.updateUserById(userId, { ban_duration: DISABLED_BAN });
+  if (banError) throw banError;
+
+  const { error: profileError } = await admin.from("profiles")
+    .update({ is_active: false })
+    .eq("user_id", userId);
+  if (profileError) {
+    await admin.auth.admin.updateUserById(userId, { ban_duration: "none" });
+    throw profileError;
+  }
+
+  return json({ user_id: userId, deactivated: true, preserved: true });
 }
 
 async function handleDeactivateDriver(req: Request, body: Record<string, unknown>): Promise<Response> {
@@ -1034,7 +1061,8 @@ Deno.serve(async (req: Request) => {
       case "update":
         return await handleUpdate(req, body);
       case "delete-expert":
-        return await handleDeleteExpert(req, body);
+      case "deactivate-user":
+        return await handleDeactivateUser(req, body);
       case "deactivate-driver":
         return await handleDeactivateDriver(req, body);
       case "reactivate-driver":
