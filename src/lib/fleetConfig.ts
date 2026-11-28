@@ -102,7 +102,7 @@ export const entityConfigs: Record<EntityKey, EntityConfig> = {
     dateFields: ['insurance_expires', 'inspection_expires'],
   },
   licenses: {
-    title: 'پروانه‌ها',
+    title: 'صدور پروانه',
     singular: 'پروانه',
     icon: BadgeCheck,
     fields: [
