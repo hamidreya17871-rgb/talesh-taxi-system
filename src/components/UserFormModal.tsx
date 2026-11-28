@@ -28,6 +28,9 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
   const [isActive, setIsActive] = useState(user?.is_active ?? true);
   const [isLineInspector, setIsLineInspector] = useState(user?.is_line_inspector ?? false);
   const [isDisciplinaryCommittee, setIsDisciplinaryCommittee] = useState(user?.is_disciplinary_committee ?? false);
+  const [isOrganizationInspector, setIsOrganizationInspector] = useState(user?.is_organization_inspector ?? false);
+  const [isLicenseExpert, setIsLicenseExpert] = useState(user?.is_license_expert ?? false);
+  const [isSecretariatExpert, setIsSecretariatExpert] = useState(user?.is_secretariat_expert ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -68,18 +71,32 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
           .update({ is_line_inspector: role === 'driver' && isLineInspector })
           .eq('user_id', user.user_id);
         if (inspectorError) throw new Error('تغییر نقش بازرس خط ذخیره نشد.');
-        const { error: committeeError } = await supabase.from('profiles')
-          .update({ is_disciplinary_committee: role === 'expert' && isDisciplinaryCommittee })
+        const { error: specialtyError } = await supabase.from('profiles')
+          .update({
+            is_disciplinary_committee: role === 'expert' && isDisciplinaryCommittee,
+            is_organization_inspector: role === 'expert' && isOrganizationInspector,
+            is_license_expert: role === 'expert' && isLicenseExpert,
+            is_secretariat_expert: role === 'expert' && isSecretariatExpert,
+          })
           .eq('user_id', user.user_id);
-        if (committeeError) throw new Error('تغییر عضویت کمیته انضباطی ذخیره نشد.');
+        if (specialtyError) throw new Error('تغییر سمت تخصصی کارشناس ذخیره نشد.');
       } else {
-        await callStaffApi('create', {
+        const created = await callStaffApi('create', {
           full_name: fullName,
           phone: normalizedPhone,
           password,
           role,
           driver_id: linkedDriverId,
-        });
+        }) as { user_id?: string };
+        if (role === 'expert' && created?.user_id) {
+          const { error: specialtyError } = await supabase.from('profiles').update({
+            is_disciplinary_committee: isDisciplinaryCommittee,
+            is_organization_inspector: isOrganizationInspector,
+            is_license_expert: isLicenseExpert,
+            is_secretariat_expert: isSecretariatExpert,
+          }).eq('user_id', created.user_id);
+          if (specialtyError) throw new Error('حساب ساخته شد اما سمت تخصصی ذخیره نشد؛ از ویرایش کاربر دوباره انتخاب کنید.');
+        }
       }
       onNotify(isEdit ? 'اطلاعات کاربر ذخیره شد' : 'کاربر جدید ساخته شد');
       onSaved();
@@ -149,11 +166,14 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
             </div>
           )}
 
-          {isEdit && role === 'expert' && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={isDisciplinaryCommittee} onChange={e => setIsDisciplinaryCommittee(e.target.checked)} />
-              عضو کمیته انضباطی (دسترسی به پرونده‌های ارجاع‌شده و ثبت رأی)
-            </label>
+          {role === 'expert' && (
+            <div className="flex flex-col gap-3 rounded-xl border border-ink-200 p-3">
+              <p className="text-xs font-bold text-ink-700">سمت تخصصی کارشناس (قابل انتخاب هم‌زمان)</p>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isOrganizationInspector} onChange={e => setIsOrganizationInspector(e.target.checked)} /> بازرس سازمان</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isDisciplinaryCommittee} onChange={e => setIsDisciplinaryCommittee(e.target.checked)} /> کارشناس کمیته انضباطی</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLicenseExpert} onChange={e => setIsLicenseExpert(e.target.checked)} /> کارشناس صدور پروانه</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isSecretariatExpert} onChange={e => setIsSecretariatExpert(e.target.checked)} /> کارشناس دبیرخانه</label>
+            </div>
           )}
 
           {isEdit && role === 'driver' && (
