@@ -45,15 +45,15 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
-      - name: Build installable debug APK
+      - name: Build unsigned release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-          test -s app/build/outputs/apk/debug/app-debug.apk
+          ./gradlew --no-daemon assembleRelease
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: talesh-taxi-android-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: talesh-taxi-android-release-unsigned-apk
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
