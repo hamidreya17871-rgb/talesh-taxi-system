@@ -257,7 +257,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       return profile.role === 'driver' ? (
         <DriverDashboard data={data} profile={profile} onNavigate={setPage} />
       ) : (
-        <Dashboard data={data} isManager={profile.role === 'manager' || profile.role === 'admin'} onNavigate={setPage} />
+        <Dashboard data={data} isManager={profile.role === 'manager' || profile.role === 'admin'} canInspect={profile.role === 'manager' || profile.role === 'admin' || profile.is_organization_inspector === true} onNavigate={setPage} />
       );
     }
     if (page === 'inspection') {
