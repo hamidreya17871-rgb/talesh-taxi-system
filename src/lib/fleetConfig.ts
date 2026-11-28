@@ -221,7 +221,7 @@ export const navItems: NavItem[] = [
 
 export function navItemsForRole(role: StaffRole): NavItem[] {
   return navItems
-    .filter(item => item.roles.includes(role))
+    .filter(item => item.roles.includes(role) && item.key !== 'documents' && item.key !== 'reminders')
     .map(item => (role === 'driver' && DRIVER_LABELS[item.key] ? { ...item, label: DRIVER_LABELS[item.key] ?? item.label } : item));
 }
 
