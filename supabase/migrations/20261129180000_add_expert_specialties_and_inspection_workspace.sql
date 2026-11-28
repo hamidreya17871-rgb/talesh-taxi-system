@@ -9,6 +9,11 @@ ALTER TABLE public.profiles
 
 GRANT UPDATE (is_organization_inspector, is_license_expert, is_secretariat_expert) ON public.profiles TO authenticated;
 
+DROP POLICY IF EXISTS profiles_select_own_or_manager ON public.profiles;
+CREATE POLICY profiles_select_own_or_manager
+  ON public.profiles FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR public.current_app_role() IN ('manager','admin'));
+
 DROP POLICY IF EXISTS manager_assign_organization_expert_specialties ON public.profiles;
 CREATE POLICY manager_assign_organization_expert_specialties
   ON public.profiles FOR UPDATE TO authenticated
