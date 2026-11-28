@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, ShieldCheck } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
 import Notice from '@/components/Notice';
@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase';
 type DashboardProps = {
   data: FleetData;
   isManager: boolean;
+  canInspect: boolean;
   onNavigate: (page: PageKey) => void;
 };
 
@@ -36,7 +37,7 @@ function countDueRecords(data: FleetData): number {
   }, 0);
 }
 
-export default function Dashboard({ data, isManager, onNavigate }: DashboardProps) {
+export default function Dashboard({ data, isManager, canInspect, onNavigate }: DashboardProps) {
   const [leaves, setLeaves] = useState<LeaveRequest[] | null>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [leaveError, setLeaveError] = useState(false);
@@ -89,6 +90,23 @@ export default function Dashboard({ data, isManager, onNavigate }: DashboardProp
       </div>
 
       <DashboardStats stats={stats} />
+
+      {canInspect && (
+        <button
+          type="button"
+          onClick={() => onNavigate('inspection')}
+          className="mb-5 flex w-full items-center justify-between gap-3 rounded-xl border border-brand-200 bg-white p-4 text-right shadow-sm transition hover:border-brand-400 hover:bg-brand-50/40"
+        >
+          <span className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-100 text-brand-700"><ShieldCheck size={20} /></span>
+            <span>
+              <span className="block font-bold text-brand-900">کارتابل بازرسی سازمان</span>
+              <span className="mt-1 block text-xs text-ink-600">گزارش‌های بازرس‌های خط و گزارش‌های مردمی</span>
+            </span>
+          </span>
+          <span className="text-sm font-semibold text-brand-700">ورود</span>
+        </button>
+      )}
 
       <div className="grid grid-cols-[1.2fr_1fr] items-start gap-5 max-[1000px]:grid-cols-1">
         <section className="panel min-w-0 p-5 max-[650px]:p-4">
