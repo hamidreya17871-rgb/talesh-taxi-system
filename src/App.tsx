@@ -130,7 +130,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'secretariat' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
@@ -141,7 +141,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { toast, showToast } = useToast();
 
   const roleItems = navItemsForRole(profile.role).filter(item =>
-    item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true
+    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
