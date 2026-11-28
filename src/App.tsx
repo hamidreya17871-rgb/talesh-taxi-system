@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Dashboard from '@/components/Dashboard';
+import InspectionPage from '@/components/InspectionPage';
 import DriverDashboard from '@/components/DriverDashboard';
 import DriverLicensesPage from '@/components/DriverLicensesPage';
 import DriverViolationsPage from '@/components/DriverViolationsPage';
@@ -134,7 +135,9 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
   const { toast, showToast } = useToast();
 
-  const roleItems = navItemsForRole(profile.role);
+  const roleItems = navItemsForRole(profile.role).filter(item =>
+    item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true
+  );
   const items = profile.is_disciplinary_committee
     ? roleItems.filter(item => item.key === 'secretariat' || item.key === 'archive' || item.key === 'profile')
     : roleItems;
@@ -243,6 +246,12 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       ) : (
         <Dashboard data={data} isManager={profile.role === 'manager'} onNavigate={setPage} />
       );
+    }
+    if (page === 'inspection') {
+      if (profile.role === 'admin' || profile.role === 'manager' || profile.is_organization_inspector) {
+        return <InspectionPage profile={profile} />;
+      }
+      return <p className="panel text-sm text-ink-600">دسترسی به این بخش برای حساب شما تعریف نشده است.</p>;
     }
     if (page === 'requests') return <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />;
     if (page === 'licenses' && profile.role === 'driver') {
