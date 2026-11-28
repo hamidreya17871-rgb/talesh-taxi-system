@@ -287,7 +287,7 @@ export default function UsersPage({ onNotify }: Props) {
                           ویرایش
                         </button>
                       )}
-                      {user.role !== 'admin' && user.is_active && (
+                      {user.role !== 'admin' && user.is_active && (currentProfile?.role === 'admin' || user.role === 'expert') && (
                         <button
                           type="button"
                           className="btn-tiny btn-tiny-danger"
