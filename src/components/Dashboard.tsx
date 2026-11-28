@@ -20,8 +20,7 @@ type DashboardProps = {
 };
 
 const quickActions: { page: EntityKey; title: string; description: string }[] = [
-  { page: 'drivers', title: 'ثبت راننده', description: 'اطلاعات و وضعیت رانندگان' },
-  { page: 'vehicles', title: 'ثبت خودرو', description: 'پلاک و وضعیت بیمه' },
+  { page: 'drivers', title: 'مالکان خودرو و ثبت‌نام‌ها', description: 'مدیریت مالک، خودرو و درخواست‌های جدید' },
   { page: 'licenses', title: 'پروانه‌ها و تمدید مدارک', description: 'مجوزها، مدارک و تاریخ انقضا' },
   { page: 'violations', title: 'ثبت تخلف', description: 'سوابق تخلفات' },
 ];
@@ -82,7 +81,7 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
         </div>
         <button type="button" className="btn max-[650px]:hidden" onClick={() => onNavigate('drivers')}>
           <Plus size={18} />
-          ثبت راننده
+          مدیریت مالکان و خودروها
         </button>
       </div>
 
