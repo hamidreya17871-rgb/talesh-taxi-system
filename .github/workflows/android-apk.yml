@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [release/android-pwa-packaging-20261117]
+    branches: [release/standalone-railway]
   pull_request:
     branches: [release/standalone-railway]
   workflow_dispatch:
