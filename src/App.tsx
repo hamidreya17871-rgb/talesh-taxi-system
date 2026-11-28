@@ -132,6 +132,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
+  const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [objectionReview, setObjectionReview] = useState<FleetRecord | null>(null);
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
@@ -268,7 +269,40 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       }
       return <p className="panel text-sm text-ink-600">دسترسی به این بخش برای حساب شما تعریف نشده است.</p>;
     }
-    if (page === 'requests') return <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />;
+
+    if ((page === 'drivers' || page === 'vehicles' || page === 'requests') && profile.role !== 'driver') {
+      const activeSection = page === 'vehicles' ? 'vehicles' : page === 'requests' ? 'registrations' : ownerSection;
+      return (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">مالکان خودرو و ثبت‌نام‌ها</h2>
+              <p className="mt-1 text-sm text-ink-600">پرونده مالک، مشخصات خودرو و درخواست‌های ثبت‌نام در یک کارتابل</p>
+            </div>
+            <div className="inline-flex flex-wrap rounded-xl border border-ink-200 bg-white p-1">
+              <button type="button" onClick={() => { setOwnerSection('owners'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'owners' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>مالکان خودرو</button>
+              <button type="button" onClick={() => { setOwnerSection('vehicles'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'vehicles' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>خودروها</button>
+              <button type="button" onClick={() => { setOwnerSection('registrations'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'registrations' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>ثبت‌نام‌های جدید</button>
+            </div>
+          </div>
+          {activeSection === 'registrations' ? (
+            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />
+          ) : (
+            <RecordsPage
+              key={activeSection}
+              entity={activeSection === 'owners' ? 'drivers' : 'vehicles'}
+              records={data[activeSection === 'owners' ? 'drivers' : 'vehicles']}
+              readOnly={readOnly}
+              onCreate={() => setEditor({ entity: activeSection === 'owners' ? 'drivers' : 'vehicles', record: null })}
+              onEdit={record => setEditor({ entity: activeSection === 'owners' ? 'drivers' : 'vehicles', record })}
+              onDelete={record => void handleDelete(activeSection === 'owners' ? 'drivers' : 'vehicles', record)}
+              onReview={record => void handleReview(activeSection === 'owners' ? 'drivers' : 'vehicles', record)}
+              onExport={() => handleExport(activeSection === 'owners' ? 'drivers' : 'vehicles')}
+            />
+          )}
+        </section>
+      );
+    }
     if (page === 'licenses' || page === 'documents') {
       const activeSection = page === 'documents' ? 'documents' : licenseSection;
       return (
