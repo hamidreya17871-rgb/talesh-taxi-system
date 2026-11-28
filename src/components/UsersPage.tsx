@@ -127,15 +127,15 @@ export default function UsersPage({ onNotify }: Props) {
     }
   }
 
-  async function removeExpert(user: Profile) {
-    if (!window.confirm(`کارشناس «${user.full_name}» حذف شود؟ دسترسی او به سامانه قطع می‌شود.`)) return;
+  async function removeUser(user: Profile) {
+    if (!window.confirm(`دسترسی کاربر «${user.full_name}» قطع شود؟ حساب و سوابق او حذف فیزیکی نمی‌شود و در بایگانی باقی می‌ماند.`)) return;
     setBusyId(user.user_id);
     try {
-      await callStaffApi('delete-expert', { user_id: user.user_id });
-      onNotify('کارشناس حذف شد');
+      await callStaffApi('deactivate-user', { user_id: user.user_id });
+      onNotify('دسترسی کاربر قطع شد و سوابق او در بایگانی حفظ شد.');
       void load();
-    } catch {
-      onNotify('حذف کارشناس انجام نشد. لطفاً دوباره تلاش کنید.', 'error');
+    } catch (cause) {
+      onNotify(cause instanceof Error ? cause.message : 'قطع دسترسی کاربر انجام نشد.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -287,15 +287,15 @@ export default function UsersPage({ onNotify }: Props) {
                           ویرایش
                         </button>
                       )}
-                      {user.role === 'expert' && (
+                      {user.role !== 'admin' && user.is_active && (
                         <button
                           type="button"
                           className="btn-tiny btn-tiny-danger"
                           disabled={busyId === user.user_id}
-                          onClick={() => void removeExpert(user)}
+                          onClick={() => void removeUser(user)}
                         >
                           <Trash2 size={13} />
-                          حذف
+                          قطع دسترسی
                         </button>
                       )}
                       {user.role === 'driver' && user.driver_id && user.is_active && (
