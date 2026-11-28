@@ -130,6 +130,8 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'secretariat' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents'>('licenses');
+  const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [objectionReview, setObjectionReview] = useState<FleetRecord | null>(null);
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
@@ -267,15 +269,36 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       return <p className="panel text-sm text-ink-600">دسترسی به این بخش برای حساب شما تعریف نشده است.</p>;
     }
     if (page === 'requests') return <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />;
-    if (page === 'licenses' && profile.role === 'driver') {
+    if (page === 'licenses' || page === 'documents') {
+      const activeSection = page === 'documents' ? 'documents' : licenseSection;
       return (
-        <DriverLicensesPage
-          licenses={data.licenses}
-          driverId={profile.driver_id}
-          driverName={profile.full_name}
-          onNotify={showToast}
-          onUploaded={() => void reload()}
-        />
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">پروانه‌ها و مدارک تمدید</h2>
+              <p className="mt-1 text-sm text-ink-600">مدیریت یکپارچه مجوزها و مدارک موردنیاز برای تمدید</p>
+            </div>
+            <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
+              <button type="button" onClick={() => { setLicenseSection('licenses'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'licenses' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پروانه‌ها</button>
+              <button type="button" onClick={() => { setLicenseSection('documents'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'documents' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>مدارک تمدید</button>
+            </div>
+          </div>
+          {activeSection === 'licenses' && profile.role === 'driver' ? (
+            <DriverLicensesPage licenses={data.licenses} driverId={profile.driver_id} driverName={profile.full_name} onNotify={showToast} onUploaded={() => void reload()} />
+          ) : (
+            <RecordsPage
+              key={activeSection}
+              entity={activeSection}
+              records={data[activeSection]}
+              readOnly={readOnly}
+              onCreate={() => setEditor({ entity: activeSection, record: null })}
+              onEdit={record => setEditor({ entity: activeSection, record })}
+              onDelete={record => void handleDelete(activeSection, record)}
+              onReview={record => void handleReview(activeSection, record)}
+              onExport={() => handleExport(activeSection)}
+            />
+          )}
+        </section>
       );
     }
     if (page === 'violations' && profile.role === 'driver') {
@@ -285,11 +308,38 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'archive') return <ArchivePage profile={profile} onNotify={showToast} />;
-    if (page === 'messages') {
-      return profile.role === 'driver' ? (
-        <DriverMessagesPage driverId={profile.driver_id} />
-      ) : (
-        <StaffMessagesPage drivers={data.drivers} canDelete={profile.role === 'manager'} onNotify={showToast} />
+    if (page === 'messages' || page === 'reminders') {
+      const activeSection = page === 'reminders' ? 'reminders' : messageSection;
+      return (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">پیام‌ها و یادآوری‌ها</h2>
+              <p className="mt-1 text-sm text-ink-600">پیام‌ها، اعلان‌ها و پیگیری موعدها در یک کارتابل</p>
+            </div>
+            {profile.role !== 'driver' && (
+              <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
+                <button type="button" onClick={() => { setMessageSection('messages'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
+                <button type="button" onClick={() => { setMessageSection('reminders'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'reminders' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>یادآوری‌ها</button>
+              </div>
+            )}
+          </div>
+          {activeSection === 'reminders' && profile.role !== 'driver' ? (
+            <RecordsPage
+              entity="reminders"
+              records={data.reminders}
+              onCreate={() => setEditor({ entity: 'reminders', record: null })}
+              onEdit={record => setEditor({ entity: 'reminders', record })}
+              onDelete={record => void handleDelete('reminders', record)}
+              onReview={record => void handleReview('reminders', record)}
+              onExport={() => handleExport('reminders')}
+            />
+          ) : profile.role === 'driver' ? (
+            <DriverMessagesPage driverId={profile.driver_id} />
+          ) : (
+            <StaffMessagesPage drivers={data.drivers} canDelete={profile.role === 'manager' || profile.role === 'admin'} onNotify={showToast} />
+          )}
+        </section>
       );
     }
     if (page === 'profile') return <ProfilePage profile={profile} />;
