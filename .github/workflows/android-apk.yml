@@ -55,8 +55,19 @@ jobs:
             cp public/icons/icon-512.png "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
             cp public/icons/icon-512.png "android/app/src/main/res/mipmap-${density}/ic_launcher_round.png"
           done
-          # Ensure Android points to the real launcher resources, not the Capacitor placeholder.
-          grep -q '@mipmap/ic_launcher' android/app/src/main/AndroidManifest.xml
+          # Capacitor's adaptive-icon XML takes precedence over density PNGs on Android 8+.
+          # Remove the generated placeholder adaptive icons so Android uses the approved PNGs.
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          # Verify both manifest references and all density resources before compiling.
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' android/app/src/main/AndroidManifest.xml
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            test -s "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+            test -s "android/app/src/main/res/mipmap-${density}/ic_launcher_round.png"
+          done
+          test ! -e android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test ! -e android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Build unsigned release APK
         run: |
           cd android
