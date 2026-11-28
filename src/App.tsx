@@ -153,16 +153,21 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
   ]);
-  const items = profile.is_disciplinary_committee
-    ? roleItems.filter(item => item.key === 'disciplinary' || item.key === 'secretariat' || item.key === 'archive' || item.key === 'profile')
-    : hasSpecialty
-      ? roleItems.filter(item => specialistKeys.has(item.key))
-      : roleItems;
-  const mobileKeys: PageKey[] = profile.is_disciplinary_committee
-    ? ['disciplinary', 'secretariat', 'archive', 'profile']
-    : hasSpecialty
-      ? ['dashboard', ...items.map(item => item.key).filter(key => key !== 'dashboard')]
-      : mobileNavKeysForRole(profile.role);
+  // Keep the primary navigation focused on the five sections requested by the organization.
+  // Existing role and specialty permissions still determine which of these sections are available.
+  const primaryNavigationKeys = new Set<PageKey>([
+    'dashboard',
+    'licenses',
+    'inspection',
+    'disciplinary',
+    'secretariat',
+  ]);
+  const items = roleItems.filter(item =>
+    primaryNavigationKeys.has(item.key) &&
+    (!profile.is_disciplinary_committee || item.key === 'dashboard' || item.key === 'disciplinary' || item.key === 'secretariat') &&
+    (!hasSpecialty || specialistKeys.has(item.key))
+  );
+  const mobileKeys: PageKey[] = items.map(item => item.key);
   const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
