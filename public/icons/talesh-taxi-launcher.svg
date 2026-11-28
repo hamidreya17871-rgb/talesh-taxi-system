@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#fff"/>
+<circle cx="512" cy="512" r="465" fill="#080d0b" stroke="#111" stroke-width="18"/>
+<circle cx="512" cy="512" r="438" fill="#fff" stroke="#ffd000" stroke-width="22"/>
+<path d="M100 520 L260 390 390 340 510 405 650 365 900 510 900 660 100 660Z" fill="#167b68"/>
+<path d="M110 520 L260 420 380 380 500 440 650 405 900 540 900 660 110 660Z" fill="#36a98b"/>
+<path d="M120 550 L270 460 390 430 510 480 660 445 890 570 890 670 120 670Z" fill="#0e5d43"/>
+<path d="M690 530 Q790 500 900 525 L900 690 680 690Z" fill="#18a9d2"/>
+<path d="M680 585 Q780 560 900 580 M700 620 Q800 600 900 615" fill="none" stroke="#b9f4f4" stroke-width="10"/>
+<g fill="#064b32"><path d="M130 620 175 390 220 620Z"/><path d="M190 640 235 350 280 640Z"/><path d="M255 640 295 410 335 640Z"/></g>
+<g fill="#064b32"><rect x="163" y="500" width="22" height="145"/><rect x="228" y="480" width="18" height="160"/><rect x="289" y="520" width="16" height="125"/></g>
+<path d="M110 650 H914 V790 H110Z" fill="#080d0b" stroke="#ffd000" stroke-width="12"/>
+<g fill="#ffd000"><path d="M140 680h42v42h-42z M224 722h42v42h-42z M308 680h42v42h-42z M392 722h42v42h-42z M632 722h42v42h-42z M716 680h42v42h-42z M800 722h42v42h-42z M884 680h20v42h-20z"/></g>
+<g transform="translate(0 8)">
+<path d="M280 670 Q310 570 380 520 L425 455 Q445 430 480 430 H560 Q595 430 615 455 L660 520 Q730 570 750 670 L740 760 Q735 785 710 785 H660 Q640 785 635 760 H390 Q385 785 360 785 H315 Q290 785 285 760Z" fill="#ffd000" stroke="#080d0b" stroke-width="20"/>
+<path d="M405 520 445 465 H580 L620 520Z" fill="#111" stroke="#080d0b" stroke-width="14"/>
+<path d="M390 540 H635 L680 640 H345Z" fill="#111" stroke="#080d0b" stroke-width="12"/>
+<path d="M330 660 410 675 390 715 H320Z M700 660 620 675 640 715 H710Z" fill="#fff" stroke="#080d0b" stroke-width="12"/>
+<rect x="450" y="408" width="125" height="48" rx="18" fill="#ffd000" stroke="#080d0b" stroke-width="12"/>
+<text x="512" y="442" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="31" font-weight="bold" fill="#080d0b">TAXI</text>
+<path d="M425 735 H600" stroke="#080d0b" stroke-width="16" stroke-linecap="round"/>
+</g>
+<g fill="#064b32" stroke="#064b32">
+<path d="M512 118 545 160 600 160 600 210 642 245 610 285 610 335 560 335 512 375 465 335 415 335 415 285 382 245 425 210 425 160 480 160Z" fill="none" stroke-width="18"/>
+<path d="M512 175 C480 205 490 235 512 250 C534 235 544 205 512 175Z"/>
+<path d="M500 250 Q465 220 450 245 Q455 280 500 275 M524 250 Q560 220 575 245 Q570 280 524 275" fill="none" stroke-width="14"/>
+<path d="M435 292 Q470 275 512 295 Q555 275 590 292 M435 315 Q470 298 512 318 Q555 298 590 315" fill="none" stroke-width="13"/>
+</g>
+<text x="512" y="398" text-anchor="middle" font-family="Noto Sans Arabic, DejaVu Sans, sans-serif" font-size="43" font-weight="bold" fill="#064b32">شهرداری تالش</text>
+<path d="M160 820 Q512 720 864 820 L850 900 Q512 990 174 900Z" fill="#080d0b" stroke="#ffd000" stroke-width="14"/>
+<text x="512" y="855" text-anchor="middle" font-family="Noto Sans Arabic, DejaVu Sans, sans-serif" font-size="55" font-weight="bold" fill="#ffd000">سازمان تاکسیرانی</text>
+<text x="512" y="920" text-anchor="middle" font-family="Noto Sans Arabic, DejaVu Sans, sans-serif" font-size="42" font-weight="bold" fill="#ffd000">شهر تالش</text>
+</svg>
