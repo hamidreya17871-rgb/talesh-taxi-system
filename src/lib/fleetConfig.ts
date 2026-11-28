@@ -231,7 +231,7 @@ export function defaultPageForRole(): PageKey {
   return 'dashboard';
 }
 
-const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
+const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'disciplinary', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
 const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'drivers', 'licenses', 'violations', 'leave', 'messages'];
 
 export function mobileNavKeysForRole(role: StaffRole): PageKey[] {
