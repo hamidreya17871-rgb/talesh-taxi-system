@@ -5,7 +5,7 @@ import DashboardStats from '@/components/DashboardStats';
 import Notice from '@/components/Notice';
 import ExpertsPanel from '@/components/ExpertsPanel';
 import StatusBadge from '@/components/StatusBadge';
-import { DONE_STATUS, ENTITY_KEYS, entityConfigs, type EntityKey, type FleetData, type PageKey } from '@/lib/fleetConfig';
+import { ENTITY_KEYS, entityConfigs, type EntityKey, type FleetData, type PageKey } from '@/lib/fleetConfig';
 import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import { buildFleetStats } from '@/lib/fleetStats';
 import { formatNumber, formatPersianDate, isPastDate } from '@/lib/format';
@@ -22,9 +22,7 @@ type DashboardProps = {
 const quickActions: { page: EntityKey; title: string; description: string }[] = [
   { page: 'drivers', title: 'ثبت راننده', description: 'اطلاعات و وضعیت رانندگان' },
   { page: 'vehicles', title: 'ثبت خودرو', description: 'پلاک و وضعیت بیمه' },
-  { page: 'documents', title: 'مدیریت مدارک', description: 'مدارک و تاریخ انقضا' },
-  { page: 'reminders', title: 'یادآوری جدید', description: 'پیگیری موعدها' },
-  { page: 'licenses', title: 'پروانه‌ها', description: 'پروانه و مجوز فعالیت' },
+  { page: 'licenses', title: 'پروانه‌ها و تمدید مدارک', description: 'مجوزها، مدارک و تاریخ انقضا' },
   { page: 'violations', title: 'ثبت تخلف', description: 'سوابق تخلفات' },
 ];
 
@@ -69,7 +67,6 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
   }, []);
 
   const stats = buildFleetStats(data, pendingLeaveCount);
-  const openReminders = data.reminders.filter(reminder => reminder.status !== DONE_STATUS);
 
   return (
     <>
@@ -108,13 +105,13 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
         </button>
       )}
 
-      <div className="grid grid-cols-[1.2fr_1fr] items-start gap-5 max-[1000px]:grid-cols-1">
+      <div className="grid grid-cols-[1.15fr_1fr] items-start gap-4 max-[1000px]:grid-cols-1">
         <section className="panel min-w-0 p-5 max-[650px]:p-4">
           <div className="mb-[17px] flex items-center justify-between gap-3">
             <h3 className="text-base font-bold">دسترسی سریع</h3>
             <span className="text-sm text-ink-600">مدیریت اطلاعات</span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {quickActions.map(({ page, title, description }) => {
               const Icon = entityConfigs[page].icon;
               return (
@@ -122,7 +119,7 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
                   key={page}
                   type="button"
                   onClick={() => onNavigate(page)}
-                  className="group flex min-h-[112px] flex-col items-start rounded-xl border border-ink-200 bg-white p-4 text-right transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:shadow-sm max-[650px]:min-h-[104px] max-[650px]:p-3"
+                  className="group flex min-h-[104px] flex-col items-start rounded-xl border border-ink-200 bg-white p-4 text-right transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:shadow-sm max-[650px]:min-h-[104px] max-[650px]:p-3"
                 >
                   <span className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700 transition duration-200 group-hover:bg-brand-600 group-hover:text-white">
                     <Icon size={18} />
@@ -160,29 +157,13 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
             ))}
           </section>
 
-          <section className="panel">
-            <div className="mb-[17px] flex items-center justify-between gap-3">
-              <h3 className="text-base font-bold">یادآوری‌های باز</h3>
-              <button type="button" className="btn btn-secondary" onClick={() => onNavigate('reminders')}>
-                مشاهده همه
-              </button>
-            </div>
-            {openReminders.length === 0 ? (
-              <p className="py-[30px] text-center text-ink-600">یادآوری بازی ثبت نشده است.</p>
-            ) : (
-              openReminders.slice(0, 5).map(reminder => (
-                <div key={reminder.id} className="flex items-start gap-3 border-b border-ink-200 py-3 last:border-0">
-                  <span className="mt-[5px] h-[9px] w-[9px] shrink-0 rounded-full bg-gold-400" />
-                  <div>
-                    <p className="font-bold">{reminder.title ?? 'بدون عنوان'}</p>
-                    <p className="text-xs text-ink-600">
-                      {reminder.remind_on ? formatPersianDate(String(reminder.remind_on)) : 'بدون تاریخ'} · {reminder.category ?? 'عمومی'}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
+          <button type="button" onClick={() => onNavigate('messages')} className="panel flex w-full items-center justify-between gap-3 text-right transition hover:border-brand-300 hover:bg-brand-50/40">
+            <span>
+              <span className="block font-bold">پیام‌ها و یادآوری‌ها</span>
+              <span className="mt-1 block text-xs text-ink-600">پیگیری موعدها و پیام‌های سازمان در یک بخش</span>
+            </span>
+            <span className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700">ورود</span>
+          </button>
 
           <section className="panel">
             <div className="mb-[17px]">
