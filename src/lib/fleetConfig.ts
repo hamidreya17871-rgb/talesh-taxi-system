@@ -53,8 +53,8 @@ type EntityConfig = {
 
 export const entityConfigs: Record<EntityKey, EntityConfig> = {
   drivers: {
-    title: 'مالکان خودرو',
-    singular: 'مالک خودرو',
+    title: 'رانندگان',
+    singular: 'راننده',
     icon: Users,
     fields: [
       { key: 'name', label: 'نام و نام خانوادگی مالک / شخص', type: 'text', required: true },
@@ -208,7 +208,7 @@ export const navItems: NavItem[] = [
   
   ...ENTITY_KEYS.map(key => ({
     key,
-    label: key === 'drivers' ? 'مالکان خودرو و ثبت‌نام‌ها' : entityConfigs[key].title,
+    label: key === 'drivers' ? 'رانندگان' : entityConfigs[key].title,
     icon: entityConfigs[key].icon,
     roles: DRIVER_ENTITIES.includes(key) ? ALL_ROLES : EDITOR_ROLES,
   })),
