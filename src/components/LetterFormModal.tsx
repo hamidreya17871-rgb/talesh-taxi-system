@@ -42,11 +42,12 @@ type Props = {
   onSaved: () => void;
   onClose: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
+  canDeleteAttachments?: boolean;
 };
 
 const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: Props) {
+export default function LetterFormModal({ letter, onSaved, onClose, onNotify, canDeleteAttachments = false }: Props) {
   const isEdit = !!letter;
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>(letter?.direction ?? 'outgoing');
   const [subject, setSubject] = useState(letter?.subject ?? '');
@@ -203,6 +204,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
             queuedFiles={pendingAttachments}
             onQueuedFilesChange={setPendingAttachments}
             canUpload={!isLocked}
+            canDelete={canDeleteAttachments && !isLocked}
             documentType={attachmentType}
             onDocumentTypeChange={setAttachmentType}
           />
