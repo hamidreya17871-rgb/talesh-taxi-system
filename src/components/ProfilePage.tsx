@@ -56,6 +56,7 @@ export default function ProfilePage({ profile }: Props) {
       const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrl(path, 3600);
       if (signedError) throw signedError;
       setAvatarUrl(signed.signedUrl);
+      window.dispatchEvent(new Event('profile-photo-updated'));
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'بارگذاری تصویر انجام نشد. دوباره تلاش کنید.');
     } finally {
