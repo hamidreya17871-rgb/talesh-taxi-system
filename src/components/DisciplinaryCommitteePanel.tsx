@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Gavel, ExternalLink, FileImage, FileVideo } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
+import ProfileAvatar from '@/components/ProfileAvatar';
+import ReportActivity from '@/components/ReportActivity';
 
 type Evidence = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number };
 
 type CommitteeCase = {
   id: string;
+  reporter_user_id: string;
   reporter_name: string;
   reporter_phone: string | null;
   accused_driver_name: string | null;
@@ -87,7 +90,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             <strong className="text-sm">{item.violation_type} · تاکسی {item.taxi_identifier}</strong>
             <span className="rounded-full bg-gold-100 px-3 py-1 text-xs text-gold-700">در انتظار رأی کمیته</span>
           </div>
-          <p className="text-xs text-ink-600">بازرس خط: {item.reporter_name} · تماس: {item.reporter_phone || 'ثبت نشده'}</p>
+          <div className="flex items-center gap-2 text-xs text-ink-600"><ProfileAvatar userId={item.reporter_user_id} name={item.reporter_name} size={34} /><span>بازرس خط: {item.reporter_name} · تماس: {item.reporter_phone || 'ثبت نشده'}</span></div>
           <p className="text-xs text-ink-600">راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'} · محل وقوع: {item.location}</p>
           <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
           {(item.line_violation_report_evidence ?? []).length > 0 && (
@@ -105,6 +108,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             <strong>گزارش کارشناس بازرسی درباره سازش:</strong>
             <p className="mt-1 whitespace-pre-wrap text-ink-600">{item.settlement_note || 'نتیجه سازش ثبت نشده'}</p>
           </div>
+          <ReportActivity reportId={item.id} />
           <label className="flex flex-col gap-1 text-xs text-ink-600">رأی کمیته
             <select value={decisions[item.id] ?? ''} onChange={e => setDecisions(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
               <option value="">انتخاب رأی</option>
