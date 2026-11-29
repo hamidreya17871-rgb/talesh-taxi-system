@@ -14,7 +14,7 @@ const PHONE_ERROR = 'شماره موبایل معتبر نیست. نمونه: ۰
 type Mode = 'checking' | 'login' | 'register' | 'activate-driver' | 'staff-register' | 'setup' | 'citizen-report';
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<Mode>('checking');
+  const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('report') === '1' ? 'citizen-report' : 'checking');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('report') === '1') return;
     let active = true;
     callStaffApi<{ needsSetup: boolean }>('needs-setup')
       .then(result => {
