@@ -2,6 +2,7 @@ import { Bell, LogOut, Menu, MessageSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS, type Profile } from '@/lib/staff';
+import ProfileAvatar from '@/components/ProfileAvatar';
 
 type StaffNotification = { id: string; title: string; body: string; created_at: string; read_at: string | null };
 
@@ -125,7 +126,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onMessa
             )}
           </div>
         )}
-        <div title="پروفایل کاربری" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand-100 bg-brand-50 font-bold text-brand-700">{profile.full_name.charAt(0)}</div>
+        <ProfileAvatar userId={profile.user_id} name={profile.full_name} size={36} className="border-brand-200" />
         <div className="text-[13px] leading-[1.6] max-[650px]:hidden">
           <p className="font-bold">{profile.full_name}</p>
           <p className="text-xs text-ink-600">{ROLE_LABELS[profile.role]}</p>
