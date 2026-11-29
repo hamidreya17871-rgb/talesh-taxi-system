@@ -23,6 +23,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager "build-tools;35.0.0"
       - name: Install web dependencies
         run: npm ci
       - name: Install Capacitor toolchain without changing project lockfile
@@ -68,11 +71,9 @@ jobs:
             }
           }
           NODE
-          # Capacitor's adaptive-icon XML takes precedence over density PNGs on Android 8+.
-          # Remove the generated placeholder adaptive icons so Android uses the approved PNGs.
+          # Remove generated adaptive-icon placeholders so Android uses the approved PNGs.
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          # Verify both manifest references and all density resources before compiling.
           grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' android/app/src/main/AndroidManifest.xml
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
@@ -87,9 +88,40 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           test -s app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Sign APK with the existing release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required GitHub Actions secret: $name" >&2
+              exit 1
+            fi
+          done
+          KEYSTORE="$RUNNER_TEMP/talesh-release-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED="$RUNNER_TEMP/talesh-aligned.apk"
+          SIGNED="android/app/build/outputs/apk/release/talesh-taxi-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 "$UNSIGNED" "$ALIGNED"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$SIGNED" "$ALIGNED"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$SIGNED"
+          test -s "$SIGNED"
+          rm -f "$KEYSTORE" "$ALIGNED"
       - uses: actions/upload-artifact@v4
         with:
-          name: talesh-taxi-android-release-unsigned-apk
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: talesh-taxi-android-release-signed-apk
+          path: android/app/build/outputs/apk/release/talesh-taxi-release.apk
           if-no-files-found: error
           retention-days: 14
