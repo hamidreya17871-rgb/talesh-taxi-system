@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCheck, RefreshCw, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
+import ProfileAvatar from '@/components/ProfileAvatar';
+import ReportActivity from '@/components/ReportActivity';
 
 type PendingCase = {
   id: string;
+  reporter_user_id: string;
   status: string;
   taxi_identifier: string;
   violation_type: string;
@@ -32,7 +35,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
-      .select('id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
+      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
       .in('status', PENDING)
       .order('created_at', { ascending: true });
     if (queryError) { setError('دریافت کارتابل دستورهای مدیر انجام نشد.'); return; }
@@ -102,7 +105,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
               <strong className="text-sm">{item.violation_type} · تاکسی {item.taxi_identifier}</strong>
               <span className="rounded-full bg-gold-100 px-3 py-1 text-xs">{item.status}</span>
             </div>
-            <p className="text-xs text-ink-600">بازرس خط: {item.reporter_name} · راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'}</p>
+            <div className="flex items-center gap-2 text-xs text-ink-600"><ProfileAvatar userId={item.reporter_user_id} name={item.reporter_name} size={34} /><span>بازرس خط: {item.reporter_name} · راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'}</span></div>
             <p className="whitespace-pre-wrap text-sm">{item.description}</p>
             {item.settlement_note && <p className="rounded-lg bg-ink-50 p-2 text-xs">گزارش سازش کارشناس: {item.settlement_note}</p>}
             {item.committee_decision && (
@@ -111,6 +114,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
                 {item.committee_note && <p className="mt-1 whitespace-pre-wrap">{item.committee_note}</p>}
                 {item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان صدور رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}
               </div>
+            <ReportActivity reportId={item.id} />
             )}
             <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
