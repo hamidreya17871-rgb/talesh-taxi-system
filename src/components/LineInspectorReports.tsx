@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, FileImage, FileVideo, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
+import ProfileAvatar from '@/components/ProfileAvatar';
+import ReportActivity from '@/components/ReportActivity';
 
 type Evidence = {
   id: string;
@@ -13,6 +15,7 @@ type Evidence = {
 
 type Report = {
   id: string;
+  reporter_user_id: string;
   reporter_name: string;
   reporter_phone: string | null;
   accused_driver_name: string | null;
@@ -231,7 +234,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
                 <strong className="text-sm">{report.violation_type} · {report.taxi_identifier}</strong>
                 <span className="rounded-full bg-ink-100 px-3 py-1 text-xs">{report.status}</span>
               </div>
-              {mode === 'staff' && <p className="text-xs text-ink-600">بازرس خط: {report.reporter_name} · تماس: {report.reporter_phone || 'ثبت نشده'}</p>}
+              {mode === 'staff' && <div className="flex items-center gap-2 text-xs text-ink-600"><ProfileAvatar userId={report.reporter_user_id} name={report.reporter_name} size={34} /><span>بازرس خط: {report.reporter_name} · تماس: {report.reporter_phone || 'ثبت نشده'}</span></div>}
               <p className="text-xs text-ink-600">راننده مورد گزارش: {report.accused_driver_name || 'نامشخص'} · محل: {report.location}</p>
               <p className="whitespace-pre-wrap text-sm leading-6">{report.description}</p>
               {evidence.length > 0 && (
@@ -246,6 +249,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
                 </div>
               )}
               {report.settlement_note && <p className="rounded-lg bg-ink-50 p-2 text-xs text-ink-600">نتیجه تلاش برای سازش: {report.settlement_note}</p>}
+              <ReportActivity reportId={report.id} />
               {mode === 'staff' && nextStatuses.length > 0 && (
                 <label className="flex flex-wrap items-center gap-2 text-xs text-ink-600">مرحله بعدی رسیدگی
                   <select value="" onChange={e => void updateStatus(report, e.target.value)} className="field-input min-w-[200px]">
