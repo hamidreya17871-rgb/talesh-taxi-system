@@ -25,7 +25,7 @@ jobs:
           java-version: '21'
       - name: Accept Android SDK licenses and install build tools
         run: |
-          set -euo pipefail
+          set -e
           echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           test -x "$SDKMANAGER"
