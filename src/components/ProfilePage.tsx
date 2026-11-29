@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { CalendarDays, CheckCircle2, KeyRound, PenLine, Phone, ShieldCheck, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CalendarDays, Camera, CheckCircle2, KeyRound, PenLine, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import PasswordChangeModal from '@/components/PasswordChangeModal';
 import ProfileSignatureModal from '@/components/ProfileSignatureModal';
 import { formatPersianDate } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS, type Profile } from '@/lib/staff';
 
 type Props = { profile: Profile };
@@ -11,6 +12,58 @@ export default function ProfilePage({ profile }: Props) {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [signature, setSignature] = useState(profile.signature_data_url ?? '');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error } = await supabase.from('profile_photos').select('storage_path').eq('user_id', profile.user_id).maybeSingle();
+      if (!active || error || !data?.storage_path) return;
+      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrl(data.storage_path, 3600);
+      if (active && !signedError) setAvatarUrl(signed.signedUrl);
+    })();
+    return () => { active = false; };
+  }, [profile.user_id]);
+
+  async function uploadAvatar(file?: File) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      window.alert('فقط تصویر JPG، PNG یا WebP مجاز است.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      window.alert('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+      const path = profile.user_id + '/profile-' + Date.now() + '.' + extension;
+      const { error: uploadError } = await supabase.storage.from('driver-avatars').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+      if (uploadError) throw uploadError;
+      const { error: saveError } = await supabase.from('profile_photos').upsert({
+        user_id: profile.user_id,
+        driver_id: profile.driver_id,
+        storage_path: path,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+      if (saveError) {
+        await supabase.storage.from('driver-avatars').remove([path]);
+        throw saveError;
+      }
+      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrl(path, 3600);
+      if (signedError) throw signedError;
+      setAvatarUrl(signed.signedUrl);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'بارگذاری تصویر انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setAvatarBusy(false);
+      if (avatarInput.current) avatarInput.current.value = '';
+    }
+  }
+
 
   const details = [
     { label: 'نام و نام خانوادگی', value: profile.full_name, icon: UserRound },
@@ -24,13 +77,23 @@ export default function ProfilePage({ profile }: Props) {
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-5" dir="rtl">
       <header className="rounded-2xl border border-brand-100 bg-gradient-to-l from-white to-brand-50 p-5">
         <div className="flex items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-800"><UserRound size={27}/></span>
+          <button type="button" onClick={() => avatarInput.current?.click()} disabled={avatarBusy} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-brand-200 bg-brand-50 text-brand-700">
+            {avatarUrl ? <img src={avatarUrl} alt="تصویر پروفایل" className="h-full w-full object-cover"/> : <UserRound className="mx-auto" size={30}/>}
+            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] text-white"><Camera size={11}/>{avatarBusy ? 'در حال بارگذاری' : 'تغییر عکس'}</span>
+          </button>
+          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={event => void uploadAvatar(event.target.files?.[0])}/>
           <div className="min-w-0">
             <h2 className="text-xl font-extrabold text-brand-900">پروفایل کاربری</h2>
             <p className="mt-1 text-sm text-ink-600">{profile.full_name} · {ROLE_LABELS[profile.role]}</p>
           </div>
         </div>
       </header>
+
+      <section className="panel flex flex-col gap-2 p-5">
+        <h3 className="font-bold">تصویر شناسایی</h3>
+        <p className="text-sm text-ink-600">یک عکس واضح از چهره خود ثبت کنید تا مدیران و کارشناسان سازمان بتوانند شما را در پرونده رانندگان شناسایی کنند. تصویر فقط برای کاربران مجاز داخل سامانه قابل مشاهده است.</p>
+        <button type="button" className="btn btn-secondary self-start" onClick={() => avatarInput.current?.click()} disabled={avatarBusy}><Camera size={15}/>{avatarBusy ? 'در حال بارگذاری…' : avatarUrl ? 'تغییر تصویر' : 'بارگذاری تصویر'}</button>
+      </section>
 
       <section className="panel p-5">
         <h3 className="mb-4 font-bold">مشخصات حساب</h3>
