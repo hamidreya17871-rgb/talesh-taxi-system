@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Dashboard from '@/components/Dashboard';
 import InspectionPage from '@/components/InspectionPage';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
@@ -52,7 +52,7 @@ export default function App() {
   const { status: sessionStatus, profile, signOut } = useSession();
 
   // Public QR route must remain available even on devices with an active staff session.
-  if (new URLSearchParams(window.location.search).get('report') === '1') return <LoginPage />;
+  if (new URLSearchParams(window.location.search).get('report') === '1') return <PublicReportRedirect />;
 
   if (!isSupabaseConfigured) {
     return (
@@ -451,6 +451,22 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         />
       )}
       <Toast toast={toast} />
+    </div>
+  );
+}
+
+
+function PublicReportRedirect() {
+  useEffect(() => {
+    window.location.replace('/report.html');
+  }, []);
+  return (
+    <div className="grid min-h-screen place-items-center p-5 text-center" dir="rtl">
+      <div className="panel max-w-sm">
+        <img src="/talesh-taxi-logo.webp" alt="نشان تاکسیرانی تالش" className="mx-auto mb-4 h-24 w-24 object-contain" />
+        <p className="mb-3 font-bold">در حال باز کردن فرم شکایت شهروندی…</p>
+        <a className="text-sm font-bold text-brand-700 underline" href="/report.html">اگر صفحه باز نشد، اینجا را لمس کنید</a>
+      </div>
     </div>
   );
 }
