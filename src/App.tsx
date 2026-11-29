@@ -157,6 +157,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   // Existing role and specialty permissions still determine which of these sections are available.
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
+    'drivers',
     'licenses',
     'inspection',
     'disciplinary',
@@ -292,11 +293,11 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">مالکان خودرو و ثبت‌نام‌ها</h2>
-              <p className="mt-1 text-sm text-ink-600">پرونده مالک، مشخصات خودرو و درخواست‌های ثبت‌نام در یک کارتابل</p>
+              <h2 className="text-lg font-bold">رانندگان</h2>
+              <p className="mt-1 text-sm text-ink-600">مدیریت رانندگان، خودروها و درخواست‌های ثبت‌نام در یک بخش</p>
             </div>
             <div className="inline-flex flex-wrap rounded-xl border border-ink-200 bg-white p-1">
-              <button type="button" onClick={() => { setOwnerSection('owners'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'owners' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>مالکان خودرو</button>
+              <button type="button" onClick={() => { setOwnerSection('owners'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'owners' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>رانندگان</button>
               <button type="button" onClick={() => { setOwnerSection('vehicles'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'vehicles' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>خودروها</button>
               <button type="button" onClick={() => { setOwnerSection('registrations'); setPage('drivers'); }} className={`rounded-lg px-3 py-2 text-sm ${activeSection === 'registrations' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>ثبت‌نام‌های جدید</button>
             </div>
