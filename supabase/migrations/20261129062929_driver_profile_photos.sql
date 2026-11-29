@@ -57,3 +57,5 @@ drop policy if exists driver_avatars_delete_self on storage.objects;
 create policy driver_avatars_delete_self
 on storage.objects for delete to authenticated
 using (bucket_id = 'driver-avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+create index if not exists profile_photos_driver_id_idx on public.profile_photos(driver_id);
