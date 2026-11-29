@@ -22,6 +22,7 @@ type Props = {
   queuedFiles: File[];
   onQueuedFilesChange: (files: File[]) => void;
   canUpload: boolean;
+  canDelete?: boolean;
   documentType?: string;
   onDocumentTypeChange?: (value: string) => void;
 };
@@ -164,6 +165,34 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
     setAttachments(withUrls);
   }
 
+  async function removeAttachment(item: DisplayAttachment) {
+    if (!canDelete || loading) return;
+    if (!window.confirm(`پیوست «${item.file_name}» حذف شود؟ این عملیات فقط همین فایل را از نامه حذف می‌کند.`)) return;
+    setLoading(true);
+    setMessage('در حال حذف پیوست…');
+    try {
+      const { data, error } = await supabase
+        .from('letter_attachments')
+        .delete()
+        .eq('id', item.id)
+        .select('id')
+        .maybeSingle();
+      if (error || !data) {
+        setMessage('حذف پیوست انجام نشد؛ سطح دسترسی مدیر سازمان لازم است.');
+        return;
+      }
+      const { error: storageError } = await supabase.storage.from(BUCKET).remove([item.storage_path]);
+      await refreshAttachments();
+      setMessage(storageError
+        ? 'اطلاعات پیوست از نامه حذف شد، اما پاک‌سازی فایل ذخیره‌شده کامل نشد؛ مدیر سامانه باید آن را بررسی کند.'
+        : 'پیوست با موفقیت حذف شد.');
+    } catch {
+      setMessage('حذف پیوست انجام نشد. لطفاً دوباره تلاش کنید.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function addFiles(fileList: FileList | null) {
     if (!fileList || loading || processingRef.current) return;
     processingRef.current = true;
@@ -291,6 +320,11 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
                     <Download size={13} />
                     دریافت
                   </a>
+                  {canDelete && (
+                    <button type="button" className="btn-tiny btn-tiny-danger" disabled={loading} onClick={() => void removeAttachment(item)}>
+                      حذف پیوست
+                    </button>
+                  )}
                 </div>
               ) : <span className="text-xs text-error-500">دسترسی فایل ممکن نیست</span>}
             </div>
