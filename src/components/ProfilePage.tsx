@@ -18,13 +18,19 @@ export default function ProfilePage({ profile }: Props) {
 
   useEffect(() => {
     let active = true;
+    let objectUrl: string | null = null;
     void (async () => {
       const { data, error } = await supabase.from('profile_photos').select('storage_path').eq('user_id', profile.user_id).maybeSingle();
       if (!active || error || !data?.storage_path) return;
-      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrl(data.storage_path, 3600);
-      if (active && !signedError) setAvatarUrl(signed.signedUrl);
+      const { data: blob, error: downloadError } = await supabase.storage.from('driver-avatars').download(data.storage_path);
+      if (!active || downloadError || !blob) return;
+      objectUrl = URL.createObjectURL(blob);
+      setAvatarUrl(objectUrl);
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [profile.user_id]);
 
   async function uploadAvatar(file?: File) {
@@ -53,9 +59,12 @@ export default function ProfilePage({ profile }: Props) {
         await supabase.storage.from('driver-avatars').remove([path]);
         throw saveError;
       }
-      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrl(path, 3600);
-      if (signedError) throw signedError;
-      setAvatarUrl(signed.signedUrl);
+      const { data: blob, error: downloadError } = await supabase.storage.from('driver-avatars').download(path);
+      if (downloadError || !blob) throw downloadError ?? new Error('تصویر بارگذاری شد اما دریافت آن ممکن نشد.');
+      setAvatarUrl(previous => {
+        if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
+        return URL.createObjectURL(blob);
+      });
       window.dispatchEvent(new Event('profile-photo-updated'));
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'بارگذاری تصویر انجام نشد. دوباره تلاش کنید.');
