@@ -23,9 +23,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - name: Install Android build tools
-        run: sdkmanager "build-tools;35.0.0"
+      - name: Accept Android SDK licenses and install build tools
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install web dependencies
         run: npm ci
       - name: Install Capacitor toolchain without changing project lockfile
@@ -51,8 +56,6 @@ jobs:
           sed -i 's/versionCode 1/versionCode 20261129/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "2026.11.29"/' android/app/build.gradle
           grep -q 'versionCode 20261129' android/app/build.gradle
-          # Use the raster PWA icon directly. The old SVG embeds a WebP data URI that
-          # can be skipped by SVG renderers, producing a blank white launcher icon.
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
@@ -71,7 +74,6 @@ jobs:
             }
           }
           NODE
-          # Remove generated adaptive-icon placeholders so Android uses the approved PNGs.
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
