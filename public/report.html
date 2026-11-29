@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123b35">
+  <meta name="description" content="ثبت گزارش شهروندی تخلفات تاکسی در شهر تالش">
+  <title>گزارش تخلف تاکسی | تاکسیرانی تالش</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px;background:linear-gradient(145deg,#eaf4ef,#f7f4e9 55%,#edf1f0);font-family:Tahoma,Arial,sans-serif;color:#183b35}
+    main{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e2ebe6;border-radius:24px;padding:24px;box-shadow:0 18px 55px #123b3518}
+    header{text-align:center;margin-bottom:20px}header img{width:104px;height:104px;object-fit:contain;display:block;margin:0 auto 12px}h1{font-size:21px;margin:0 0 8px;color:#123b35}header p{font-size:13px;line-height:2;color:#526760;margin:0}
+    form{display:grid;gap:13px}label{display:grid;gap:7px;font-size:13px;color:#344e46}input,select,textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1px solid #d6e1db;border-radius:11px;background:#fff;color:#203b34;outline:none}input:focus,select:focus,textarea:focus{border-color:#25866d;box-shadow:0 0 0 3px #25866d18}textarea{resize:vertical;min-height:105px}
+    .consent{display:flex;align-items:flex-start;gap:9px;line-height:1.9;font-size:12px}.consent input{width:18px;height:18px;margin:3px 0 0;flex:none}
+    button{border:0;border-radius:12px;padding:14px;background:#123b35;color:white;font:bold 15px Tahoma,Arial,sans-serif;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.hint,.status{font-size:12px;line-height:2;color:#61736c}.status{padding:10px;border-radius:10px;display:none}.status.error{display:block;background:#fff0ef;color:#a42f27}.status.ok{display:block;background:#eaf7ef;color:#17613a}
+    .trap{position:absolute;right:-10000px;width:1px;height:1px;overflow:hidden}
+    footer{text-align:center;font-size:11px;color:#718078;line-height:2;margin-top:17px}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/talesh-taxi-logo.webp" alt="نشان سازمان حمل‌ونقل و تاکسیرانی تالش">
+    <h1>سازمان حمل‌ونقل و تاکسیرانی تالش</h1>
+    <p>فرم ثبت گزارش و شکایت شهروندی<br>بدون نیاز به ساخت حساب کاربری</p>
+  </header>
+  <form id="report-form">
+    <label>نام و نام خانوادگی
+      <input name="full_name" required minlength="2" maxlength="120" autocomplete="name">
+    </label>
+    <label>شماره موبایل
+      <input name="phone" required type="tel" inputmode="tel" dir="ltr" placeholder="09123456789" autocomplete="tel">
+    </label>
+    <label>نوع تخلف
+      <select name="violation_type">
+        <option>رفتار نامناسب راننده</option><option>دریافت کرایه غیرمجاز</option><option>عدم رعایت مقررات و مسیر</option><option>وضعیت نامناسب خودرو</option><option>سوار نکردن مسافر</option><option>سایر موارد</option>
+      </select>
+    </label>
+    <label>شماره تاکسی یا مشخصات خودرو (در صورت اطلاع)
+      <input name="taxi_identifier" maxlength="80">
+    </label>
+    <label>محل و زمان تقریبی وقوع
+      <input name="location" required minlength="3" maxlength="240">
+    </label>
+    <label>شرح گزارش
+      <textarea name="description" required minlength="10" maxlength="3000"></textarea>
+    </label>
+    <label class="trap" aria-hidden="true">وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label>
+    <label class="consent"><input name="consent" type="checkbox" required><span>با ثبت این فرم موافقم نام و شماره موبایلم برای بررسی و پیگیری این گزارش توسط کارکنان مجاز تاکسیرانی تالش نگهداری و استفاده شود.</span></label>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <button id="submit" type="submit">ثبت گزارش</button>
+    <p class="hint">ثبت گزارش به‌معنای اثبات تخلف نیست؛ موضوع پس از بررسی کارشناسی تعیین تکلیف می‌شود.</p>
+  </form>
+  <footer>اطلاعات تماس فقط برای پیگیری و رسیدگی اداری استفاده می‌شود.</footer>
+</main>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://xrhzsafezpwdztjytkob.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_FNHTbG5T_N3EA3tYDpM3DA_QlONmgXW';
+  const form = document.getElementById('report-form');
+  const status = document.getElementById('status');
+  const submit = document.getElementById('submit');
+  const normalize = value => value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s+/g,'');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const values = new FormData(form);
+    if (values.get('website')) return;
+    const phone = normalize(String(values.get('phone') || ''));
+    if (!/^09\d{9}$/.test(phone)) {
+      status.className='status error'; status.textContent='شماره موبایل معتبر نیست؛ نمونه: 09123456789'; return;
+    }
+    if (!values.get('consent')) return;
+    submit.disabled=true; submit.textContent='در حال ارسال…'; status.className='status'; status.textContent='';
+    const row = {
+      full_name:String(values.get('full_name')).trim(),
+      phone,
+      violation_type:String(values.get('violation_type')),
+      taxi_identifier:String(values.get('taxi_identifier')||'').trim() || null,
+      location:String(values.get('location')).trim(),
+      description:String(values.get('description')).trim()
+    };
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/citizen_violation_reports', {
+        method:'POST',
+        headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+        body:JSON.stringify(row)
+      });
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      form.innerHTML='<div class="status ok" style="display:block;text-align:center;padding:20px"><strong>گزارش شما با موفقیت ثبت شد.</strong><br>گزارش برای بررسی به واحد تاکسیرانی ارسال شد.</div><button type="button" onclick="location.reload()">ثبت گزارش دیگر</button>';
+    } catch (error) {
+      status.className='status error';
+      status.textContent='ارسال گزارش انجام نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
+      submit.disabled=false; submit.textContent='تلاش دوباره برای ثبت';
+    }
+  });
+})();
+</script>
+</body>
+</html>
