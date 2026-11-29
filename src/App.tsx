@@ -51,6 +51,9 @@ type EditorState = { entity: EntityKey; record: FleetRecord | null };
 export default function App() {
   const { status: sessionStatus, profile, signOut } = useSession();
 
+  // Public QR route must remain available even on devices with an active staff session.
+  if (new URLSearchParams(window.location.search).get('report') === '1') return <LoginPage />;
+
   if (!isSupabaseConfigured) {
     return (
       <div className="grid min-h-screen place-items-center p-5" dir="rtl">
