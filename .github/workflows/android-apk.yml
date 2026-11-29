@@ -48,12 +48,17 @@ jobs:
           sed -i 's/versionCode 1/versionCode 20261129/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "2026.11.29"/' android/app/build.gradle
           grep -q 'versionCode 20261129' android/app/build.gradle
-          # Render the approved circular Tâlesh Taxi mark into correctly sized Android launcher assets.
-          test -s public/app-icon.svg
+          # Use the raster PWA icon directly. The old SVG embeds a WebP data URI that
+          # can be skipped by SVG renderers, producing a blank white launcher icon.
+          test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
           import { mkdir } from 'node:fs/promises';
-          const source = 'public/app-icon.svg';
+          const source = 'public/icons/icon-512.png';
+          const stats = await sharp(source).stats();
+          if (!stats.channels.slice(0, 3).some(channel => channel.max - channel.min > 30)) {
+            throw new Error('Launcher source icon appears blank or nearly uniform');
+          }
           const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
           for (const [density, size] of Object.entries(sizes)) {
             const dir = `android/app/src/main/res/mipmap-${density}`;
