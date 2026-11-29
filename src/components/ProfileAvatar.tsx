@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -12,20 +12,57 @@ type Props = {
 export default function ProfileAvatar({ userId, name, size = 40, className = '' }: Props) {
   const [url, setUrl] = useState<string | null>(null);
 
+  const loadPhoto = useCallback(async () => {
+    if (!userId) {
+      setUrl(null);
+      return;
+    }
+
+    const { data: photo, error: photoError } = await supabase
+      .from('profile_photos')
+      .select('storage_path, updated_at')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (photoError || !photo?.storage_path) {
+      setUrl(null);
+      if (photoError) console.warn('Profile photo metadata could not be loaded:', photoError.message);
+      return;
+    }
+
+    // Download through the authenticated Storage API. This avoids relying on a
+    // signed-image URL surviving browser/CDN caching and keeps the bucket private.
+    const { data: blob, error: downloadError } = await supabase.storage
+      .from('driver-avatars')
+      .download(photo.storage_path);
+
+    if (downloadError || !blob) {
+      setUrl(null);
+      if (downloadError) console.warn('Profile photo could not be downloaded:', downloadError.message);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(blob);
+    setUrl(previous => {
+      if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
+      return objectUrl;
+    });
+  }, [userId]);
+
   useEffect(() => {
     let active = true;
-    setUrl(null);
-    if (!userId) return () => { active = false; };
-    void (async () => {
-      const { data, error } = await supabase.from('profile_photos')
-        .select('storage_path').eq('user_id', userId).maybeSingle();
-      if (!active || error || !data?.storage_path) return;
-      const { data: signed, error: signedError } = await supabase.storage
-        .from('driver-avatars').createSignedUrl(data.storage_path, 3600);
-      if (active && !signedError) setUrl(signed.signedUrl);
-    })();
-    return () => { active = false; };
-  }, [userId]);
+    const refresh = () => { if (active) void loadPhoto(); };
+    refresh();
+    window.addEventListener('profile-photo-updated', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('profile-photo-updated', refresh);
+      setUrl(previous => {
+        if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
+        return null;
+      });
+    };
+  }, [loadPhoto]);
 
   return (
     <span
