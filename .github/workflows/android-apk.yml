@@ -26,7 +26,7 @@ jobs:
       - name: Install web dependencies
         run: npm ci
       - name: Install Capacitor toolchain without changing project lockfile
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 sharp
       - name: Build web application
         run: npm run build
       - name: Verify production web bundle
@@ -48,13 +48,21 @@ jobs:
           sed -i 's/versionCode 1/versionCode 20261129/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "2026.11.29"/' android/app/build.gradle
           grep -q 'versionCode 20261129' android/app/build.gradle
-          # Use the previously approved Tâlesh Taxi launcher icon in Android resources.
-          test -s public/icons/icon-512.png
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            mkdir -p "android/app/src/main/res/mipmap-${density}"
-            cp public/icons/icon-512.png "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
-            cp public/icons/icon-512.png "android/app/src/main/res/mipmap-${density}/ic_launcher_round.png"
-          done
+          # Render the approved circular Tâlesh Taxi mark into correctly sized Android launcher assets.
+          test -s public/app-icon.svg
+          node --input-type=module <<'NODE'
+          import sharp from 'sharp';
+          import { mkdir } from 'node:fs/promises';
+          const source = 'public/app-icon.svg';
+          const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+          for (const [density, size] of Object.entries(sizes)) {
+            const dir = `android/app/src/main/res/mipmap-${density}`;
+            await mkdir(dir, { recursive: true });
+            for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
+              await sharp(source).resize(size, size, { fit: 'contain', background: '#ffffff' }).png().toFile(`${dir}/${name}`);
+            }
+          }
+          NODE
           # Capacitor's adaptive-icon XML takes precedence over density PNGs on Android 8+.
           # Remove the generated placeholder adaptive icons so Android uses the approved PNGs.
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml

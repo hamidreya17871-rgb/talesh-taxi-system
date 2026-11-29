@@ -8,9 +8,9 @@ import {
   Flag,
   LayoutDashboard,
   ShieldCheck,
+  Gavel,
   MessageSquare,
   Settings,
-  UserCheck,
   UserCog,
   UserCircle,
   Users,
@@ -21,7 +21,7 @@ import type { StaffRole } from '@/lib/staff';
 export const ENTITY_KEYS = ['drivers', 'vehicles', 'licenses', 'documents', 'reminders', 'violations'] as const;
 
 export type EntityKey = (typeof ENTITY_KEYS)[number];
-export type PageKey = 'dashboard' | 'inspection' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | EntityKey;
+export type PageKey = 'dashboard' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | EntityKey;
 
 export type RecordValue = string | number | null;
 export type RecordPayload = Record<string, RecordValue>;
@@ -102,7 +102,7 @@ export const entityConfigs: Record<EntityKey, EntityConfig> = {
     dateFields: ['insurance_expires', 'inspection_expires'],
   },
   licenses: {
-    title: 'پروانه‌ها',
+    title: 'صدور پروانه',
     singular: 'پروانه',
     icon: BadgeCheck,
     fields: [
@@ -203,6 +203,7 @@ const DRIVER_LABELS: Partial<Record<PageKey, string>> = {
 export const navItems: NavItem[] = [
   { key: 'dashboard', label: 'داشبورد', icon: LayoutDashboard, roles: ALL_ROLES },
   { key: 'inspection', label: 'بازرسی سازمان', icon: ShieldCheck, roles: ['admin', 'manager', 'expert'] },
+  { key: 'disciplinary', label: 'کارتابل کمیته انضباطی', icon: Gavel, roles: ['admin', 'manager', 'expert'] },
   { key: 'profile', label: 'پروفایل من', icon: UserCircle, roles: ALL_ROLES },
   
   ...ENTITY_KEYS.map(key => ({
@@ -229,7 +230,7 @@ export function defaultPageForRole(): PageKey {
   return 'dashboard';
 }
 
-const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
+const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'disciplinary', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
 const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'drivers', 'licenses', 'violations', 'leave', 'messages'];
 
 export function mobileNavKeysForRole(role: StaffRole): PageKey[] {

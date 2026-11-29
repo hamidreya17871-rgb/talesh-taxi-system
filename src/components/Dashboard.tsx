@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck } from 'lucide-react';
+import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
 import Notice from '@/components/Notice';
 import ExpertsPanel from '@/components/ExpertsPanel';
 import StatusBadge from '@/components/StatusBadge';
-import { ENTITY_KEYS, entityConfigs, type EntityKey, type FleetData, type PageKey } from '@/lib/fleetConfig';
+import { ENTITY_KEYS, entityConfigs, type FleetData, type PageKey } from '@/lib/fleetConfig';
 import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import { buildFleetStats } from '@/lib/fleetStats';
 import { formatNumber, formatPersianDate, isPastDate } from '@/lib/format';
@@ -19,10 +19,20 @@ type DashboardProps = {
   onNavigate: (page: PageKey) => void;
 };
 
-const quickActions: { page: EntityKey; title: string; description: string }[] = [
-  { page: 'drivers', title: 'مالکان خودرو و ثبت‌نام‌ها', description: 'مدیریت مالک، خودرو و درخواست‌های جدید' },
-  { page: 'licenses', title: 'پروانه‌ها و تمدید مدارک', description: 'مجوزها، مدارک و تاریخ انقضا' },
-  { page: 'violations', title: 'ثبت تخلف', description: 'سوابق تخلفات' },
+const quickActions: { page: PageKey; title: string; description: string; icon: typeof UserPlus; emphasis?: boolean }[] = [
+  { page: 'requests', title: 'ثبت‌نام جدید', description: 'مشاهده و بررسی درخواست‌های ثبت‌نام', icon: UserPlus, emphasis: true },
+  { page: 'leave', title: 'درخواست‌های مرخصی', description: 'ثبت درخواست و پیگیری مرخصی‌ها', icon: CalendarDays, emphasis: true },
+  { page: 'drivers', title: 'مالکان خودرو', description: 'پرونده مالکان و رانندگان', icon: Users },
+  { page: 'vehicles', title: 'خودروها', description: 'مشاهده و مدیریت ناوگان', icon: Car },
+  { page: 'licenses', title: 'صدور پروانه', description: 'پروانه‌ها و مدارک تمدید', icon: BadgeCheck },
+  { page: 'violations', title: 'کمیته انضباطی', description: 'سوابق تخلفات و رسیدگی‌ها', icon: Flag },
+  { page: 'messages', title: 'پیام‌ها و یادآوری‌ها', description: 'اعلان‌ها و پیگیری موعدها', icon: MessageSquare },
+  { page: 'secretariat', title: 'دبیرخانه', description: 'ثبت و پیگیری مکاتبات اداری', icon: FileText },
+  { page: 'archive', title: 'بایگانی', description: 'دسترسی به اسناد و سوابق', icon: Archive },
+  { page: 'profile', title: 'پروفایل من', description: 'مشاهده اطلاعات حساب کاربری', icon: UserCircle },
+  { page: 'users', title: 'مدیریت کاربران', description: 'مدیریت حساب‌ها و دسترسی‌ها', icon: UserCog },
+  { page: 'settings', title: 'پشتیبان‌گیری', description: 'تهیه و بازیابی نسخه پشتیبان', icon: Settings },
+  { page: 'reminders', title: 'یادآوری‌ها', description: 'موعدهای مهم سازمان', icon: Bell },
 ];
 
 const LEAVE_LOAD_ERROR = 'اطلاعات مرخصی‌ها دریافت نشد.';
@@ -111,23 +121,25 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
             <span className="text-sm text-ink-600">مدیریت اطلاعات</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {quickActions.map(({ page, title, description }) => {
-              const Icon = entityConfigs[page].icon;
-              return (
+            {quickActions
+              .filter(action => action.page !== 'users' || isManager)
+              .filter(action => action.page !== 'settings' || isManager)
+              .filter(action => action.page !== 'secretariat' || isManager)
+              .filter(action => action.page !== 'archive' || isManager)
+              .map(({ page, title, description, icon: Icon, emphasis }) => (
                 <button
                   key={page}
                   type="button"
                   onClick={() => onNavigate(page)}
-                  className="group flex min-h-[104px] flex-col items-start rounded-xl border border-ink-200 bg-white p-4 text-right transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:shadow-sm max-[650px]:min-h-[104px] max-[650px]:p-3"
+                  className={`group flex min-h-[112px] flex-col items-start rounded-xl border p-4 text-right transition duration-200 hover:-translate-y-0.5 hover:shadow-sm max-[650px]:min-h-[104px] max-[650px]:p-3 ${emphasis ? 'border-brand-300 bg-brand-50/70 hover:border-brand-500' : 'border-ink-200 bg-white hover:border-brand-300 hover:bg-brand-50'}`}
                 >
-                  <span className="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-700 transition duration-200 group-hover:bg-brand-600 group-hover:text-white">
+                  <span className={`mb-3 grid h-9 w-9 place-items-center rounded-xl ${emphasis ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700 group-hover:bg-brand-600 group-hover:text-white'}`}>
                     <Icon size={18} />
                   </span>
                   <span className="block font-bold">{title}</span>
                   <span className="mt-0.5 block text-xs leading-5 text-ink-600">{description}</span>
                 </button>
-              );
-            })}
+              ))}
           </div>
         </section>
 

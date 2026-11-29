@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Dashboard from '@/components/Dashboard';
 import InspectionPage from '@/components/InspectionPage';
+import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
+import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import DriverDashboard from '@/components/DriverDashboard';
 import DriverLicensesPage from '@/components/DriverLicensesPage';
 import DriverViolationsPage from '@/components/DriverViolationsPage';
@@ -28,7 +30,6 @@ import { useToast } from '@/hooks/useToast';
 import {
   ENTITY_KEYS,
   defaultPageForRole,
-  mobileNavKeysForRole,
   navItemsForRole,
   navItems,
   type EntityKey,
@@ -39,6 +40,7 @@ import {
 import { buildBackup, buildCsv, downloadFile, parseBackup } from '@/lib/fileExport';
 import { todayIso } from '@/lib/format';
 import { LICENSE_APPROVED_STATUS } from '@/lib/reviews';
+import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import type { Profile } from '@/lib/staff';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
@@ -128,9 +130,9 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'secretariat' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents'>('licenses');
+  const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -139,7 +141,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { toast, showToast } = useToast();
 
   const roleItems = navItemsForRole(profile.role).filter(item =>
-    item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true
+    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
@@ -149,17 +151,22 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+    ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
-  const items = profile.is_disciplinary_committee
-    ? roleItems.filter(item => item.key === 'secretariat' || item.key === 'archive' || item.key === 'profile')
-    : hasSpecialty
-      ? roleItems.filter(item => specialistKeys.has(item.key))
-      : roleItems;
-  const mobileKeys: PageKey[] = profile.is_disciplinary_committee
-    ? ['secretariat', 'archive', 'profile']
-    : hasSpecialty
-      ? ['dashboard', ...items.map(item => item.key).filter(key => key !== 'dashboard')]
-      : mobileNavKeysForRole(profile.role);
+  // Keep the primary navigation focused on the five sections requested by the organization.
+  // Existing role and specialty permissions still determine which of these sections are available.
+  const primaryNavigationKeys = new Set<PageKey>([
+    'dashboard',
+    'licenses',
+    'inspection',
+    'disciplinary',
+    'secretariat',
+  ]);
+  const items = roleItems.filter(item =>
+    primaryNavigationKeys.has(item.key) &&
+    (!hasSpecialty || specialistKeys.has(item.key))
+  );
+  const mobileKeys: PageKey[] = items.map(item => item.key);
   const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
@@ -263,6 +270,15 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         <Dashboard data={data} isManager={profile.role === 'manager' || profile.role === 'admin'} canInspect={profile.role === 'manager' || profile.role === 'admin' || profile.is_organization_inspector === true} onNavigate={setPage} />
       );
     }
+    if (page === 'disciplinary') {
+      if (profile.is_disciplinary_committee) {
+        return <DisciplinaryCommitteePanel profile={profile} />;
+      }
+      if (profile.role === 'admin' || profile.role === 'manager') {
+        return <DisciplinaryManagerApprovalPanel profile={profile} />;
+      }
+      return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
+    }
     if (page === 'inspection') {
       if (profile.role === 'admin' || profile.role === 'manager' || profile.is_organization_inspector) {
         return <InspectionPage profile={profile} />;
@@ -315,6 +331,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
               <button type="button" onClick={() => { setLicenseSection('licenses'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'licenses' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پروانه‌ها</button>
               <button type="button" onClick={() => { setLicenseSection('documents'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'documents' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>مدارک تمدید</button>
+              {profile.role !== 'driver' && <button type="button" onClick={() => { setLicenseSection('review'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'review' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>کارتابل ثبت پروانه ({data.licenses.filter(item => item.status === LICENSE_PENDING_STATUS).length})</button>}
             </div>
           </div>
           {activeSection === 'licenses' && profile.role === 'driver' ? (
@@ -322,14 +339,14 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           ) : (
             <RecordsPage
               key={activeSection}
-              entity={activeSection}
-              records={data[activeSection]}
+              entity={activeSection === 'review' ? 'licenses' : activeSection}
+              records={activeSection === 'review' ? data.licenses.filter(item => item.status === 'در انتظار بررسی') : data[activeSection]}
               readOnly={readOnly}
-              onCreate={() => setEditor({ entity: activeSection, record: null })}
-              onEdit={record => setEditor({ entity: activeSection, record })}
-              onDelete={record => void handleDelete(activeSection, record)}
-              onReview={record => void handleReview(activeSection, record)}
-              onExport={() => handleExport(activeSection)}
+              onCreate={() => setEditor({ entity: activeSection === 'review' ? 'licenses' : activeSection, record: null })}
+              onEdit={record => setEditor({ entity: activeSection === 'review' ? 'licenses' : activeSection, record })}
+              onDelete={record => void handleDelete(activeSection === 'review' ? 'licenses' : activeSection, record)}
+              onReview={record => void handleReview(activeSection === 'review' ? 'licenses' : activeSection, record)}
+              onExport={() => handleExport(activeSection === 'review' ? 'licenses' : activeSection)}
             />
           )}
         </section>
