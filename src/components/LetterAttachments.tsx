@@ -99,7 +99,7 @@ const DOCUMENT_TYPES = [
 const documentTypeLabel = (value?: string) =>
   DOCUMENT_TYPES.find(([key]) => key === value)?.[1] ?? 'پیوست نامه';
 
-export default function LetterAttachments({ letterId, queuedFiles, onQueuedFilesChange, canUpload, documentType = 'attachment', onDocumentTypeChange }: Props) {
+export default function LetterAttachments({ letterId, queuedFiles, onQueuedFilesChange, canUpload, canDelete = false, documentType = 'attachment', onDocumentTypeChange }: Props) {
   const [attachments, setAttachments] = useState<DisplayAttachment[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
