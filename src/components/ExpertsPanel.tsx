@@ -3,6 +3,7 @@ import { UserCog } from 'lucide-react';
 import StatusBadge from '@/components/StatusBadge';
 import type { PageKey } from '@/lib/fleetConfig';
 import { supabase } from '@/lib/supabase';
+import ProfileAvatar from '@/components/ProfileAvatar';
 
 type ExpertProfile = { user_id: string; full_name: string; phone: string | null; is_active: boolean };
 type ExpertRow = ExpertProfile & { reviewCount: number };
@@ -67,11 +68,12 @@ export default function ExpertsPanel({ onNavigate }: Props) {
               key={expert.user_id}
               className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 py-3 first:border-0 first:pt-0"
             >
-              <div className="min-w-0">
-                <p className="truncate font-bold">{expert.full_name}</p>
-                <p dir="ltr" className="text-right text-xs text-ink-600">
-                  {expert.phone ?? '—'}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <ProfileAvatar userId={expert.user_id} name={expert.full_name} size={38} />
+                <div className="min-w-0">
+                  <p className="truncate font-bold">{expert.full_name}</p>
+                  <p dir="ltr" className="text-right text-xs text-ink-600">{expert.phone ?? '—'}</p>
+                </div>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-ink-600">{expert.reviewCount.toLocaleString('fa-IR')} مرخصی بررسی‌شده</span>
