@@ -356,7 +356,7 @@ export default function UsersPage({ onNotify }: Props) {
         <UserFormModal
           user={editor.user}
           drivers={drivers}
-          canManageManagers={currentProfile?.role === 'admin'}
+          canManageManagers={currentRole === 'admin'}
           onNotify={onNotify}
           onClose={() => setEditor(null)}
           onSaved={() => {
