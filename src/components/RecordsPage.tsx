@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/StatusBadge';
 import { effectiveLicenseStatus } from '@/lib/driverLicenses';
 import { entityConfigs, type EntityKey, type FleetRecord } from '@/lib/fleetConfig';
 import { formatNumber, formatPersianDate } from '@/lib/format';
 import { reviewLabelFor } from '@/lib/reviews';
+import { supabase } from '@/lib/supabase';
 
 type RecordsPageProps = {
   entity: EntityKey;
@@ -52,6 +53,32 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const config = entityConfigs[entity];
   const dateKeys = new Set(config.fields.filter(field => field.type === 'date').map(field => field.key));
   const [query, setQuery] = useState('');
+  const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (entity !== 'drivers') {
+      setDriverPhotoUrls({});
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const { data, error } = await supabase.from('profile_photos').select('driver_id, storage_path').not('driver_id', 'is', null);
+      if (!active || error || !data?.length) return;
+      const photos = data.filter(item => item.driver_id && item.storage_path);
+      if (!photos.length) return;
+      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrls(
+        photos.map(item => item.storage_path), 3600,
+      );
+      if (!active || signedError || !signed) return;
+      const urls: Record<string, string> = {};
+      photos.forEach((photo, index) => {
+        const url = signed[index]?.signedUrl;
+        if (photo.driver_id && url) urls[photo.driver_id] = url;
+      });
+      setDriverPhotoUrls(urls);
+    })();
+    return () => { active = false; };
+  }, [entity]);
   const normalizedQuery = query.trim().toLowerCase();
   const orderedRecords = entity === 'vehicles' ? [...records].sort(compareTaxiRows) : records;
   const visible = normalizedQuery
@@ -102,6 +129,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
           <table className="w-full whitespace-nowrap border-collapse text-sm">
             <thead>
               <tr>
+                {entity === 'drivers' && <th className="border-b border-ink-200 bg-ink-50 px-2.5 py-[13px] text-right text-xs font-normal text-ink-600">تصویر</th>}
                 {config.columns.map(column => (
                   <th key={column.key} className="border-b border-ink-200 bg-ink-50 px-2.5 py-[13px] text-right text-xs font-normal text-ink-600">
                     {column.label}
@@ -117,6 +145,13 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
             <tbody className="[&>tr:last-child>td]:border-0">
               {visible.map(record => (
                 <tr key={record.id} className="transition duration-200 hover:bg-brand-50/60">
+                  {entity === 'drivers' && (
+                    <td className="border-b border-ink-200 px-2.5 py-2">
+                      {driverPhotoUrls[record.id]
+                        ? <img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/>
+                        : <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-700"><span className="text-sm font-bold">{String(record.name ?? 'ر').trim().charAt(0) || 'ر'}</span></span>}
+                    </td>
+                  )}
                   {config.columns.map(column => {
                     const value = record[column.key];
                     return (
@@ -157,7 +192,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
               ))}
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={config.columns.length + (readOnly ? 0 : 1)} className="py-[30px] text-center text-ink-600">
+                  <td colSpan={config.columns.length + (entity === 'drivers' ? 1 : 0) + (readOnly ? 0 : 1)} className="py-[30px] text-center text-ink-600">
                     {query.trim()
                       ? 'موردی مطابق جستجو پیدا نشد.'
                       : 'هنوز موردی ثبت نشده است. برای شروع روی «افزودن» بزنید.'}
