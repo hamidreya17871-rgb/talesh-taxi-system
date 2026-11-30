@@ -1,5 +1,7 @@
 /*
   Official Tâlesh taxi permit workflow.
+  Release gate: do not apply to production until the final permit template is present
+  and a verified database backup / migration-history reconciliation is complete.
   Existing driver-uploaded licence rows are retained as legacy records.
   Only an assigned licence expert can edit a permit draft; only a manager can
   approve it. Approval snapshots the manager's saved signature and locks fields.
