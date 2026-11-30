@@ -39,7 +39,7 @@ END $$;
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -59,7 +59,7 @@ BEGIN
         )
       );
   END IF;
-END $;
+END $$;
 
 -- Replace broad staff write policies with the dedicated issuance workflow.
 DROP POLICY IF EXISTS staff_select_licenses ON public.licenses;
