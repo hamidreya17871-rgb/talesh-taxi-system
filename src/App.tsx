@@ -165,6 +165,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   // Existing role and specialty permissions still determine which of these sections are available.
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
+    'profile',
     'drivers',
     'licenses',
     'inspection',
