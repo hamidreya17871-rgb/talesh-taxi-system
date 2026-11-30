@@ -172,12 +172,16 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'disciplinary',
     'secretariat',
   ]);
-  const items = roleItems.filter(item =>
-    primaryNavigationKeys.has(item.key) &&
-    (!hasSpecialty || specialistKeys.has(item.key))
-  );
+  const items = profile.role === 'admin'
+    ? roleItems
+    : roleItems.filter(item =>
+      primaryNavigationKeys.has(item.key) &&
+      (!hasSpecialty || specialistKeys.has(item.key))
+    );
   const mobileKeys: PageKey[] = items.map(item => item.key);
-  const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
+  const pageLabel = page === 'disciplinary' && profile.role === 'admin'
+    ? 'کارتابل جامع مدیرکل سامانه'
+    : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
   async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
@@ -281,10 +285,22 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       );
     }
     if (page === 'disciplinary') {
+      if (profile.role === 'admin') {
+        return (
+          <section className="flex flex-col gap-5">
+            <div className="panel border-brand-200 bg-brand-50/50">
+              <h2 className="font-bold text-brand-900">دسترسی جامع مدیرکل سامانه</h2>
+              <p className="mt-1 text-sm text-ink-600">هر دو کارتابل کمیته انضباطی و تأیید و دستور مدیر در دسترس شماست؛ ثبت تصمیم‌ها با شناسه مدیرکل انجام می‌شود.</p>
+            </div>
+            <DisciplinaryManagerApprovalPanel profile={profile} />
+            <DisciplinaryCommitteePanel profile={profile} />
+          </section>
+        );
+      }
       if (profile.is_disciplinary_committee) {
         return <DisciplinaryCommitteePanel profile={profile} />;
       }
-      if (profile.role === 'admin' || profile.role === 'manager') {
+      if (profile.role === 'manager') {
         return <DisciplinaryManagerApprovalPanel profile={profile} />;
       }
       return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
@@ -312,7 +328,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             </div>
           </div>
           {activeSection === 'registrations' ? (
-            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />
+            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager' || profile.role === 'admin'} />
           ) : (
             <RecordsPage
               key={activeSection}
