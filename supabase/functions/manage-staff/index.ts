@@ -114,7 +114,7 @@ async function requireStaff(req: Request, allowedRoles: string[]): Promise<strin
     .eq("user_id", userData.user.id)
     .maybeSingle();
   if (error) throw error;
-  if (!profile || !(allowedRoles.includes(profile.role) || (profile.role === "admin" && allowedRoles.includes("manager"))) || !profile.is_active || profile.approval_status !== "approved") {
+  if (!profile || !(allowedRoles.includes(profile.role) || (profile.role === "admin" && (allowedRoles.includes("manager") || allowedRoles.includes("expert")))) || !profile.is_active || profile.approval_status !== "approved") {
     throw new RequestError("دسترسی مجاز نیست.", 403);
   }
   return userData.user.id;
