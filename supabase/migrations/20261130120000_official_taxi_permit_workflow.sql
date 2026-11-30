@@ -334,7 +334,8 @@ CREATE TRIGGER enforce_taxi_permit_workflow_update
 REVOKE ALL ON FUNCTION public.enforce_taxi_permit_workflow_update() FROM PUBLIC, anon;
 
 -- Security review hardening: the existing public referral RPC runs as SECURITY
--- DEFINER, so it must independently enforce the same committee boundary as RLS.
+-- DEFINER, so it must independently enforce committee boundaries and preserve
+-- the separate outgoing-letter approval lifecycle.
 CREATE OR REPLACE FUNCTION public.create_letter_referral(
   p_letter_id uuid,
   p_referred_to uuid,
@@ -349,6 +350,8 @@ AS $function$
 DECLARE
   v_referral_id uuid;
   v_role text;
+  v_direction text;
+  v_status text;
 BEGIN
   v_role := public.current_app_role();
   IF v_role IS NULL OR v_role NOT IN ('manager', 'expert') THEN
@@ -356,26 +359,24 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1
-    FROM public.profiles p
+    SELECT 1 FROM public.profiles p
     WHERE p.user_id = auth.uid()
       AND p.role = v_role
       AND p.is_active = true
       AND p.approval_status = 'approved'
-      AND (p.role = 'manager' OR p.is_disciplinary_committee = false)
+      AND (p.role = 'manager' OR COALESCE(p.is_disciplinary_committee, false) = false)
   ) THEN
     RAISE EXCEPTION 'اعضای کمیته انضباطی مجاز به ارجاع مکاتبات دبیرخانه نیستند.' USING ERRCODE = '42501';
   END IF;
 
   IF p_referred_to IS NULL OR p_referred_to = auth.uid()
      OR NOT EXISTS (
-       SELECT 1
-       FROM public.profiles p
+       SELECT 1 FROM public.profiles p
        WHERE p.user_id = p_referred_to
          AND p.role IN ('manager', 'expert')
          AND p.is_active = true
          AND p.approval_status = 'approved'
-         AND (p.role = 'manager' OR p.is_disciplinary_committee = false)
+         AND (p.role = 'manager' OR COALESCE(p.is_disciplinary_committee, false) = false)
      ) THEN
     RAISE EXCEPTION 'گیرنده ارجاع باید کارمند فعال دبیرخانه و غیرعضو کمیته باشد.' USING ERRCODE = '23514';
   END IF;
@@ -387,24 +388,63 @@ BEGIN
     RAISE EXCEPTION 'توضیح ارجاع بیش از حد مجاز است.' USING ERRCODE = '22023';
   END IF;
 
-  PERFORM 1 FROM public.letters l
+  SELECT l.direction, l.status INTO v_direction, v_status
+  FROM public.letters l
   WHERE l.id = p_letter_id
-    AND l.status NOT IN ('امضا شده', 'مختومه')
     AND l.deleted_at IS NULL
+    AND l.status NOT IN ('امضا شده', 'مختومه')
   FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'نامه پیدا نشد، حذف شده، مختومه است یا قبلاً امضا شده است.' USING ERRCODE = '23514';
+  END IF;
+
+  IF v_direction = 'outgoing'
+     AND v_status IN ('صادر شده', 'در انتظار پاسخ')
+     AND p_action <> 'follow-up' THEN
+    RAISE EXCEPTION 'پس از صدور نامه، فقط ارجاع برای پیگیری مجاز است.' USING ERRCODE = '23514';
   END IF;
 
   INSERT INTO public.letter_referrals (letter_id, referred_to, action, note, created_by)
   VALUES (p_letter_id, p_referred_to, p_action, NULLIF(btrim(p_note), ''), auth.uid())
   RETURNING id INTO v_referral_id;
 
-  UPDATE public.letters SET status = 'ارجاع شده' WHERE id = p_letter_id;
+  -- Incoming letters use the legacy referral status. Outgoing letters retain
+  -- their expert/manager approval status and are gated by pending referrals.
+  IF v_direction <> 'outgoing' THEN
+    UPDATE public.letters SET status = 'ارجاع شده' WHERE id = p_letter_id;
+  END IF;
   RETURN v_referral_id;
 END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.create_letter_referral(uuid, uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_letter_referral(uuid, uuid, text, text) TO authenticated;
+
+-- An outgoing letter cannot be sent to the manager or signed while any
+-- assigned referral remains pending. Direct expert review without referrals
+-- remains a supported path.
+CREATE OR REPLACE FUNCTION public.prevent_outgoing_approval_with_pending_referrals()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.direction = 'outgoing'
+     AND NEW.status IN ('در انتظار تأیید مدیر', 'امضا شده')
+     AND EXISTS (
+       SELECT 1 FROM public.letter_referrals r
+       WHERE r.letter_id = NEW.id AND r.status = 'pending'
+     ) THEN
+    RAISE EXCEPTION 'تا تکمیل همه ارجاع‌های کارشناسی، نامه خروجی قابل ارسال به مدیر یا امضا نیست.' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prevent_outgoing_approval_with_pending_referrals() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS prevent_outgoing_approval_with_pending_referrals ON public.letters;
+CREATE TRIGGER prevent_outgoing_approval_with_pending_referrals
+  BEFORE UPDATE OF status ON public.letters
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_outgoing_approval_with_pending_referrals();
 
