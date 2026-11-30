@@ -121,13 +121,12 @@ CREATE POLICY "driver_update_own_pending_license" ON public.licenses
   USING (driver_id = public.current_driver_id() AND status = 'در حال بررسی' AND permit_status = 'legacy')
   WITH CHECK (driver_id = public.current_driver_id() AND status = 'در حال بررسی' AND file_path IS NOT NULL AND permit_status = 'legacy');
 
--- Restrict direct column updates; manager approval is only through the checked RPC below.
+-- Restrict direct column updates; row-level policies and the trigger enforce each transition.
 REVOKE UPDATE ON public.licenses FROM authenticated;
 GRANT UPDATE (
   kind, number, owner, issued_on, expires_on, status, notes, driver_id, file_path,
   permit_status, father_name, birth_date, birth_place, vehicle_id, vehicle_type,
-  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at,
-  approved_by, approved_at, approval_signature_data_url
+  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
 ) ON public.licenses TO authenticated;
 
 CREATE POLICY permit_manager_approve_submitted ON public.licenses
@@ -138,6 +137,7 @@ CREATE POLICY permit_manager_approve_submitted ON public.licenses
   )
   WITH CHECK (
     permit_status = 'approved'
+    AND status = 'معتبر'
     AND approved_by = auth.uid()
     AND approved_at IS NOT NULL
     AND approval_signature_data_url IS NOT NULL
@@ -179,8 +179,8 @@ BEGIN
   ELSIF v_role IN ('manager','admin') THEN
     IF OLD.permit_status <> 'submitted'
        OR NEW.permit_status <> 'approved'
-       OR (to_jsonb(NEW) - ARRAY['permit_status','status','approved_by','approved_at','approval_signature_data_url'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','approved_by','approved_at','approval_signature_data_url']) THEN
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status']) THEN
       RAISE EXCEPTION 'مدیر فقط مجاز به تأیید پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
     END IF;
 
@@ -193,11 +193,12 @@ BEGIN
 
     IF v_signature IS NULL OR length(v_signature) < 40
        OR v_signature NOT LIKE 'data:image/%'
-       OR NEW.approved_by IS DISTINCT FROM auth.uid()
-       OR NEW.approval_signature_data_url IS DISTINCT FROM v_signature
-       OR NEW.approved_at IS NULL THEN
+       THEN
       RAISE EXCEPTION 'امضای معتبر مدیر برای تأیید پروانه لازم است';
     END IF;
+    NEW.approved_by := auth.uid();
+    NEW.approved_at := now();
+    NEW.approval_signature_data_url := v_signature;
     RETURN NEW;
   ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
     RETURN NEW;
