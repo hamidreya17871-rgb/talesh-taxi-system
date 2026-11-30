@@ -91,7 +91,8 @@ export default function ProfilePage({ profile }: Props) {
             {avatarUrl ? <img src={avatarUrl} alt="تصویر پروفایل" className="h-full w-full object-cover"/> : <UserRound className="mx-auto" size={30}/>}
             <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-[10px] text-white"><Camera size={11}/>{avatarBusy ? 'در حال بارگذاری' : 'تغییر عکس'}</span>
           </button>
-          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={event => void uploadAvatar(event.target.files?.[0])}/>
+          <input ref={avatarInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event => void uploadAvatar(event.target.files?.[0])}/>
+          <input id="profile-camera-input" type="file" accept="image/jpeg,image/png,image/webp" capture="user" className="hidden" onChange={event => void uploadAvatar(event.target.files?.[0])}/>
           <div className="min-w-0">
             <h2 className="text-xl font-extrabold text-brand-900">پروفایل کاربری</h2>
             <p className="mt-1 text-sm text-ink-600">{profile.full_name} · {ROLE_LABELS[profile.role]}</p>
@@ -102,7 +103,11 @@ export default function ProfilePage({ profile }: Props) {
       <section className="panel flex flex-col gap-2 p-5">
         <h3 className="font-bold">تصویر شناسایی</h3>
         <p className="text-sm text-ink-600">یک عکس واضح از چهره خود ثبت کنید تا مدیران و کارشناسان سازمان بتوانند شما را در پرونده رانندگان شناسایی کنند. تصویر فقط برای کاربران مجاز داخل سامانه قابل مشاهده است.</p>
-        <button type="button" className="btn btn-secondary self-start" onClick={() => avatarInput.current?.click()} disabled={avatarBusy}><Camera size={15}/>{avatarBusy ? 'در حال بارگذاری…' : avatarUrl ? 'تغییر تصویر' : 'بارگذاری تصویر'}</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn self-start" onClick={() => document.getElementById('profile-camera-input')?.click()} disabled={avatarBusy}><Camera size={15}/>{avatarBusy ? 'در حال بارگذاری…' : 'عکس گرفتن با دوربین'}</button>
+          <button type="button" className="btn btn-secondary self-start" onClick={() => avatarInput.current?.click()} disabled={avatarBusy}>{avatarUrl ? 'انتخاب عکس از گالری' : 'انتخاب فایل عکس'}</button>
+        </div>
+        <p className="text-xs text-ink-500">در تلفن همراه، گزینه دوربین دوربین جلو را باز می‌کند؛ در صورت پشتیبانی مرورگر. عکس انتخابی فقط پس از بارگذاری موفق جایگزین تصویر قبلی می‌شود.</p>
       </section>
 
       <section className="panel p-5">
