@@ -23,7 +23,9 @@ assert.match(migration, /OLD\.status IS DISTINCT FROM 'در حال بررسی'/,
 assert.match(migration, /p\.is_disciplinary_committee = false/, 'Permit issuance must exclude committee-only accounts');
 assert.match(migration, /l\.deleted_at IS NULL/, 'Referral RPC must reject deleted letters');
 
-assert.ok(migration.includes("IF v_direction <> 'outgoing' THEN\\n    UPDATE public.letters SET status = 'ارجاع شده'"), 'Outgoing referrals must not overwrite the outgoing approval lifecycle');
+const incomingReferralGuard = migration.indexOf("IF v_direction <> 'outgoing' THEN");
+const incomingReferralStatus = migration.indexOf("UPDATE public.letters SET status = 'ارجاع شده'");
+assert.ok(incomingReferralGuard >= 0 && incomingReferralStatus > incomingReferralGuard, 'Outgoing referrals must not overwrite the outgoing approval lifecycle');
 assert.ok(migration.includes("NEW.status IN ('در انتظار تأیید مدیر', 'امضا شده')"), 'Outgoing letters must be blocked from manager approval while referrals are pending');
 assert.ok(migration.includes("r.status = 'pending'"), 'Pending referral gate must check unresolved referral rows');
 
