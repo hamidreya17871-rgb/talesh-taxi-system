@@ -53,8 +53,8 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
-          sed -i 's/versionCode 1/versionCode 20261130/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.11.30"/' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 20261131/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2026.11.30.1"/' android/app/build.gradle
           grep -q 'versionCode 20261130' android/app/build.gradle
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
