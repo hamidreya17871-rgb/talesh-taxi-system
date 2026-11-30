@@ -33,14 +33,26 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const { data, error: queryError } = await supabase
-      .from('line_violation_reports')
-      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
-      .in('status', PENDING)
-      .order('created_at', { ascending: true });
-    if (queryError) { setError('دریافت کارتابل دستورهای مدیر انجام نشد.'); return; }
-    setError('');
-    setItems((data ?? []) as PendingCase[]);
+    try {
+      const rows: PendingCase[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error: queryError } = await supabase
+          .from('line_violation_reports')
+          .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
+          .in('status', PENDING)
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + 499);
+        if (queryError) throw queryError;
+        const page = (data ?? []) as PendingCase[];
+        rows.push(...page);
+        if (page.length < 500) break;
+      }
+      setError('');
+      setItems(rows);
+    } catch {
+      setError('دریافت کارتابل دستورهای مدیر انجام نشد.');
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
