@@ -77,15 +77,17 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     const decision = decisions[item.id];
     if (!decision) { setError('ابتدا نوع رأی را انتخاب کنید.'); return; }
     setBusyId(item.id); setError('');
-    const { error: updateError } = await supabase.from('line_violation_reports').update({
+    const { data, error: updateError } = await supabase.from('line_violation_reports').update({
       committee_decision: decision,
       committee_note: notes[item.id]?.trim() || null,
       committee_decided_by: profile.user_id,
       committee_decided_at: new Date().toISOString(),
       status: 'رأی صادر شد - در انتظار تأیید مدیر',
-    }).eq('id', item.id).eq('status', 'ارجاع به کمیته انضباطی');
+    }).eq('id', item.id).eq('status', 'ارجاع به کمیته انضباطی').select('id').maybeSingle();
     setBusyId(null);
-    if (updateError) { setError('ثبت رأی انجام نشد. سطح دسترسی یا وضعیت پرونده را بررسی کنید.'); return; }
+    if (updateError || !data) { setError('ثبت رأی انجام نشد؛ ممکن است پرونده هم‌زمان بررسی شده باشد یا سطح دسترسی کافی نباشد.'); return; }
+    setDecisions(old => ({ ...old, [item.id]: '' }));
+    setNotes(old => ({ ...old, [item.id]: '' }));
     await load();
   }
 
