@@ -89,8 +89,10 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
     AND vehicle_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.driver_id = driver_id)
     AND issued_by = auth.uid()
+    AND status = 'پیش‌نویس'
     AND approved_at IS NULL
     AND approved_by IS NULL
+    AND approval_signature_data_url IS NULL
   );
 
 CREATE POLICY permit_expert_update_drafts ON public.licenses
@@ -193,6 +195,7 @@ BEGIN
     END IF;
     IF OLD.permit_status NOT IN ('draft','rejected')
        OR OLD.issued_by IS DISTINCT FROM auth.uid()
+       OR NEW.status IS DISTINCT FROM 'پیش‌نویس'
        OR NEW.permit_status NOT IN ('draft','rejected','submitted')
        OR NEW.issued_by IS DISTINCT FROM auth.uid()
        OR NEW.approved_by IS NOT NULL
@@ -201,6 +204,9 @@ BEGIN
        OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at'])
           IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','submitted_at']) THEN
       RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
+    END IF;
+    IF NEW.permit_status = 'submitted' THEN
+      NEW.submitted_at := now();
     END IF;
     RETURN NEW;
   ELSIF v_role IN ('manager','admin') THEN
