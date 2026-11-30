@@ -35,6 +35,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Permit workflow regression checks
+        run: node scripts/verify-permit-workflow.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
