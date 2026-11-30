@@ -12,7 +12,7 @@ assert.match(permit, /values\.slice\(9,14\)/, 'Permit print must render exactly 
 const vehicleSection = permit.split('مشخصات خودرو')[1]?.split('یادداشت داخلی')[0] ?? '';
 const vehicleInputLabels = [...vehicleSection.matchAll(/نوع خودرو|ردیف خودرو|شماره پلاک|محل کاربری|محل مأموریت/g)];
 assert.equal(vehicleInputLabels.length, 5, 'Vehicle details form must contain exactly five inputs');
-assert.match(permit, /یادداشت داخلی[\\s\\S]*توضیحات داخلی/, 'Internal notes must be separated from the five vehicle details');
+assert.match(permit, /یادداشت داخلی[\s\S]*توضیحات داخلی/, 'Internal notes must be separated from the five vehicle details');
 assert.match(permit, /identity_number/, 'National identity booklet number must be captured and printed');
 assert.match(permit, /محل کاربری/, 'Vehicle field label must match the approved permit template');
 assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the official template is missing');
