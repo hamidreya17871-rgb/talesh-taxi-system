@@ -5,7 +5,7 @@ import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
 type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
-type Row = Record<string, any> & { id: string; permit_status: string };
+type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status: string };
 type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
 type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
 
@@ -157,7 +157,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   async function openPreview(row: Row) {
     const driver = drivers.find(item => item.id === row.driver_id);
     const { data: manager } = row.approved_by
-      ? await supabase.from('profiles').select('full_name').eq('user_id', row.approved_by).maybeSingle()
+      ? await supabase.from('profiles').select('full_name').eq('user_id', String(row.approved_by)).maybeSingle()
       : { data: null };
     const enriched = { ...row, driver_name: driver?.name ?? row.owner ?? '', national_code: driver?.national_code ?? '', driver_phone: driver?.phone ?? '', driver_address: driver?.address ?? '', photo_url: photos[String(row.driver_id)] ?? '', approver_name: manager?.full_name ?? '' };
     setPreview(enriched);
