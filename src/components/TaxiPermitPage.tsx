@@ -5,7 +5,7 @@ import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
 type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
-type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status: string };
+type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status?: string };
 type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
 type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
 
@@ -40,6 +40,8 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const canIssue = profile.role === 'expert' && profile.is_license_expert === true;
   const canApprove = profile.role === 'manager' || profile.role === 'admin';
   const [rows, setRows] = useState<Row[]>([]);
+  const [legacyRows, setLegacyRows] = useState<Row[]>([]);
+  const [schemaReady, setSchemaReady] = useState(false);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [photos, setPhotos] = useState<Record<string, string>>({});
@@ -52,19 +54,23 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [permitResult, driverResult, vehicleResult, photoResult] = await Promise.all([
-      supabase.from('licenses').select('*').in('permit_status', ['draft', 'submitted', 'approved', 'rejected']).order('created_at', { ascending: false }),
+    const [permitResult, schemaResult, driverResult, vehicleResult, photoResult] = await Promise.all([
+      supabase.from('licenses').select('*').order('created_at', { ascending: false }),
+      supabase.from('licenses').select('id,permit_status').limit(1),
       supabase.from('drivers').select('id,name,national_code,phone,address').order('name'),
       supabase.from('vehicles').select('id,driver_id,plate,model,taxi_row_no').order('taxi_row_no'),
       supabase.from('profile_photos').select('driver_id,storage_path').not('driver_id', 'is', null),
     ]);
+    setSchemaReady(!schemaResult.error);
     if (permitResult.error || driverResult.error || vehicleResult.error) {
       onNotify('اطلاعات پروانه‌ها دریافت نشد؛ پس از اعمال تغییرات پایگاه داده دوباره تلاش کنید.', 'error');
       setLoading(false);
       return;
     }
-    const permitRows = (permitResult.data ?? []) as Row[];
-    setRows(permitRows);
+    const allLicenseRows = (permitResult.data ?? []) as Row[];
+    const activeStatuses = ['draft', 'submitted', 'approved', 'rejected'];
+    setRows(allLicenseRows.filter(row => activeStatuses.includes(String(row.permit_status ?? ''))));
+    setLegacyRows(allLicenseRows.filter(row => !activeStatuses.includes(String(row.permit_status ?? ''))));
     setDrivers((driverResult.data ?? []) as Driver[]);
     setVehicles((vehicleResult.data ?? []) as Vehicle[]);
     if (photoResult.data?.length) {
@@ -211,7 +217,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     <section className="flex flex-col gap-4" dir="rtl">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-xl font-bold">صدور پروانه فعالیت تاکسیرانی</h2><p className="mt-1 text-sm text-ink-600">قالب پیش‌فرض A4 افقی · تأیید نهایی و امضای مدیر سازمان</p></div>
-        {canIssue && <button type="button" className="btn" onClick={startNew}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
+        {canIssue && <button type="button" className="btn" onClick={startNew} disabled={!schemaReady}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
       </header>
       {canIssue && (
         <section className="panel p-4">
@@ -236,7 +242,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         </section>
       )}
       {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button"><CheckCircle2 size={15}/> تأیید و امضا</button></div></article>)}</div>}</section>}
-      {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
+      {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p></article>)}</div></section>}\n      {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
       <PermitList title="پروانه‌های تأییدشده" rows={approved} onPreview={openPreview} onEdit={startEdit} onSubmit={submitForApproval} />
       {preview && <PermitPreview row={preview} templateAvailable={templateAvailable} onTemplateError={()=>setTemplateAvailable(false)} onClose={()=>setPreview(null)} onPrint={()=>printPermit(preview)} />}
       <style>{`.field-wrap{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#59666f}.field-wrap .field-input{font-size:14px}.permit-preview{width:min(100%,1100px);aspect-ratio:297/210;position:relative;margin:auto;background:#fff;border:1px solid #d5dbe3;overflow:hidden}.permit-preview>img.base{width:100%;height:100%;object-fit:fill}.permit-preview .missing{position:absolute;inset:0;display:grid;place-items:center;background:#f5f8fc;color:#244a87;text-align:center;padding:30px}.permit-preview-values{position:absolute;right:18.5%;top:31.4%;width:17%;display:grid;gap:.2%;height:28.5%;grid-template-rows:repeat(9,1fr);align-items:center;text-align:center;font-size:clamp(7px,1vw,14px);font-weight:700;color:#123d83}.permit-preview-values.vehicle{top:67.7%;height:19.4%;grid-template-rows:repeat(6,1fr)}.permit-preview-photo{position:absolute;left:8%;top:25.5%;width:16.7%;height:31.5%;object-fit:cover}.permit-preview-signature{position:absolute;left:30.5%;bottom:14%;width:4.5%;height:5%;object-fit:contain}.permit-preview-stamp{position:absolute;left:49.5%;bottom:14%;width:4.5%;height:6%;border:1px dashed #2458ad;border-radius:50%;display:grid;place-content:center;text-align:center;font-size:clamp(7px,.8vw,11px);color:#2458ad;background:#ffffff66}.permit-preview-signatory{position:absolute;left:27%;bottom:20%;width:25%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25%;font-size:clamp(7px,.9vw,13px);line-height:1.45;font-weight:700;color:#102d65}`}</style>
