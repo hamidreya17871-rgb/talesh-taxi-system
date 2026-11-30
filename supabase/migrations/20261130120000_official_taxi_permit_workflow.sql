@@ -332,3 +332,79 @@ CREATE TRIGGER enforce_taxi_permit_workflow_update
   FOR EACH ROW EXECUTE FUNCTION public.enforce_taxi_permit_workflow_update();
 
 REVOKE ALL ON FUNCTION public.enforce_taxi_permit_workflow_update() FROM PUBLIC, anon;
+
+-- Security review hardening: the existing public referral RPC runs as SECURITY
+-- DEFINER, so it must independently enforce the same committee boundary as RLS.
+CREATE OR REPLACE FUNCTION public.create_letter_referral(
+  p_letter_id uuid,
+  p_referred_to uuid,
+  p_action text,
+  p_note text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_referral_id uuid;
+  v_role text;
+BEGIN
+  v_role := public.current_app_role();
+  IF v_role IS NULL OR v_role NOT IN ('manager', 'expert') THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.user_id = auth.uid()
+      AND p.role = v_role
+      AND p.is_active = true
+      AND p.approval_status = 'approved'
+      AND (p.role = 'manager' OR p.is_disciplinary_committee = false)
+  ) THEN
+    RAISE EXCEPTION 'اعضای کمیته انضباطی مجاز به ارجاع مکاتبات دبیرخانه نیستند.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_referred_to IS NULL OR p_referred_to = auth.uid()
+     OR NOT EXISTS (
+       SELECT 1
+       FROM public.profiles p
+       WHERE p.user_id = p_referred_to
+         AND p.role IN ('manager', 'expert')
+         AND p.is_active = true
+         AND p.approval_status = 'approved'
+         AND (p.role = 'manager' OR p.is_disciplinary_committee = false)
+     ) THEN
+    RAISE EXCEPTION 'گیرنده ارجاع باید کارمند فعال دبیرخانه و غیرعضو کمیته باشد.' USING ERRCODE = '23514';
+  END IF;
+
+  IF p_action IS NULL OR p_action NOT IN ('review', 'follow-up', 'signature') THEN
+    RAISE EXCEPTION 'نوع ارجاع معتبر نیست.' USING ERRCODE = '22023';
+  END IF;
+  IF p_note IS NOT NULL AND length(p_note) > 2000 THEN
+    RAISE EXCEPTION 'توضیح ارجاع بیش از حد مجاز است.' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM 1 FROM public.letters l
+  WHERE l.id = p_letter_id
+    AND l.status NOT IN ('امضا شده', 'مختومه')
+    AND l.deleted_at IS NULL
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'نامه پیدا نشد، حذف شده، مختومه است یا قبلاً امضا شده است.' USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO public.letter_referrals (letter_id, referred_to, action, note, created_by)
+  VALUES (p_letter_id, p_referred_to, p_action, NULLIF(btrim(p_note), ''), auth.uid())
+  RETURNING id INTO v_referral_id;
+
+  UPDATE public.letters SET status = 'ارجاع شده' WHERE id = p_letter_id;
+  RETURN v_referral_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_letter_referral(uuid, uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_letter_referral(uuid, uuid, text, text) TO authenticated;
+
