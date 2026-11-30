@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { Minus, Plus, RotateCcw, X } from 'lucide-react';
 
 type ImageLightboxProps = {
   src: string;
@@ -7,7 +7,7 @@ type ImageLightboxProps = {
   onClose: () => void;
 };
 
-function distance(a: Touch, b: Touch) {
+function distance(a: React.Touch, b: React.Touch) {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
 
