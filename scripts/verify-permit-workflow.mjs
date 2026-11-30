@@ -13,6 +13,8 @@ assert.match(permit, /identity_number/, 'National identity booklet number must b
 assert.match(permit, /محل کاربری/, 'Vehicle field label must match the approved permit template');
 assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the official template is missing');
 assert.match(permit, /disabled=\{!templateAvailable\}/, 'Print button must remain disabled until the template loads');
+assert.match(permit, /<img class="template" src="\$\{TEMPLATE_URL\}"/, 'Print window must load the template as an image before printing');
+assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
 assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit numbers must be unique');
 for (const field of ['driver_first_name','driver_last_name','identity_number','driver_national_code','father_name','birth_date','birth_place','vehicle_type','taxi_row_no','vehicle_plate','usage_type','mission_location']) {
   assert.ok(migration.includes(field), `Migration must persist and validate ${field}`);
