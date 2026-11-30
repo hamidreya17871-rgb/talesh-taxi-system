@@ -23,8 +23,8 @@ export default function LeavePage({ profile, onNotify }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const isDriver = profile.role === 'driver';
-  const isManager = profile.role === 'manager';
-  const canReview = profile.role === 'manager' || profile.role === 'expert';
+  const isManager = profile.role === 'manager' || profile.role === 'admin';
+  const canReview = profile.role === 'manager' || profile.role === 'admin' || profile.role === 'expert';
   const freeDaysLeft = Math.max(0, LEAVE_FREE_DAYS_PER_MONTH - (requests ? freeLeaveDaysUsed(requests, todayIso()) : 0));
 
   const load = useCallback(async () => {
