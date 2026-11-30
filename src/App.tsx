@@ -430,6 +430,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     <div className="app-shell flex min-h-screen bg-ink-100">
       <Sidebar items={items} page={page} onNavigate={setPage} />
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <IOSInstallGuide />
         <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => setDrawerOpen(true)} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
         <div className="mx-auto w-full max-w-[1560px] flex-1 p-7 max-[1000px]:p-[18px] max-[650px]:px-3 max-[650px]:pb-[85px] max-[650px]:pt-[15px]">
           {renderPage()}
@@ -474,5 +475,45 @@ function PublicReportRedirect() {
         <a className="text-sm font-bold text-brand-700 underline" href="/report.html">اگر صفحه باز نشد، اینجا را لمس کنید</a>
       </div>
     </div>
+  );
+}
+
+function IOSInstallGuide() {
+  const [visible, setVisible] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    setVisible(isIOS && !isInstalled);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <section className="border-b border-brand-100 bg-brand-50 px-4 py-3 text-ink-900" dir="rtl">
+      <div className="mx-auto flex max-w-[1560px] items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-extrabold">نصب سامانه تاکسیرانی روی آیفون</p>
+          <p className="mt-1 text-xs text-ink-600">سامانه را بدون اپ‌استور به صفحه اصلی آیفون اضافه کنید.</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" className="btn min-h-9 px-3 py-2 text-xs" onClick={() => setExpanded(value => !value)}>
+            {expanded ? 'بستن راهنما' : 'راهنمای نصب'}
+          </button>
+          <button type="button" aria-label="بستن راهنمای نصب" className="rounded-lg px-2 py-1 text-lg text-ink-600 hover:bg-white" onClick={() => setVisible(false)}>×</button>
+        </div>
+      </div>
+      {expanded && (
+        <ol className="mx-auto mt-3 max-w-[1560px] list-decimal space-y-2 pr-6 text-sm leading-7">
+          <li>این صفحه را در مرورگر Safari آیفون باز کنید؛ نصب از داخل مرورگرهای دیگر ممکن است نمایش داده نشود.</li>
+          <li>دکمه اشتراک‌گذاری Safari (مربع با فلش رو به بالا) را لمس کنید.</li>
+          <li>گزینه «Add to Home Screen» یا «افزودن به صفحه اصلی» را انتخاب کنید.</li>
+          <li>نام «تاکسیرانی تالش» را تأیید و گزینه Add را بزنید؛ سپس از آیکون صفحه اصلی وارد شوید.</li>
+        </ol>
+      )}
+    </section>
   );
 }
