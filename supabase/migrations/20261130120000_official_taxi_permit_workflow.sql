@@ -147,14 +147,26 @@ CREATE POLICY permit_staff_delete_legacy_licenses ON public.licenses
 CREATE POLICY permit_expert_insert_licenses ON public.licenses
   FOR INSERT TO authenticated
   WITH CHECK (
-    public.current_app_role() = 'expert'
-    AND EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.user_id = auth.uid()
-        AND p.is_active
-        AND p.approval_status = 'approved'
-        AND p.is_license_expert = true
-        AND p.is_disciplinary_committee = false
+    (
+      (
+        public.current_app_role() = 'expert'
+        AND EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND p.role = 'expert'
+            AND p.is_active
+            AND p.approval_status = 'approved'
+            AND p.is_license_expert = true
+            AND p.is_disciplinary_committee = false
+        )
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND p.role = 'admin'
+          AND p.is_active
+          AND p.approval_status = 'approved'
+      )
     )
     AND permit_status = 'draft'
     AND driver_id IS NOT NULL
@@ -173,14 +185,26 @@ CREATE POLICY permit_expert_update_drafts ON public.licenses
     permit_status IN ('draft','rejected')
     AND issued_by = auth.uid()
     AND approved_at IS NULL
-    AND public.current_app_role() = 'expert'
-    AND EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.user_id = auth.uid()
-        AND p.is_active
-        AND p.approval_status = 'approved'
-        AND p.is_license_expert = true
-        AND p.is_disciplinary_committee = false
+    AND (
+      (
+        public.current_app_role() = 'expert'
+        AND EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND p.role = 'expert'
+            AND p.is_active
+            AND p.approval_status = 'approved'
+            AND p.is_license_expert = true
+            AND p.is_disciplinary_committee = false
+        )
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND p.role = 'admin'
+          AND p.is_active
+          AND p.approval_status = 'approved'
+      )
     )
   )
   WITH CHECK (
@@ -188,13 +212,25 @@ CREATE POLICY permit_expert_update_drafts ON public.licenses
     AND approved_at IS NULL
     AND approved_by IS NULL
     AND issued_by = auth.uid()
-    AND public.current_app_role() = 'expert'
-    AND EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.user_id = auth.uid()
-        AND p.is_active
-        AND p.approval_status = 'approved'
-        AND p.is_license_expert = true
+    AND (
+      (
+        public.current_app_role() = 'expert'
+        AND EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND p.role = 'expert'
+            AND p.is_active
+            AND p.approval_status = 'approved'
+            AND p.is_license_expert = true
+        )
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND p.role = 'admin'
+          AND p.is_active
+          AND p.approval_status = 'approved'
+      )
     )
   );
 
@@ -256,15 +292,23 @@ AS $$
 DECLARE
   v_role text;
   v_signature text;
+  v_is_admin boolean;
 BEGIN
   v_role := public.current_app_role();
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.user_id = (SELECT auth.uid())
+      AND p.role = 'admin'
+      AND p.is_active
+      AND p.approval_status = 'approved'
+  ) INTO v_is_admin;
 
   IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert') AND NEW.permit_status = 'legacy' THEN
     RETURN NEW;
-  ELSIF v_role = 'expert' THEN
-    IF NOT EXISTS (
+  ELSIF v_role = 'expert' OR v_is_admin THEN
+    IF NOT v_is_admin AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
-      WHERE p.user_id = auth.uid() AND p.is_active
+      WHERE p.user_id = (SELECT auth.uid()) AND p.role = 'expert' AND p.is_active
         AND p.approval_status = 'approved' AND p.is_license_expert = true AND p.is_disciplinary_committee = false
     ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
