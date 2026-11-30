@@ -73,6 +73,48 @@ CREATE POLICY permit_staff_select_licenses ON public.licenses
   FOR SELECT TO authenticated
   USING (public.current_app_role() IN ('manager','admin','expert'));
 
+-- Preserve the existing generic staff workflow for legacy licence/document rows.
+CREATE POLICY permit_staff_insert_legacy_licenses ON public.licenses
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
+CREATE POLICY permit_staff_update_legacy_licenses ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  )
+  WITH CHECK (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
+CREATE POLICY permit_staff_delete_legacy_licenses ON public.licenses
+  FOR DELETE TO authenticated
+  USING (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
 CREATE POLICY permit_expert_insert_licenses ON public.licenses
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -185,7 +227,9 @@ DECLARE
 BEGIN
   v_role := public.current_app_role();
 
-  IF v_role = 'expert' THEN
+  IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert') AND NEW.permit_status = 'legacy' THEN
+    RETURN NEW;
+  ELSIF v_role = 'expert' THEN
     IF NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = auth.uid() AND p.is_active
