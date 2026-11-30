@@ -118,13 +118,13 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   }
 
   const canExpertReview =
-    profile.role === 'expert' &&
+    (profile.role === 'expert' || profile.role === 'admin') &&
     ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس'].includes(letter.status);
-  const canManagerSign = profile.role === 'manager' && letter.status === 'در انتظار تأیید مدیر';
-  const canDispatch = profile.role === 'manager' && letter.status === 'امضا شده';
-  const canMarkAwaitingResponse = profile.role === 'manager' && letter.status === 'صادر شده';
-  const canClose = profile.role === 'manager' && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
-  const canAttachReceipt = profile.role === 'manager' && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
+  const canManagerSign = (profile.role === 'manager' || profile.role === 'admin') && letter.status === 'در انتظار تأیید مدیر';
+  const canDispatch = (profile.role === 'manager' || profile.role === 'admin') && letter.status === 'امضا شده';
+  const canMarkAwaitingResponse = (profile.role === 'manager' || profile.role === 'admin') && letter.status === 'صادر شده';
+  const canClose = (profile.role === 'manager' || profile.role === 'admin') && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
+  const canAttachReceipt = (profile.role === 'manager' || profile.role === 'admin') && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
 
   if (!canExpertReview && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
 
