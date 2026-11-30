@@ -44,7 +44,9 @@ type Props = {
   onNotify: (message: string, kind?: 'success' | 'error') => void;
 };
 
-const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';\n\ntype MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
+const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
+
+type MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
 export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: Props) {
   const isEdit = !!letter;
@@ -63,7 +65,10 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
   const isLocked = Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);\n  const [minuteTemplates, setMinuteTemplates] = useState<MinuteTemplate[]>([]);\n  const [selectedTemplateId, setSelectedTemplateId] = useState('');\n  const availableTemplates = minuteTemplates.filter(item => item.direction === 'both' || item.direction === direction);
+  const [error, setError] = useState<string | null>(null);
+  const [minuteTemplates, setMinuteTemplates] = useState<MinuteTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const availableTemplates = minuteTemplates.filter(item => item.direction === 'both' || item.direction === direction);
 
   useEffect(() => {
     if (letter) {
