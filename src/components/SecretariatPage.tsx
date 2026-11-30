@@ -329,8 +329,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   letterId={letter.id}
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
-                  canUpload={!showArchived && !showClosedArchive &&profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={!showArchived && !showClosedArchive &&profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canDelete={!showArchived && !showClosedArchive && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                 />
 
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
@@ -343,7 +343,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   </div>
                 )}
 
-                {!showArchived && !showClosedArchive &&<OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
+                {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
 
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
@@ -383,7 +383,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && !showClosedArchive &&ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
+                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
                               <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref)}>
                                 ثبت انجام
                               </button>
@@ -396,7 +396,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  {!showArchived && !showClosedArchive &&!(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
+                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
                     <Pencil size={13} />
                     ویرایش
                   </button>}
@@ -445,7 +445,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
-                  {!showArchived && !showClosedArchive &&!(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
+                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
                       ارجاع
@@ -463,7 +463,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف دائمی
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive &&profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
