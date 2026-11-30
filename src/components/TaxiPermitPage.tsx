@@ -148,7 +148,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       return;
     }
     if (!window.confirm('پروانه را با امضای ثبت‌شده خود تأیید و قفل می‌کنید؟')) return;
-    const { error } = await supabase.from('licenses').update({ permit_status: 'approved', status: 'معتبر', approved_by: profile.user_id, approved_at: new Date().toISOString(), approval_signature_data_url: profile.signature_data_url }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
+    const { error } = await supabase.from('licenses').update({ permit_status: 'approved', status: 'معتبر' }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
     if (error) { onNotify(error.message || 'تأیید پروانه انجام نشد.', 'error'); return; }
     onNotify('پروانه تأیید شد و مشخصات آن قفل گردید.');
     await load();
