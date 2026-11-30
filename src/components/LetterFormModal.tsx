@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Printer, Save, X } from 'lucide-react';
+import { BookmarkPlus, Printer, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatPersianDate, todayIso } from '@/lib/format';
 import { printLetter } from '@/lib/letterhead';
@@ -44,7 +44,7 @@ type Props = {
   onNotify: (message: string, kind?: 'success' | 'error') => void;
 };
 
-const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
+const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';\n\ntype MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
 export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: Props) {
   const isEdit = !!letter;
@@ -63,7 +63,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
   const isLocked = Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);\n  const [minuteTemplates, setMinuteTemplates] = useState<MinuteTemplate[]>([]);\n  const [selectedTemplateId, setSelectedTemplateId] = useState('');\n  const availableTemplates = minuteTemplates.filter(item => item.direction === 'both' || item.direction === direction);
 
   useEffect(() => {
     if (letter) {
@@ -80,6 +80,77 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       setPriority(letter.priority ?? 'normal');
     }
   }, [letter]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error: templateError } = await supabase
+        .from('letter_minute_templates')
+        .select('id, title, body, direction')
+        .order('title', { ascending: true });
+      if (!active || templateError || !data) return;
+      setMinuteTemplates(data as MinuteTemplate[]);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function saveMinuteTemplate() {
+    if (!body.trim()) {
+      setError('ابتدا متن مینوت را وارد کنید.');
+      return;
+    }
+    const title = window.prompt('برای این مینوت یک عنوان مشخص وارد کنید:')?.trim();
+    if (!title) return;
+    if (title.length < 2 || title.length > 120) {
+      setError('عنوان مینوت باید بین ۲ تا ۱۲۰ نویسه باشد.');
+      return;
+    }
+    setError(null);
+    const { data, error: saveError } = await supabase
+      .from('letter_minute_templates')
+      .insert({ title, body: body.trim(), direction })
+      .select('id, title, body, direction')
+      .single();
+    if (saveError || !data) {
+      setError('ذخیره مینوت آماده انجام نشد. دسترسی دبیرخانه را بررسی کنید.');
+      return;
+    }
+    const saved = data as MinuteTemplate;
+    setMinuteTemplates(current => [...current, saved].sort((a, b) => a.title.localeCompare(b.title, 'fa')));
+    setSelectedTemplateId(saved.id);
+    onNotify('مینوت آماده برای نامه‌های بعدی ذخیره شد.');
+  }
+
+  async function updateMinuteTemplate() {
+    const selected = minuteTemplates.find(item => item.id === selectedTemplateId);
+    if (!selected || !body.trim()) return;
+    if (!window.confirm('متن الگوی انتخاب‌شده با متن فعلی جایگزین شود؟')) return;
+    const { data, error: updateError } = await supabase
+      .from('letter_minute_templates')
+      .update({ body: body.trim(), direction, updated_at: new Date().toISOString() })
+      .eq('id', selected.id)
+      .select('id, title, body, direction')
+      .single();
+    if (updateError || !data) {
+      setError('به‌روزرسانی مینوت انجام نشد. فقط سازنده الگو یا مدیر می‌تواند آن را ویرایش کند.');
+      return;
+    }
+    setMinuteTemplates(current => current.map(item => item.id === selected.id ? data as MinuteTemplate : item));
+    onNotify('مینوت آماده به‌روزرسانی شد.');
+  }
+
+  async function deleteMinuteTemplate() {
+    const selected = minuteTemplates.find(item => item.id === selectedTemplateId);
+    if (!selected || !window.confirm(`مینوت «${selected.title}» حذف شود؟`)) return;
+    const { error: deleteError } = await supabase.from('letter_minute_templates').delete().eq('id', selected.id);
+    if (deleteError) {
+      setError('حذف مینوت انجام نشد. فقط سازنده الگو یا مدیر می‌تواند آن را حذف کند.');
+      return;
+    }
+    setMinuteTemplates(current => current.filter(item => item.id !== selected.id));
+    setSelectedTemplateId('');
+    onNotify('مینوت آماده حذف شد.');
+  }
 
   useEffect(() => {
     let active = true;
@@ -249,7 +320,40 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
           </div>
 
           <div className="flex flex-col gap-[7px]">
-            <label htmlFor="letter-body" className="text-xs text-ink-600">متن نامه</label>
+            <label htmlFor="minute-template" className="text-xs text-ink-600">مینوت‌های آماده برای استفاده در نامه</label>
+            <div className="flex flex-wrap gap-2">
+              <select
+                id="minute-template"
+                value={selectedTemplateId}
+                disabled={isLocked || availableTemplates.length === 0}
+                onChange={event => {
+                  const templateId = event.target.value;
+                  setSelectedTemplateId(templateId);
+                  const template = availableTemplates.find(item => item.id === templateId);
+                  if (template) setBody(template.body);
+                }}
+                className="field-input min-w-0 flex-1"
+              >
+                <option value="">انتخاب مینوت آماده…</option>
+                {availableTemplates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}
+              </select>
+              <button type="button" className="btn btn-secondary" disabled={isLocked || !body.trim()} onClick={() => void saveMinuteTemplate()}>
+                <BookmarkPlus size={15} /> ذخیره مینوت
+              </button>
+            </div>
+            {selectedTemplateId && (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-secondary" disabled={isLocked || !body.trim()} onClick={() => void updateMinuteTemplate()}>به‌روزرسانی الگو با متن فعلی</button>
+                <button type="button" className="btn btn-secondary" disabled={isLocked} onClick={() => void deleteMinuteTemplate()}>
+                  <Trash2 size={14} /> حذف الگو
+                </button>
+              </div>
+            )}
+            <p className="text-[11px] text-ink-500">الگوهای ذخیره‌شده بین کاربران مجاز دبیرخانه مشترک‌اند. انتخاب الگو فقط متن همین نامه را پر می‌کند و متن اصلی الگو را تغییر نمی‌دهد.</p>
+          </div>
+
+          <div className="flex flex-col gap-[7px]">
+            <label htmlFor="letter-body" className="text-xs text-ink-600">متن نامه / مینوت</label>
             <textarea id="letter-body" rows={8} disabled={isLocked} value={body} onChange={e => setBody(e.target.value)} className="field-input" />
           </div>
 
