@@ -5,7 +5,7 @@ import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
 type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
-type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status?: string };
+type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status: string };
 type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
 type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
 
