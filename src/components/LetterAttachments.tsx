@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Download, FileText, Image as ImageIcon, Paperclip, Upload } from 'lucide-react';
+import { Camera, Download, FileText, Image as ImageIcon, Paperclip, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 const BUCKET = 'archive-documents';
@@ -22,6 +22,7 @@ type Props = {
   queuedFiles: File[];
   onQueuedFilesChange: (files: File[]) => void;
   canUpload: boolean;
+  canDelete?: boolean;
   documentType?: string;
   onDocumentTypeChange?: (value: string) => void;
 };
@@ -98,7 +99,7 @@ const DOCUMENT_TYPES = [
 const documentTypeLabel = (value?: string) =>
   DOCUMENT_TYPES.find(([key]) => key === value)?.[1] ?? 'پیوست نامه';
 
-export default function LetterAttachments({ letterId, queuedFiles, onQueuedFilesChange, canUpload, documentType = 'attachment', onDocumentTypeChange }: Props) {
+export default function LetterAttachments({ letterId, queuedFiles, onQueuedFilesChange, canUpload, canDelete = false, documentType = 'attachment', onDocumentTypeChange }: Props) {
   const [attachments, setAttachments] = useState<DisplayAttachment[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -162,6 +163,30 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
       return { ...row, signedUrl: signedError ? null : signed?.signedUrl ?? null };
     }));
     setAttachments(withUrls);
+  }
+
+  async function deleteAttachment(item: DisplayAttachment) {
+    if (!canDelete || !letterId) return;
+    if (!window.confirm(`پیوست «${item.file_name}» حذف شود؟ این کار فقط پیش از تأیید نهایی نامه مجاز است.`)) return;
+    setLoading(true);
+    setMessage('');
+    try {
+      const { error: storageError } = await supabase.storage.from(BUCKET).remove([item.storage_path]);
+      if (storageError) {
+        setMessage('حذف فایل از مخزن اسناد انجام نشد؛ رکورد پیوست حفظ شد.');
+        return;
+      }
+      const { error: rowError } = await supabase.from('letter_attachments').delete().eq('id', item.id).eq('letter_id', letterId);
+      if (rowError) {
+        setMessage('فایل از مخزن حذف شد، اما ثبت حذف پیوست کامل نشد؛ مدیر سامانه باید فهرست را بازبینی کند.');
+        await refreshAttachments();
+        return;
+      }
+      setMessage('پیوست حذف شد.');
+      await refreshAttachments();
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function addFiles(fileList: FileList | null) {
@@ -291,6 +316,12 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
                     <Download size={13} />
                     دریافت
                   </a>
+                  {canDelete && (
+                    <button type="button" className="btn-tiny btn-tiny-danger" disabled={loading} onClick={() => void deleteAttachment(item)}>
+                      <Trash2 size={13} />
+                      حذف پیوست
+                    </button>
+                  )}
                 </div>
               ) : <span className="text-xs text-error-500">دسترسی فایل ممکن نیست</span>}
             </div>
