@@ -35,12 +35,25 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
   const [selectedImage, setSelectedImage] = useState<{ url: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error: queryError } = await supabase.from('line_violation_reports')
-      .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)').eq('status', 'ارجاع به کمیته انضباطی')
-      .order('committee_referred_at', { ascending: true });
-    if (queryError) { setError('دریافت پرونده‌های کمیته انضباطی انجام نشد.'); return; }
-    setError('');
-    setCases((data ?? []) as CommitteeCase[]);
+    try {
+      const rows: CommitteeCase[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error: queryError } = await supabase.from('line_violation_reports')
+          .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
+          .eq('status', 'ارجاع به کمیته انضباطی')
+          .order('committee_referred_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + 499);
+        if (queryError) throw queryError;
+        const page = (data ?? []) as CommitteeCase[];
+        rows.push(...page);
+        if (page.length < 500) break;
+      }
+      setError('');
+      setCases(rows);
+    } catch {
+      setError('دریافت پرونده‌های کمیته انضباطی انجام نشد.');
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
