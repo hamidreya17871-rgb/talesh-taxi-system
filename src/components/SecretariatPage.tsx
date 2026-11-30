@@ -241,7 +241,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming' && (!showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status))).length}</p>
         </div>
         <div className="panel">
-          <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'صادره نهایی' : 'در جریان اقدام'}</p>
+          <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'مجموع نهایی' : 'در جریان اقدام'}</p>
           <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : pendingCount}</p>
         </div>
       </div>
