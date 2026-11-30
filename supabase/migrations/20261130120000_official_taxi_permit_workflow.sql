@@ -126,7 +126,8 @@ REVOKE UPDATE ON public.licenses FROM authenticated;
 GRANT UPDATE (
   kind, number, owner, issued_on, expires_on, status, notes, driver_id, file_path,
   permit_status, father_name, birth_date, birth_place, vehicle_id, vehicle_type,
-  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
+  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at,
+  approved_by, approved_at, approval_signature_data_url
 ) ON public.licenses TO authenticated;
 
 CREATE POLICY permit_manager_approve_submitted ON public.licenses
