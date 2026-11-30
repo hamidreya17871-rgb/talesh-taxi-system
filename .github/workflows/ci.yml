@@ -35,6 +35,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Verify system administrator workspace authorization
+        run: node scripts/verify-admin-access.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
