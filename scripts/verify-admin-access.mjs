@@ -6,10 +6,13 @@ const app = read('../src/App.tsx');
 const config = read('../src/lib/fleetConfig.ts');
 const staffFunction = read('../supabase/functions/manage-staff/index.ts');
 const migration = read('../supabase/migrations/20261201090000_admin_committee_access.sql');
+const outgoing = read('../src/components/OutgoingLetterWorkflowActions.tsx');
 
 assert.match(app, /profile\.role === 'admin'\s*\? roleItems\s*:/, 'admin navigation must include all role workspaces');
 assert.match(app, /<DisciplinaryManagerApprovalPanel profile=\{profile\} \/>/, 'admin must see manager approval inbox');
 assert.match(app, /<DisciplinaryCommitteePanel profile=\{profile\} \/>/, 'admin must see committee inbox');
+assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'admin must be offered expert letter review');
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.guard_outgoing_letter_workflow[\s\S]*v_is_admin[\s\S]*v_role <> 'expert' AND NOT v_is_admin/, 'database trigger must authorize admin expert letter review');
 assert.match(config, /key: 'settings',[^\n]*roles: \['admin', 'manager'\]/, 'admin must access system settings');
 assert.match(staffFunction, /profile\.role === "admin" && \(allowedRoles\.includes\("manager"\) \|\| allowedRoles\.includes\("expert"\)\)/, 'admin must be authorized for manager/expert staff operations');
 assert.match(migration, /CREATE POLICY disciplinary_committee_read_referred[\s\S]*public\.is_active_system_admin\(\)/, 'admin committee read access must be RLS controlled');
