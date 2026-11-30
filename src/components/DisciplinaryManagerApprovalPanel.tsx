@@ -28,6 +28,7 @@ const PENDING = [
 
 export default function DisciplinaryManagerApprovalPanel({ profile }: { profile: Profile }) {
   const [items, setItems] = useState<PendingCase[]>([]);
+  const [history, setHistory] = useState<PendingCase[]>([]);
   const [orders, setOrders] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -48,8 +49,17 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
         rows.push(...page);
         if (page.length < 500) break;
       }
+      const { data: historyRows, error: historyError } = await supabase
+        .from('line_violation_reports')
+        .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
+        .in('status', ['تأیید نهایی رأی', 'مختومه', 'سازش انجام شد'])
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(200);
+      if (historyError) throw historyError;
       setError('');
       setItems(rows);
+      setHistory((historyRows ?? []) as PendingCase[]);
     } catch {
       setError('دریافت کارتابل دستورهای مدیر انجام نشد.');
     }
@@ -105,6 +115,29 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
       </div>
       {error && <p className="text-sm text-ink-600">{error}</p>}
       {items.length === 0 && <p className="text-sm text-ink-600">موردی در انتظار دستور مدیر نیست.</p>}
+      <section className="mt-2 flex flex-col gap-3 border-t border-ink-100 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-bold">سوابق رسیدگی و دستورهای صادرشده</h4>
+            <p className="text-xs text-ink-500">آخرین ۲۰۰ پرونده مختومه، سازش‌شده یا دارای رأی نهایی</p>
+          </div>
+          <span className="rounded-full bg-ink-100 px-3 py-1 text-xs">{history.length.toLocaleString('fa-IR')} پرونده</span>
+        </div>
+        {history.length === 0 && <p className="text-sm text-ink-600">هنوز سابقه مختومه یا رأی نهایی برای نمایش وجود ندارد.</p>}
+        {history.map(item => (
+          <article key={item.id} className="rounded-xl border border-ink-100 bg-ink-50/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-sm">{item.violation_type} · تاکسی {item.taxi_identifier}</strong>
+              <span className="rounded-full bg-white px-3 py-1 text-xs">{item.status}</span>
+            </div>
+            <p className="mt-2 text-xs text-ink-600">بازرس خط: {item.reporter_name} · راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm">{item.description}</p>
+            {item.settlement_note && <p className="mt-2 rounded-lg bg-white p-2 text-xs">نتیجه سازش: {item.settlement_note}</p>}
+            {item.committee_decision && <div className="mt-2 rounded-lg bg-white p-2 text-sm"><strong>رأی کمیته: {item.committee_decision}</strong>{item.committee_note && <p className="mt-1 whitespace-pre-wrap text-xs">{item.committee_note}</p>}{item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}</div>}
+            <ReportActivity reportId={item.id} />
+          </article>
+        ))}
+      </section>
       {items.map(item => {
         const action = item.status === 'در انتظار تأیید سازش توسط مدیر'
           ? 'تأیید سازش و مختومه‌سازی'
