@@ -37,6 +37,28 @@ END $$;
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
 
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.licenses'::regclass
+      AND conname = 'licenses_official_permit_required_fields_check'
+  ) THEN
+    ALTER TABLE public.licenses
+      ADD CONSTRAINT licenses_official_permit_required_fields_check
+      CHECK (
+        permit_status = 'legacy'
+        OR (
+          driver_id IS NOT NULL
+          AND vehicle_id IS NOT NULL
+          AND NULLIF(btrim(number), '') IS NOT NULL
+          AND issued_on IS NOT NULL
+          AND expires_on > issued_on
+        )
+      );
+  END IF;
+END $;
+
 -- Replace broad staff write policies with the dedicated issuance workflow.
 DROP POLICY IF EXISTS staff_select_licenses ON public.licenses;
 DROP POLICY IF EXISTS staff_insert_licenses ON public.licenses;
@@ -63,6 +85,9 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
         AND p.is_license_expert = true
     )
     AND permit_status = 'draft'
+    AND driver_id IS NOT NULL
+    AND vehicle_id IS NOT NULL
+    AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.driver_id = driver_id)
     AND issued_by = auth.uid()
     AND approved_at IS NULL
     AND approved_by IS NULL
