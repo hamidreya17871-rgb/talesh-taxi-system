@@ -11,11 +11,13 @@ type Vehicle = { id: string; driver_id: string | null; plate: string | null; mod
 
 type Draft = {
   driver_id: string; vehicle_id: string; number: string; issued_on: string; expires_on: string;
+  driver_first_name: string; driver_last_name: string; driver_national_code: string;
   father_name: string; birth_date: string; birth_place: string; vehicle_type: string;
   taxi_row_no: string; vehicle_plate: string; usage_type: string; mission_location: string; notes: string;
 };
 const emptyDraft: Draft = {
   driver_id: '', vehicle_id: '', number: '', issued_on: '', expires_on: '',
+  driver_first_name: '', driver_last_name: '', driver_national_code: '',
   father_name: '', birth_date: '', birth_place: 'تالش', vehicle_type: '',
   taxi_row_no: '', vehicle_plate: '', usage_type: 'تاکسی', mission_location: 'درون‌شهری', notes: '',
 };
@@ -104,6 +106,9 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     setDraft({
       driver_id: String(row.driver_id ?? ''), vehicle_id: String(row.vehicle_id ?? ''),
       number: String(row.number ?? ''), issued_on: String(row.issued_on ?? ''), expires_on: String(row.expires_on ?? ''),
+      driver_first_name: String(row.driver_first_name ?? drivers.find(d => d.id === row.driver_id)?.name?.trim().split(/\s+/)[0] ?? ''),
+      driver_last_name: String(row.driver_last_name ?? drivers.find(d => d.id === row.driver_id)?.name?.trim().split(/\s+/).slice(1).join(' ') ?? ''),
+      driver_national_code: String(row.driver_national_code ?? drivers.find(d => d.id === row.driver_id)?.national_code ?? ''),
       father_name: String(row.father_name ?? ''), birth_date: String(row.birth_date ?? ''), birth_place: String(row.birth_place ?? 'تالش'),
       vehicle_type: String(row.vehicle_type ?? ''), taxi_row_no: String(row.taxi_row_no ?? ''),
       vehicle_plate: String(row.vehicle_plate ?? ''), usage_type: String(row.usage_type ?? 'تاکسی'),
@@ -123,6 +128,9 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       kind: 'پروانه فعالیت تاکسیرانی',
       number: draft.number.trim() || null,
       owner: selectedDriver.name,
+      driver_first_name: draft.driver_first_name.trim() || null,
+      driver_last_name: draft.driver_last_name.trim() || null,
+      driver_national_code: draft.driver_national_code.trim() || selectedDriver.national_code || null,
       driver_id: selectedDriver.id,
       issued_on: draft.issued_on,
       expires_on: draft.expires_on,
@@ -180,7 +188,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const { data: manager } = row.approved_by
       ? await supabase.from('profiles').select('full_name').eq('user_id', String(row.approved_by)).maybeSingle()
       : { data: null };
-    const enriched = { ...row, driver_name: driver?.name ?? row.owner ?? '', national_code: driver?.national_code ?? '', driver_phone: driver?.phone ?? '', driver_address: driver?.address ?? '', photo_url: photos[String(row.driver_id)] ?? '', approver_name: manager?.full_name ?? '' };
+    const enriched = { ...row, driver_name: driver?.name ?? row.owner ?? '', national_code: row.driver_national_code ?? driver?.national_code ?? '', driver_phone: driver?.phone ?? '', driver_address: driver?.address ?? '', photo_url: photos[String(row.driver_id)] ?? '', approver_name: manager?.full_name ?? '' };
     setPreview(enriched);
   }
 
@@ -188,7 +196,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const driverName = String(row.driver_name || row.owner || '');
     const values = [
       ['شماره پروانه', row.number], ['مدت اعتبار', permitDuration(row.issued_on, row.expires_on)],
-      ['نام', driverName.split(' ')[0] ?? ''], ['نام خانوادگی', driverName.split(' ').slice(1).join(' ')],
+      ['نام', row.driver_first_name || driverName.split(' ')[0] || ''], ['نام خانوادگی', row.driver_last_name || driverName.split(' ').slice(1).join(' ')],
       ['نام پدر', row.father_name], ['تاریخ صدور', row.issued_on ? formatPersianDate(String(row.issued_on)) : ''], ['شماره ملی', row.national_code], ['تاریخ تولد', row.birth_date ? formatPersianDate(String(row.birth_date)) : ''],
       ['محل صدور', row.birth_place], ['نوع خودرو', row.vehicle_type], ['ردیف خودرو', row.taxi_row_no],
       ['شماره پلاک', row.vehicle_plate], ['نوع کاربری', row.usage_type], ['محل مأموریت', row.mission_location],
@@ -224,8 +232,8 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         <section className="panel p-4">
           <h3 className="mb-3 font-bold">{editing ? 'ویرایش پیش‌نویس پروانه' : 'پیش‌نویس جدید'}</h3>
           <form onSubmit={saveDraft} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="field-wrap"><span>راننده</span><select className="field-input" value={draft.driver_id} onChange={e=>{update('driver_id',e.target.value);update('vehicle_id','');}} required><option value="">انتخاب راننده</option>{drivers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-            <label className="field-wrap"><span>خودرو</span><select required className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
+            <label className="field-wrap"><span>راننده</span><select className="field-input" value={draft.driver_id} onChange={e=>{const d=drivers.find(x=>x.id===e.target.value);const parts=(d?.name??'').trim().split(/\s+/);update('driver_id',e.target.value);update('vehicle_id','');update('driver_first_name',parts[0]??'');update('driver_last_name',parts.slice(1).join(' '));update('driver_national_code',d?.national_code??'');}} required><option value="">انتخاب راننده</option>{drivers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+            <label className="field-wrap"><span>نام</span><input className="field-input" value={draft.driver_first_name} onChange={e=>update('driver_first_name',e.target.value)} required /></label><label className="field-wrap"><span>نام خانوادگی</span><input className="field-input" value={draft.driver_last_name} onChange={e=>update('driver_last_name',e.target.value)} required /></label><label className="field-wrap"><span>شماره ملی</span><input className="field-input" value={draft.driver_national_code} onChange={e=>update('driver_national_code',e.target.value)} /></label><label className="field-wrap"><span>خودرو</span><select required className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
             <label className="field-wrap"><span>شماره پروانه</span><input className="field-input" value={draft.number} onChange={e=>update('number',e.target.value)} required /></label>
             <label className="field-wrap"><span>نام پدر</span><input className="field-input" value={draft.father_name} onChange={e=>update('father_name',e.target.value)} /></label>
             <label className="field-wrap"><span>تاریخ تولد</span><input className="field-input" type="date" value={draft.birth_date} onChange={e=>update('birth_date',e.target.value)} /></label>
@@ -257,6 +265,6 @@ function PermitList({ title, rows, onEdit, onSubmit, onPreview }: { title: strin
 
 function PermitPreview({ row, templateAvailable, onTemplateError, onClose, onPrint }: { row: Row; templateAvailable: boolean; onTemplateError: ()=>void; onClose: ()=>void; onPrint: ()=>void }) {
   const driverName = String(row.driver_name || row.owner || '');
-  const fields = [row.number, permitDuration(row.issued_on, row.expires_on), driverName.split(' ')[0], driverName.split(' ').slice(1).join(' '), row.father_name, row.issued_on ? formatPersianDate(String(row.issued_on)) : '', row.national_code, row.birth_date ? formatPersianDate(String(row.birth_date)) : '', row.birth_place, row.vehicle_type, row.taxi_row_no, row.vehicle_plate, row.usage_type, row.mission_location];
+  const fields = [row.number, permitDuration(row.issued_on, row.expires_on), row.driver_first_name || driverName.split(' ')[0], row.driver_last_name || driverName.split(' ').slice(1).join(' '), row.father_name, row.issued_on ? formatPersianDate(String(row.issued_on)) : '', row.national_code, row.birth_date ? formatPersianDate(String(row.birth_date)) : '', row.birth_place, row.vehicle_type, row.taxi_row_no, row.vehicle_plate, row.usage_type, row.mission_location];
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={onClose}><div className="w-full max-w-6xl rounded-2xl bg-white p-3" onClick={e=>e.stopPropagation()}><div className="mb-3 flex justify-between gap-2"><b>پیش‌نمایش پروانه A4 افقی</b><div className="flex gap-2"><button className="btn" onClick={onPrint} type="button"><Printer size={15}/> چاپ</button><button className="btn btn-secondary" onClick={onClose} type="button">بستن</button></div></div><div className="permit-preview" dir="rtl">{templateAvailable?<><img className="base" src={TEMPLATE_URL} alt="قالب پروانه تاکسیرانی تالش" onError={onTemplateError}/><div className="permit-preview-values">{fields.slice(0,9).map((value,index)=><span key={index}>{String(value??'')}</span>)}</div><div className="permit-preview-values vehicle">{[...fields.slice(9,12), '', ...fields.slice(12)].map((value,index)=><span key={index}>{String(value??'')}</span>)}</div>{row.photo_url&&<img className="permit-preview-photo" src={String(row.photo_url)} alt="عکس راننده"/>}<div className="permit-preview-signatory"><strong>اسحاق قربانی</strong><span>سرپرست مدیریت سازمان حمل و نقل</span><span>شهرداری تالش</span></div>{row.approval_signature_data_url&&<img className="permit-preview-signature" src={String(row.approval_signature_data_url)} alt="امضای مدیر"/>}{row.permit_status==='approved'&&<div className="permit-preview-stamp">محل مهر سازمان</div>}</>:<div className="missing"><div><b>فایل قالب چاپی هنوز به پوشه عمومی سامانه افزوده نشده است.</b><p className="mt-2 text-sm">گردش‌کار ثبت و تأیید آماده است؛ برای پیش‌نمایش و چاپ باید تصویر نهایی قالب در public/taxi-permit-template.webp قرار گیرد.</p></div></div>}</div></div></div>;
 }
