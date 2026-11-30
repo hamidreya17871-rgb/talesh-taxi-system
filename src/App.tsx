@@ -180,9 +180,11 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       (!hasSpecialty || specialistKeys.has(item.key))
     );
   const mobileKeys: PageKey[] = items.map(item => item.key);
-  const pageLabel = page === 'disciplinary' && (profile.role === 'manager' || profile.role === 'admin')
-    ? 'کارتابل تأیید و دستور مدیر سازمان'
-    : navItems.find(item => item.key === page)?.label ?? '';
+  const pageLabel = page === 'disciplinary' && profile.role === 'admin'
+    ? 'کارتابل جامع مدیرکل سامانه'
+    : page === 'disciplinary' && profile.role === 'manager'
+      ? 'کارتابل تأیید و دستور مدیر سازمان'
+      : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
   async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
