@@ -65,6 +65,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [search, setSearch] = useState('');
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
   const [showArchived, setShowArchived] = useState(false);
+  const [showClosedArchive, setShowClosedArchive] = useState(false);
 
   const isManager = profile.role === 'manager';
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
@@ -195,7 +196,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     const directionMatches = filter === 'all' || l.direction === filter;
     const statusMatches = statusFilter === 'all' || l.status === statusFilter;
     const searchable = normalizeSearch([l.letter_no, l.subject, l.body, l.correspondent].filter(Boolean).join(' '));
-    return directionMatches && statusMatches && (!query || searchable.includes(query));
+    const archiveMatches = !showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status);
+    return directionMatches && statusMatches && archiveMatches && (!query || searchable.includes(query));
   });
   const pendingCount = (letters ?? []).filter(l =>
     ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا', 'در انتظار پاسخ'].includes(l.status)
@@ -213,15 +215,16 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">دبیرخانه</h2>
-          <p className="mt-1 text-sm text-ink-600">{showArchived ? "نامه‌های حذف‌شده؛ قابل بازیابی" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
+          <p className="mt-1 text-sm text-ink-600">{showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {profile.role !== 'driver' && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
+          {profile.role !== 'driver' && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
+          {profile.role !== 'driver' && !showArchived && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(value => !value); }}>{showClosedArchive ? "بازگشت به مکاتبات فعال" : "بایگانی مکاتبات"}</button>}
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
             به‌روزرسانی
           </button>
-          {!showArchived && <button type="button" className="btn" onClick={() => setEditor(null)}>
+          {!showArchived && !showClosedArchive && <button type="button" className="btn" onClick={() => setEditor(null)}>
             <Plus size={16} />
             نامه جدید
           </button>}
@@ -230,16 +233,16 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="panel">
-          <p className="text-xs text-ink-600">{showArchived ? 'نامه‌های حذف‌شده' : 'کل مکاتبات فعال'}</p>
-          <p className="mt-1 text-2xl font-bold">{letters?.length ?? '—'}</p>
+          <p className="text-xs text-ink-600">{showArchived ? 'نامه‌های حذف‌شده' : showClosedArchive ? 'مکاتبات بایگانی‌شده' : 'کل مکاتبات فعال'}</p>
+          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : showClosedArchive ? letters.filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : letters.length}</p>
         </div>
         <div className="panel">
-          <p className="text-xs text-ink-600">{showArchived ? 'وارده حذف‌شده' : 'نامه‌های وارده'}</p>
-          <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming').length}</p>
+          <p className="text-xs text-ink-600">{showArchived ? 'وارده حذف‌شده' : showClosedArchive ? 'وارده نهایی' : 'نامه‌های وارده'}</p>
+          <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming' && (!showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status))).length}</p>
         </div>
         <div className="panel">
-          <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : 'در جریان اقدام'}</p>
-          <p className="mt-1 text-2xl font-bold">{pendingCount}</p>
+          <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'مجموع نهایی' : 'در جریان اقدام'}</p>
+          <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : pendingCount}</p>
         </div>
       </div>
 
@@ -295,7 +298,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
         </div>
       )}
 
-      {letters && visible.length === 0 && <p className="py-16 text-center text-ink-600">برای این فیلتر یا عبارت جست‌وجو، نامه‌ای پیدا نشد.</p>}
+      {letters && visible.length === 0 && <p className="py-16 text-center text-ink-600">{showClosedArchive ? 'در بایگانی مکاتبات نهایی، نامه‌ای با این فیلتر پیدا نشد.' : 'برای این فیلتر یا عبارت جست‌وجو، نامه‌ای پیدا نشد.'}</p>}
 
       {letters && visible.length > 0 && (
         <div className="flex flex-col gap-4">
@@ -326,8 +329,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   letterId={letter.id}
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
-                  canUpload={!showArchived && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={!showArchived && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canDelete={!showArchived && !showClosedArchive && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                 />
 
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
@@ -340,7 +343,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   </div>
                 )}
 
-                {!showArchived && <OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
+                {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
 
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
@@ -380,7 +383,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
+                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
                               <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref)}>
                                 ثبت انجام
                               </button>
@@ -393,7 +396,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  {!showArchived && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
+                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
                     <Pencil size={13} />
                     ویرایش
                   </button>}
@@ -442,7 +445,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
-                  {!showArchived && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
+                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
                       ارجاع
@@ -460,7 +463,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف دائمی
                     </button>
                   )}
-                  {!showArchived && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
