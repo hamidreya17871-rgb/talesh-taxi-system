@@ -1,0 +1,307 @@
+/*
+  Official Tâlesh taxi permit workflow.
+  Release gate: do not apply to production until the final permit template is present
+  and a verified database backup / migration-history reconciliation is complete.
+  Existing driver-uploaded licence rows are retained as legacy records.
+  Only an assigned licence expert can edit a permit draft; only a manager can
+  approve it. Approval snapshots the manager's saved signature and locks fields.
+*/
+ALTER TABLE public.licenses
+  ADD COLUMN IF NOT EXISTS permit_status text NOT NULL DEFAULT 'legacy',
+  ADD COLUMN IF NOT EXISTS driver_first_name text,
+  ADD COLUMN IF NOT EXISTS driver_last_name text,
+  ADD COLUMN IF NOT EXISTS driver_national_code text,
+  ADD COLUMN IF NOT EXISTS father_name text,
+  ADD COLUMN IF NOT EXISTS birth_date date,
+  ADD COLUMN IF NOT EXISTS birth_place text,
+  ADD COLUMN IF NOT EXISTS vehicle_id uuid REFERENCES public.vehicles(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS vehicle_type text,
+  ADD COLUMN IF NOT EXISTS taxi_row_no text,
+  ADD COLUMN IF NOT EXISTS vehicle_plate text,
+  ADD COLUMN IF NOT EXISTS usage_type text,
+  ADD COLUMN IF NOT EXISTS mission_location text,
+  ADD COLUMN IF NOT EXISTS issued_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS approval_signature_data_url text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.licenses'::regclass
+      AND conname = 'licenses_permit_status_check'
+  ) THEN
+    ALTER TABLE public.licenses
+      ADD CONSTRAINT licenses_permit_status_check
+      CHECK (permit_status IN ('legacy','draft','submitted','approved','rejected'));
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
+  ON public.licenses (permit_status, created_at DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.licenses'::regclass
+      AND conname = 'licenses_official_permit_required_fields_check'
+  ) THEN
+    ALTER TABLE public.licenses
+      ADD CONSTRAINT licenses_official_permit_required_fields_check
+      CHECK (
+        permit_status = 'legacy'
+        OR (
+          driver_id IS NOT NULL
+          AND vehicle_id IS NOT NULL
+          AND NULLIF(btrim(number), '') IS NOT NULL
+          AND issued_on IS NOT NULL
+          AND expires_on > issued_on
+        )
+      );
+  END IF;
+END $$;
+
+-- Replace broad staff write policies with the dedicated issuance workflow.
+DROP POLICY IF EXISTS staff_select_licenses ON public.licenses;
+DROP POLICY IF EXISTS staff_insert_licenses ON public.licenses;
+DROP POLICY IF EXISTS staff_update_licenses ON public.licenses;
+DROP POLICY IF EXISTS staff_delete_licenses ON public.licenses;
+DROP POLICY IF EXISTS permit_expert_select_licenses ON public.licenses;
+DROP POLICY IF EXISTS permit_expert_insert_licenses ON public.licenses;
+DROP POLICY IF EXISTS permit_expert_update_drafts ON public.licenses;
+DROP POLICY IF EXISTS permit_driver_select_own_licenses ON public.licenses;
+
+CREATE POLICY permit_staff_select_licenses ON public.licenses
+  FOR SELECT TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee)
+    )
+  );
+
+-- Preserve the existing generic staff workflow for legacy licence/document rows.
+CREATE POLICY permit_staff_insert_legacy_licenses ON public.licenses
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
+CREATE POLICY permit_staff_update_legacy_licenses ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  )
+  WITH CHECK (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
+CREATE POLICY permit_staff_delete_legacy_licenses ON public.licenses
+  FOR DELETE TO authenticated
+  USING (
+    permit_status = 'legacy'
+    AND public.current_app_role() IN ('manager','expert')
+    AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    )
+  );
+
+CREATE POLICY permit_expert_insert_licenses ON public.licenses
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.current_app_role() = 'expert'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.is_active
+        AND p.approval_status = 'approved'
+        AND p.is_license_expert = true
+        AND p.is_disciplinary_committee = false
+    )
+    AND permit_status = 'draft'
+    AND driver_id IS NOT NULL
+    AND vehicle_id IS NOT NULL
+    AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.driver_id = driver_id)
+    AND issued_by = auth.uid()
+    AND status = 'پیش‌نویس'
+    AND approved_at IS NULL
+    AND approved_by IS NULL
+    AND approval_signature_data_url IS NULL
+  );
+
+CREATE POLICY permit_expert_update_drafts ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    permit_status IN ('draft','rejected')
+    AND issued_by = auth.uid()
+    AND approved_at IS NULL
+    AND public.current_app_role() = 'expert'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.is_active
+        AND p.approval_status = 'approved'
+        AND p.is_license_expert = true
+        AND p.is_disciplinary_committee = false
+    )
+  )
+  WITH CHECK (
+    permit_status IN ('draft','rejected','submitted')
+    AND approved_at IS NULL
+    AND approved_by IS NULL
+    AND issued_by = auth.uid()
+    AND public.current_app_role() = 'expert'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.is_active
+        AND p.approval_status = 'approved'
+        AND p.is_license_expert = true
+    )
+  );
+
+-- Keep the driver's existing self-service licence-upload flow read-only to staff workflow.
+DROP POLICY IF EXISTS "driver_select_own_licenses" ON public.licenses;
+CREATE POLICY "driver_select_own_licenses" ON public.licenses
+  FOR SELECT TO authenticated
+  USING (driver_id = public.current_driver_id());
+
+-- Drivers may still submit their own scanned licence records, but those rows are legacy
+-- records and cannot be used to bypass the official permit approval workflow.
+DROP POLICY IF EXISTS "driver_insert_own_license" ON public.licenses;
+CREATE POLICY "driver_insert_own_license" ON public.licenses
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    driver_id = public.current_driver_id()
+    AND file_path IS NOT NULL
+    AND status = 'در حال بررسی'
+    AND permit_status = 'legacy'
+  );
+
+DROP POLICY IF EXISTS "driver_update_own_pending_license" ON public.licenses;
+CREATE POLICY "driver_update_own_pending_license" ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (driver_id = public.current_driver_id() AND status = 'در حال بررسی' AND permit_status = 'legacy')
+  WITH CHECK (driver_id = public.current_driver_id() AND status = 'در حال بررسی' AND file_path IS NOT NULL AND permit_status = 'legacy');
+
+-- Restrict direct column updates; row-level policies and the trigger enforce each transition.
+REVOKE UPDATE ON public.licenses FROM authenticated;
+GRANT UPDATE (
+  kind, number, owner, issued_on, expires_on, status, notes, driver_id, file_path,
+  permit_status, driver_first_name, driver_last_name, driver_national_code,
+  father_name, birth_date, birth_place, vehicle_id, vehicle_type,
+  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
+) ON public.licenses TO authenticated;
+
+CREATE POLICY permit_manager_approve_submitted ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    permit_status = 'submitted'
+    AND public.current_app_role() IN ('manager','admin')
+  )
+  WITH CHECK (
+    permit_status = 'approved'
+    AND status = 'معتبر'
+    AND approved_by = auth.uid()
+    AND approved_at IS NOT NULL
+    AND approval_signature_data_url IS NOT NULL
+    AND public.current_app_role() IN ('manager','admin')
+  );
+
+-- A trigger enforces which columns each role may change. This avoids exposing a
+-- SECURITY DEFINER approval RPC in the public API schema.
+CREATE OR REPLACE FUNCTION public.enforce_taxi_permit_workflow_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_role text;
+  v_signature text;
+BEGIN
+  v_role := public.current_app_role();
+
+  IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert') AND NEW.permit_status = 'legacy' THEN
+    RETURN NEW;
+  ELSIF v_role = 'expert' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_active
+        AND p.approval_status = 'approved' AND p.is_license_expert = true AND p.is_disciplinary_committee = false
+    ) THEN
+      RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
+    END IF;
+    IF OLD.permit_status NOT IN ('draft','rejected')
+       OR OLD.issued_by IS DISTINCT FROM auth.uid()
+       OR NEW.status IS DISTINCT FROM 'پیش‌نویس'
+       OR NEW.permit_status NOT IN ('draft','rejected','submitted')
+       OR NEW.issued_by IS DISTINCT FROM auth.uid()
+       OR NEW.approved_by IS NOT NULL
+       OR NEW.approved_at IS NOT NULL
+       OR NEW.approval_signature_data_url IS NOT NULL
+       OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','submitted_at']) THEN
+      RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
+    END IF;
+    IF NEW.permit_status = 'submitted' THEN
+      NEW.submitted_at := now();
+    END IF;
+    RETURN NEW;
+  ELSIF v_role IN ('manager','admin') THEN
+    IF OLD.permit_status <> 'submitted'
+       OR NEW.permit_status <> 'approved'
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status']) THEN
+      RAISE EXCEPTION 'مدیر فقط مجاز به تأیید پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
+    END IF;
+
+    SELECT p.signature_data_url INTO v_signature
+    FROM public.profiles p
+    WHERE p.user_id = auth.uid()
+      AND p.is_active
+      AND p.approval_status = 'approved'
+      AND p.role IN ('manager','admin');
+
+    IF v_signature IS NULL OR length(v_signature) < 40
+       OR v_signature NOT LIKE 'data:image/%'
+       THEN
+      RAISE EXCEPTION 'امضای معتبر مدیر برای تأیید پروانه لازم است';
+    END IF;
+    NEW.approved_by := auth.uid();
+    NEW.approved_at := now();
+    NEW.approval_signature_data_url := v_signature;
+    RETURN NEW;
+  ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'اجازه ویرایش این پروانه را ندارید';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS enforce_taxi_permit_workflow_update ON public.licenses;
+CREATE TRIGGER enforce_taxi_permit_workflow_update
+  BEFORE UPDATE ON public.licenses
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_taxi_permit_workflow_update();
+
+REVOKE ALL ON FUNCTION public.enforce_taxi_permit_workflow_update() FROM PUBLIC, anon;
