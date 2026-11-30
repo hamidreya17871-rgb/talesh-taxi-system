@@ -43,6 +43,11 @@ END $$;
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
 
+-- Official permit numbers must be unique; legacy uploads keep their historical numbering.
+CREATE UNIQUE INDEX IF NOT EXISTS licenses_official_permit_number_uidx
+  ON public.licenses (btrim(number))
+  WHERE permit_status <> 'legacy' AND NULLIF(btrim(number), '') IS NOT NULL;
+
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -58,8 +63,20 @@ BEGIN
           driver_id IS NOT NULL
           AND vehicle_id IS NOT NULL
           AND NULLIF(btrim(number), '') IS NOT NULL
+          AND NULLIF(btrim(driver_first_name), '') IS NOT NULL
+          AND NULLIF(btrim(driver_last_name), '') IS NOT NULL
+          AND NULLIF(btrim(identity_number), '') IS NOT NULL
+          AND NULLIF(btrim(driver_national_code), '') IS NOT NULL
+          AND NULLIF(btrim(father_name), '') IS NOT NULL
+          AND birth_date IS NOT NULL
+          AND NULLIF(btrim(birth_place), '') IS NOT NULL
           AND issued_on IS NOT NULL
           AND expires_on > issued_on
+          AND NULLIF(btrim(vehicle_type), '') IS NOT NULL
+          AND NULLIF(btrim(taxi_row_no), '') IS NOT NULL
+          AND NULLIF(btrim(vehicle_plate), '') IS NOT NULL
+          AND NULLIF(btrim(usage_type), '') IS NOT NULL
+          AND NULLIF(btrim(mission_location), '') IS NOT NULL
         )
       );
   END IF;
@@ -293,6 +310,15 @@ BEGIN
     NEW.approval_signature_data_url := v_signature;
     RETURN NEW;
   ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
+    -- Preserve the driver's existing pending-upload edit flow, but do not let
+    -- a driver mutate administrative/approval metadata on a legacy row.
+    IF OLD.status IS DISTINCT FROM 'در حال بررسی'
+       OR NEW.status IS DISTINCT FROM 'در حال بررسی'
+       OR NEW.driver_id IS DISTINCT FROM OLD.driver_id
+       OR (to_jsonb(NEW) - ARRAY['kind','number','issued_on','expires_on','file_path'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['kind','number','issued_on','expires_on','file_path']) THEN
+      RAISE EXCEPTION 'راننده فقط مجاز به اصلاح مشخصات و فایل پروانه در انتظار بررسی خود است';
+    END IF;
     RETURN NEW;
   END IF;
 
