@@ -157,6 +157,7 @@ CREATE POLICY permit_expert_update_drafts ON public.licenses
         AND p.is_active
         AND p.approval_status = 'approved'
         AND p.is_license_expert = true
+        AND p.is_disciplinary_committee = false
     )
   )
   WITH CHECK (
