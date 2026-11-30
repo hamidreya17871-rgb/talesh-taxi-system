@@ -16,6 +16,7 @@ assert.match(permit, /یادداشت داخلی[\s\S]*توضیحات داخلی/
 assert.match(permit, /identity_number/, 'National identity booklet number must be captured and printed');
 assert.match(permit, /محل کاربری/, 'Vehicle field label must match the approved permit template');
 assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the official template is missing');
+assert.match(permit, /const template = new Image\(\)[\s\S]*template\.onload = \(\) => \{ if \(active\) setTemplateAvailable\(true\); \}/, 'Official template availability must be detected before the preview modal renders');
 assert.match(permit, /disabled=\{!templateAvailable\}/, 'Print button must remain disabled until the template loads');
 assert.match(permit, /<img class="template" src="\$\{TEMPLATE_URL\}"/, 'Print window must load the template as an image before printing');
 assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
