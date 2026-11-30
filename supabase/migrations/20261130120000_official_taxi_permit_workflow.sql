@@ -71,7 +71,13 @@ DROP POLICY IF EXISTS permit_driver_select_own_licenses ON public.licenses;
 
 CREATE POLICY permit_staff_select_licenses ON public.licenses
   FOR SELECT TO authenticated
-  USING (public.current_app_role() IN ('manager','admin','expert'));
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee)
+    )
+  );
 
 -- Preserve the existing generic staff workflow for legacy licence/document rows.
 CREATE POLICY permit_staff_insert_legacy_licenses ON public.licenses
@@ -125,6 +131,7 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
         AND p.is_active
         AND p.approval_status = 'approved'
         AND p.is_license_expert = true
+        AND p.is_disciplinary_committee = false
     )
     AND permit_status = 'draft'
     AND driver_id IS NOT NULL
@@ -233,7 +240,7 @@ BEGIN
     IF NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = auth.uid() AND p.is_active
-        AND p.approval_status = 'approved' AND p.is_license_expert = true
+        AND p.approval_status = 'approved' AND p.is_license_expert = true AND p.is_disciplinary_committee = false
     ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
     END IF;
