@@ -236,7 +236,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
               ? ['در حال بررسی']
               : report.status === 'در حال بررسی'
                 ? ['در انتظار تأیید سازش توسط مدیر', 'در انتظار دستور مدیر برای ارجاع']
-                : report.status === 'ارجاع به مدیریت' && profile.role === 'manager'
+                : report.status === 'ارجاع به مدیریت' && (profile.role === 'manager' || profile.role === 'admin')
                   ? ['در حال بررسی']
                   : [];
           return (
