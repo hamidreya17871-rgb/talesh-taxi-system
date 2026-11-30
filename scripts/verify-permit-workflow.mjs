@@ -21,6 +21,8 @@ for (const field of ['driver_first_name','driver_last_name','identity_number','d
 }
 assert.match(migration, /OLD\.status IS DISTINCT FROM 'در حال بررسی'/, 'Driver edits must be limited to pending legacy uploads');
 assert.match(migration, /p\.is_disciplinary_committee = false/, 'Permit issuance must exclude committee-only accounts');
+assert.match(migration, /p\.role = 'admin'[\s\S]*p\.approval_status = 'approved'/, 'Approved system administrator must be able to issue permits');
+assert.match(migration, /v_role = 'expert' OR \(v_is_admin AND OLD\.permit_status IN \('draft','rejected'\)\)/, 'Admin permit draft edits must not intercept manager approval transitions');
 assert.match(migration, /l\.deleted_at IS NULL/, 'Referral RPC must reject deleted letters');
 
 const incomingReferralGuard = migration.indexOf("IF v_direction <> 'outgoing' THEN");
