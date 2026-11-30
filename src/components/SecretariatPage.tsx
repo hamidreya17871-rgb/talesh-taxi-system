@@ -43,6 +43,54 @@ const PRIORITY_LABELS: Record<string, string> = { normal: 'عادی', urgent: '�
 const EVENT_LABELS: Record<string, string> = { letter_registered: 'ثبت نامه', letter_edited: 'ویرایش محتوای نامه', priority_changed: 'تغییر فوریت', status_changed: 'تغییر وضعیت', referred: 'ارجاع به کارشناس', referral_completed: 'ثبت انجام ارجاع', deadline_changed: 'تغییر سررسید اقدام' };
 const FIELD_LABELS: Record<string, string> = { subject: 'موضوع', body: 'متن', correspondent: 'فرستنده/گیرنده', letter_no: 'شماره نامه', letter_date: 'تاریخ نامه', attachment_path: 'پیوست' };
 const formatTehranDateTime = (value: string) => new Date(value).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' });
+const SECRETARIAT_PAGE_SIZE = 500;
+
+async function fetchAllLetters(includeDeleted: boolean): Promise<LetterRecord[]> {
+  const rows: LetterRecord[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    let query = supabase.from('letters').select('*');
+    query = includeDeleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
+    const { data, error } = await query
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as LetterRecord[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
+async function fetchAllReferrals(): Promise<ReferralRow[]> {
+  const rows: ReferralRow[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    const { data, error } = await supabase.from('letter_referrals')
+      .select('id, letter_id, referred_to, action, note, status, created_at, due_at, reviewer:referred_to(full_name)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as ReferralRow[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
+async function fetchAllWorkflowEvents(): Promise<WorkflowEvent[]> {
+  const rows: WorkflowEvent[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    const { data, error } = await supabase.from('letter_workflow_events')
+      .select('id, letter_id, event_type, details, created_at, actor_id, actor:actor_id(full_name)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as WorkflowEvent[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
 const workflowValue = (value: unknown) => {
   if (typeof value !== 'string') return value == null ? '—' : String(value);
   const priorities: Record<string, string> = { normal: 'عادی', urgent: 'فوری', immediate: 'آنی' };
@@ -74,30 +122,23 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     if (isCommitteeOnly) return;
     setLoadError(null);
     try {
-      const [lettersResult, referralsResult, eventsResult, staffResult] = await Promise.all([
-        (showArchived ? supabase.from('letters').select('*').not('deleted_at', 'is', null) : supabase.from('letters').select('*').is('deleted_at', null)).order('created_at', { ascending: false }),
-        supabase
-          .from('letter_referrals')
-          .select('id, letter_id, referred_to, action, note, status, created_at, due_at, reviewer:referred_to(full_name)')
-          .order('created_at', { ascending: false }),
-        supabase.from('letter_workflow_events').select('id, letter_id, event_type, details, created_at, actor_id, actor:actor_id(full_name)').order('created_at', { ascending: false }).limit(1000),
+      const [letterRows, referralRows, eventRows, staffResult] = await Promise.all([
+        fetchAllLetters(showArchived),
+        fetchAllReferrals(),
+        fetchAllWorkflowEvents(),
         callStaffApi<{ items: StaffOption[] }>('list-staff'),
       ]);
-      if (lettersResult.error || referralsResult.error) {
-        setLoadError(LOAD_ERROR);
-        return;
-      }
-      setLetters(lettersResult.data as LetterRecord[]);
+      setLetters(letterRows);
 
       const referralMap = new Map<string, ReferralRow[]>();
-      for (const row of (referralsResult.data ?? []) as unknown as ReferralRow[]) {
+      for (const row of referralRows) {
         const list = referralMap.get(row.letter_id) ?? [];
         list.push(row);
         referralMap.set(row.letter_id, list);
       }
       setReferrals(referralMap);
       const eventMap = new Map<string, WorkflowEvent[]>();
-      for (const event of (eventsResult.data ?? []) as WorkflowEvent[]) {
+      for (const event of eventRows) {
         const list = eventMap.get(event.letter_id) ?? [];
         list.push(event);
         list.sort((a, b) => a.created_at.localeCompare(b.created_at));
