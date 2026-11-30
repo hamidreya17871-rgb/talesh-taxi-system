@@ -271,6 +271,7 @@ CREATE POLICY permit_manager_approve_submitted ON public.licenses
   FOR UPDATE TO authenticated
   USING (
     permit_status = 'submitted'
+    AND issued_by <> (SELECT auth.uid())
     AND public.current_app_role() IN ('manager','admin')
   )
   WITH CHECK (
@@ -331,6 +332,7 @@ BEGIN
     RETURN NEW;
   ELSIF v_role IN ('manager','admin') THEN
     IF OLD.permit_status <> 'submitted'
+       OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
        OR NEW.permit_status <> 'approved'
        OR (to_jsonb(NEW) - ARRAY['permit_status','status'])
           IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status']) THEN
