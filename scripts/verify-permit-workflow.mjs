@@ -29,4 +29,28 @@ assert.ok(incomingReferralGuard >= 0 && incomingReferralStatus > incomingReferra
 assert.ok(migration.includes("NEW.status IN ('در انتظار تأیید مدیر', 'امضا شده')"), 'Outgoing letters must be blocked from manager approval while referrals are pending');
 assert.ok(migration.includes("r.status = 'pending'"), 'Pending referral gate must check unresolved referral rows');
 
+const adminMigration = await readFile(new URL('../supabase/migrations/20261201090000_admin_committee_access.sql', import.meta.url), 'utf8');
+const staffApi = await readFile(new URL('../supabase/functions/manage-staff/index.ts', import.meta.url), 'utf8');
+const fleetConfig = await readFile(new URL('../src/lib/fleetConfig.ts', import.meta.url), 'utf8');
+const secretariat = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
+const leave = await readFile(new URL('../src/components/LeavePage.tsx', import.meta.url), 'utf8');
+const outgoing = await readFile(new URL('../src/components/OutgoingLetterWorkflowActions.tsx', import.meta.url), 'utf8');
+const lineReports = await readFile(new URL('../src/components/LineInspectorReports.tsx', import.meta.url), 'utf8');
+
+assert.match(app, /profile\.role === 'admin'\s*\?\s*roleItems/, 'System admin navigation must include every manager/expert workspace');
+assert.match(app, /کارتابل جامع مدیرکل سامانه/, 'System admin must have a clearly named combined disciplinary workspace');
+assert.match(app, /<DisciplinaryManagerApprovalPanel profile=\{profile\} \/>[\s\S]*?<DisciplinaryCommitteePanel profile=\{profile\} \/>/, 'System admin must see both manager and committee disciplinary work queues');
+assert.match(app, /canImport=\{profile\.role === 'manager' \|\| profile\.role === 'admin'\}/, 'System admin must inherit manager registration import access');
+assert.match(fleetConfig, /key: 'settings',[^\n]*roles: \['admin', 'manager'\]/, 'System admin must access backup/settings');
+assert.match(permit, /const canIssue = profile\.role === 'admin'/, 'System admin must inherit expert permit issuance');
+assert.match(leave, /const canReview = profile\.role === 'manager' \|\| profile\.role === 'admin' \|\| profile\.role === 'expert'/, 'System admin must inherit expert leave review');
+assert.match(secretariat, /profile\.role === 'admin' \|\| profile\.role === 'manager'/, 'System admin must inherit manager secretariat actions');
+assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'System admin must inherit expert outgoing-letter review');
+assert.match(lineReports, /profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin must handle reports routed to management');
+assert.match(staffApi, /allowedRoles\.includes\("manager"\) \|\| allowedRoles\.includes\("expert"\)/, 'System admin must be accepted by manager and expert staff API guards');
+assert.match(adminMigration, /is_active_system_admin/, 'Database policy must verify the active approved system-admin profile');
+assert.match(adminMigration, /disciplinary_committee_read_referred/, 'System admin must be allowed to read referred committee cases');
+assert.match(adminMigration, /disciplinary_committee_issue_verdict/, 'System admin must be allowed to record committee verdicts');
+assert.match(adminMigration, /committee_decided_by = \(SELECT auth\.uid\(\)\)/, 'Committee verdict must preserve the real authenticated actor ID');
+
 console.log('Permit workflow regression checks passed.');
