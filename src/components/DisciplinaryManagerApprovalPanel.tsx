@@ -114,7 +114,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
         <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={15} /> تازه‌سازی</button>
       </div>
       {error && <p className="text-sm text-ink-600">{error}</p>}
-      {items.length === 0 && <p className="text-sm text-ink-600">موردی در انتظار دستور مدیر نیست.</p>}
+      {items.length === 0 && <div className="rounded-xl bg-ink-50 p-3 text-sm text-ink-600"><strong className="text-ink-800">پرونده‌ای در صف اقدام مدیر نیست.</strong><p className="mt-1">این قسمت فقط گزارش‌هایی را نشان می‌دهد که بازرس سازمان برای تأیید سازش یا دستور ارجاع فرستاده، یا کمیته برای آن‌ها رأی صادر کرده است. گزارش‌های تازه و در حال بررسی ابتدا در کارتابل بازرسی سازمان قرار می‌گیرند.</p></div>}
       <section className="mt-2 flex flex-col gap-3 border-t border-ink-100 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
