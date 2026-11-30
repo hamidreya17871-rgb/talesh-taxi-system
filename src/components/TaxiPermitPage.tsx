@@ -245,12 +245,14 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
             <label className="field-wrap"><span>محل صدور</span><input className="field-input" value={draft.birth_place} onChange={e=>update('birth_place',e.target.value)} required /></label>
             <label className="field-wrap"><span>تاریخ صدور</span><input className="field-input" type="date" value={draft.issued_on} onChange={e=>update('issued_on',e.target.value)} required /></label>
             <label className="field-wrap"><span>تاریخ انقضا</span><input className="field-input" type="date" value={draft.expires_on} onChange={e=>update('expires_on',e.target.value)} required /></label>
+            <div className="sm:col-span-2 lg:col-span-3 border-t border-ink-200 pt-3 mt-2"><h4 className="font-bold text-sm">مشخصات خودرو</h4><p className="text-xs text-ink-600 mt-1">این بخش دقیقاً شامل پنج مشخصه خودرو است.</p></div>
             <label className="field-wrap"><span>نوع خودرو</span><input className="field-input" value={draft.vehicle_type} onChange={e=>update('vehicle_type',e.target.value)} required /></label>
             <label className="field-wrap"><span>ردیف خودرو</span><input className="field-input" value={draft.taxi_row_no} onChange={e=>update('taxi_row_no',e.target.value)} required /></label>
             <label className="field-wrap"><span>شماره پلاک</span><input className="field-input" value={draft.vehicle_plate} onChange={e=>update('vehicle_plate',e.target.value)} required /></label>
             <label className="field-wrap"><span>محل کاربری</span><input className="field-input" value={draft.usage_type} onChange={e=>update('usage_type',e.target.value)} required /></label>
             <label className="field-wrap"><span>محل مأموریت</span><input className="field-input" value={draft.mission_location} onChange={e=>update('mission_location',e.target.value)} required /></label>
-            <label className="field-wrap sm:col-span-2 lg:col-span-3"><span>توضیحات</span><textarea className="field-input min-h-20" value={draft.notes} onChange={e=>update('notes',e.target.value)} /></label>
+            <div className="sm:col-span-2 lg:col-span-3 border-t border-ink-200 pt-3 mt-2"><h4 className="font-bold text-sm">یادداشت داخلی</h4><p className="text-xs text-ink-600 mt-1">این یادداشت جزو مشخصات خودرو و متن چاپی پروانه نیست.</p></div>
+            <label className="field-wrap sm:col-span-2 lg:col-span-3"><span>توضیحات داخلی</span><textarea className="field-input min-h-20" value={draft.notes} onChange={e=>update('notes',e.target.value)} /></label>
             <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3"><button className="btn" type="submit" disabled={saving}>{saving?'در حال ذخیره…':'ذخیره پیش‌نویس'}</button>{editing && <button className="btn btn-secondary" type="button" onClick={startNew}>انصراف از ویرایش</button>}</div>
           </form>
         </section>
