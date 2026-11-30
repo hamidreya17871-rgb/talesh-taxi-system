@@ -46,6 +46,7 @@ export default function ProfilePage({ profile }: Props) {
     setAvatarBusy(true);
     try {
       const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+      const { data: previousPhoto } = await supabase.from('profile_photos').select('storage_path').eq('user_id', profile.user_id).maybeSingle();
       const path = profile.user_id + '/profile-' + Date.now() + '.' + extension;
       const { error: uploadError } = await supabase.storage.from('driver-avatars').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
       if (uploadError) throw uploadError;
@@ -58,6 +59,10 @@ export default function ProfilePage({ profile }: Props) {
       if (saveError) {
         await supabase.storage.from('driver-avatars').remove([path]);
         throw saveError;
+      }
+      if (previousPhoto?.storage_path && previousPhoto.storage_path !== path) {
+        // Remove the previous private image only after the new metadata is saved.
+        await supabase.storage.from('driver-avatars').remove([previousPhoto.storage_path]);
       }
       const { data: blob, error: downloadError } = await supabase.storage.from('driver-avatars').download(path);
       if (downloadError || !blob) throw downloadError ?? new Error('تصویر بارگذاری شد اما دریافت آن ممکن نشد.');
