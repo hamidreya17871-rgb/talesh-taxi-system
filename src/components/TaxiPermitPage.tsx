@@ -92,6 +92,21 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Preload the official background independently of the preview modal.
+  // The modal only renders the template after this state becomes true.
+  useEffect(() => {
+    let active = true;
+    const template = new Image();
+    template.onload = () => { if (active) setTemplateAvailable(true); };
+    template.onerror = () => { if (active) setTemplateAvailable(false); };
+    template.src = TEMPLATE_URL;
+    return () => {
+      active = false;
+      template.onload = null;
+      template.onerror = null;
+    };
+  }, []);
+
   const selectedDriver = drivers.find(driver => driver.id === draft.driver_id) ?? null;
   const driverVehicles = useMemo(() => vehicles.filter(vehicle => vehicle.driver_id === draft.driver_id), [vehicles, draft.driver_id]);
 
