@@ -234,7 +234,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'نامه‌های حذف‌شده' : showClosedArchive ? 'مکاتبات بایگانی‌شده' : 'کل مکاتبات فعال'}</p>
-          <p className="mt-1 text-2xl font-bold">{letters?.length ?? '—'}</p>
+          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : showClosedArchive ? letters.filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : letters.length}</p>
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'وارده حذف‌شده' : showClosedArchive ? 'وارده نهایی' : 'نامه‌های وارده'}</p>
