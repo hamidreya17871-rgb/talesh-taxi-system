@@ -95,7 +95,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canIssue || !selectedDriver || !draft.issued_on || !draft.expires_on) return;
+    if (!canIssue || !selectedDriver || !draft.vehicle_id || !draft.number.trim() || !draft.issued_on || !draft.expires_on || draft.expires_on <= draft.issued_on) { onNotify('راننده، خودرو، شماره پروانه و تاریخ‌های معتبر را کامل کنید.', 'error'); return; }
     setSaving(true);
     const vehicle = vehicles.find(item => item.id === draft.vehicle_id);
     const payload = {
@@ -201,7 +201,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
           <h3 className="mb-3 font-bold">{editing ? 'ویرایش پیش‌نویس پروانه' : 'پیش‌نویس جدید'}</h3>
           <form onSubmit={saveDraft} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="field-wrap"><span>راننده</span><select className="field-input" value={draft.driver_id} onChange={e=>{update('driver_id',e.target.value);update('vehicle_id','');}} required><option value="">انتخاب راننده</option>{drivers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-            <label className="field-wrap"><span>خودرو</span><select className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
+            <label className="field-wrap"><span>خودرو</span><select required className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
             <label className="field-wrap"><span>شماره پروانه</span><input className="field-input" value={draft.number} onChange={e=>update('number',e.target.value)} required /></label>
             <label className="field-wrap"><span>نام پدر</span><input className="field-input" value={draft.father_name} onChange={e=>update('father_name',e.target.value)} /></label>
             <label className="field-wrap"><span>تاریخ تولد</span><input className="field-input" type="date" value={draft.birth_date} onChange={e=>update('birth_date',e.target.value)} /></label>
