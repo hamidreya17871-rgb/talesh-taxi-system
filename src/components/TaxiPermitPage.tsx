@@ -213,7 +213,6 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
             <label className="field-wrap"><span>شماره پلاک</span><input className="field-input" value={draft.vehicle_plate} onChange={e=>update('vehicle_plate',e.target.value)} /></label>
             <label className="field-wrap"><span>نوع کاربری</span><input className="field-input" value={draft.usage_type} onChange={e=>update('usage_type',e.target.value)} /></label>
             <label className="field-wrap"><span>محل مأموریت</span><input className="field-input" value={draft.mission_location} onChange={e=>update('mission_location',e.target.value)} /></label>
-            <label className="field-wrap"><span>مدت اعتبار تا</span><input className="field-input" type="date" value={draft.expires_on} onChange={e=>update('expires_on',e.target.value)} required /></label>
             <label className="field-wrap sm:col-span-2 lg:col-span-3"><span>توضیحات</span><textarea className="field-input min-h-20" value={draft.notes} onChange={e=>update('notes',e.target.value)} /></label>
             <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3"><button className="btn" type="submit" disabled={saving}>{saving?'در حال ذخیره…':'ذخیره پیش‌نویس'}</button>{editing && <button className="btn btn-secondary" type="button" onClick={startNew}>انصراف از ویرایش</button>}</div>
           </form>
