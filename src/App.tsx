@@ -48,11 +48,16 @@ const GENERIC_ERROR = 'عملیات انجام نشد. لطفاً دوباره �
 
 type EditorState = { entity: EntityKey; record: FleetRecord | null };
 
+// Keep public QR entry completely separate from staff authentication.
 export default function App() {
-  const { status: sessionStatus, profile, signOut } = useSession();
+  if (new URLSearchParams(window.location.search).get('report') === '1') {
+    return <PublicReportRedirect />;
+  }
+  return <AuthenticatedApp />;
+}
 
-  // Public QR route must remain available even on devices with an active staff session.
-  if (new URLSearchParams(window.location.search).get('report') === '1') return <PublicReportRedirect />;
+function AuthenticatedApp() {
+  const { status: sessionStatus, profile, signOut } = useSession();
 
   if (!isSupabaseConfigured) {
     return (
