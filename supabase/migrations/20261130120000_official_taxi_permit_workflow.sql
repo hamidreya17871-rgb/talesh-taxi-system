@@ -305,7 +305,7 @@ BEGIN
 
   IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert') AND NEW.permit_status = 'legacy' THEN
     RETURN NEW;
-  ELSIF v_role = 'expert' OR v_is_admin THEN
+  ELSIF v_role = 'expert' OR (v_is_admin AND OLD.permit_status IN ('draft','rejected')) THEN
     IF NOT v_is_admin AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid()) AND p.role = 'expert' AND p.is_active
