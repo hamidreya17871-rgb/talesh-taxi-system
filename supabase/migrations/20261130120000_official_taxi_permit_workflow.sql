@@ -83,7 +83,7 @@ CREATE POLICY permit_expert_update_drafts ON public.licenses
     )
   )
   WITH CHECK (
-    permit_status IN ('draft','rejected')
+    permit_status IN ('draft','rejected','submitted')
     AND approved_at IS NULL
     AND approved_by IS NULL
     AND issued_by = auth.uid()
@@ -129,78 +129,86 @@ GRANT UPDATE (
   taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
 ) ON public.licenses TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.submit_taxi_permit(p_license_id uuid)
-RETURNS void
+CREATE POLICY permit_manager_approve_submitted ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    permit_status = 'submitted'
+    AND public.current_app_role() IN ('manager','admin')
+  )
+  WITH CHECK (
+    permit_status = 'approved'
+    AND approved_by = auth.uid()
+    AND approved_at IS NOT NULL
+    AND approval_signature_data_url IS NOT NULL
+    AND public.current_app_role() IN ('manager','admin')
+  );
+
+-- A trigger enforces which columns each role may change. This avoids exposing a
+-- SECURITY DEFINER approval RPC in the public API schema.
+CREATE OR REPLACE FUNCTION public.enforce_taxi_permit_workflow_update()
+RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  IF public.current_app_role() <> 'expert'
-     OR NOT EXISTS (
-       SELECT 1 FROM public.profiles p
-       WHERE p.user_id = auth.uid() AND p.is_active
-         AND p.approval_status = 'approved' AND p.is_license_expert = true
-     ) THEN
-    RAISE EXCEPTION 'اجازه ارسال پروانه برای تأیید را ندارید';
-  END IF;
-
-  UPDATE public.licenses
-  SET permit_status = 'submitted', submitted_at = now()
-  WHERE id = p_license_id
-    AND issued_by = auth.uid()
-    AND permit_status IN ('draft','rejected')
-    AND approved_at IS NULL
-    AND issued_on IS NOT NULL
-    AND expires_on IS NOT NULL;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'پروانه قابل ارسال نیست یا اطلاعات تاریخ صدور و انقضا کامل نیست';
-  END IF;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.approve_taxi_permit(p_license_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
+  v_role text;
   v_signature text;
 BEGIN
-  IF public.current_app_role() NOT IN ('manager','admin') THEN
-    RAISE EXCEPTION 'فقط مدیر سازمان مجاز به تأیید پروانه است';
+  v_role := public.current_app_role();
+
+  IF v_role = 'expert' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_active
+        AND p.approval_status = 'approved' AND p.is_license_expert = true
+    ) THEN
+      RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
+    END IF;
+    IF OLD.permit_status NOT IN ('draft','rejected')
+       OR NEW.permit_status NOT IN ('draft','rejected','submitted')
+       OR NEW.issued_by IS DISTINCT FROM auth.uid()
+       OR NEW.approved_by IS NOT NULL
+       OR NEW.approved_at IS NOT NULL
+       OR NEW.approval_signature_data_url IS NOT NULL
+       OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','submitted_at']) THEN
+      RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
+    END IF;
+    RETURN NEW;
+  ELSIF v_role IN ('manager','admin') THEN
+    IF OLD.permit_status <> 'submitted'
+       OR NEW.permit_status <> 'approved'
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','approved_by','approved_at','approval_signature_data_url'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','approved_by','approved_at','approval_signature_data_url']) THEN
+      RAISE EXCEPTION 'مدیر فقط مجاز به تأیید پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
+    END IF;
+
+    SELECT p.signature_data_url INTO v_signature
+    FROM public.profiles p
+    WHERE p.user_id = auth.uid()
+      AND p.is_active
+      AND p.approval_status = 'approved'
+      AND p.role IN ('manager','admin');
+
+    IF v_signature IS NULL OR length(v_signature) < 40
+       OR v_signature NOT LIKE 'data:image/%'
+       OR NEW.approved_by IS DISTINCT FROM auth.uid()
+       OR NEW.approval_signature_data_url IS DISTINCT FROM v_signature
+       OR NEW.approved_at IS NULL THEN
+      RAISE EXCEPTION 'امضای معتبر مدیر برای تأیید پروانه لازم است';
+    END IF;
+    RETURN NEW;
+  ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
+    RETURN NEW;
   END IF;
 
-  SELECT p.signature_data_url INTO v_signature
-  FROM public.profiles p
-  WHERE p.user_id = auth.uid()
-    AND p.is_active
-    AND p.approval_status = 'approved'
-    AND p.role IN ('manager','admin');
-
-  IF v_signature IS NULL OR length(v_signature) < 40 OR v_signature NOT LIKE 'data:image/%' THEN
-    RAISE EXCEPTION 'ابتدا امضای خود را در بخش پروفایل ثبت کنید';
-  END IF;
-
-  UPDATE public.licenses
-  SET permit_status = 'approved',
-      status = 'معتبر',
-      approved_by = auth.uid(),
-      approved_at = now(),
-      approval_signature_data_url = v_signature
-  WHERE id = p_license_id
-    AND permit_status = 'submitted'
-    AND approved_at IS NULL;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'این پروانه در انتظار تأیید مدیر نیست';
-  END IF;
+  RAISE EXCEPTION 'اجازه ویرایش این پروانه را ندارید';
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_taxi_permit(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.submit_taxi_permit(uuid) TO authenticated;
-REVOKE ALL ON FUNCTION public.approve_taxi_permit(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.approve_taxi_permit(uuid) TO authenticated;
+DROP TRIGGER IF EXISTS enforce_taxi_permit_workflow_update ON public.licenses;
+CREATE TRIGGER enforce_taxi_permit_workflow_update
+  BEFORE UPDATE ON public.licenses
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_taxi_permit_workflow_update();
+
+REVOKE ALL ON FUNCTION public.enforce_taxi_permit_workflow_update() FROM PUBLIC, anon;
