@@ -39,7 +39,7 @@ function permitDuration(start: unknown, end: unknown) {
 }
 
 export default function TaxiPermitPage({ profile, onNotify }: Props) {
-  const canIssue = profile.role === 'expert' && profile.is_license_expert === true;
+  const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true);
   const canApprove = profile.role === 'manager' || profile.role === 'admin';
   const [rows, setRows] = useState<Row[]>([]);
   const [legacyRows, setLegacyRows] = useState<Row[]>([]);
