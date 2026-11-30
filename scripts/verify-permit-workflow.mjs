@@ -23,8 +23,8 @@ assert.match(migration, /OLD\.status IS DISTINCT FROM 'در حال بررسی'/,
 assert.match(migration, /p\.is_disciplinary_committee = false/, 'Permit issuance must exclude committee-only accounts');
 assert.match(migration, /l\.deleted_at IS NULL/, 'Referral RPC must reject deleted letters');
 
-assert.match(migration, /IF v_direction <> 'outgoing' THEN[\\s\\S]*?UPDATE public\\.letters SET status = 'ارجاع شده'/, 'Outgoing referrals must not overwrite the outgoing approval lifecycle');
-assert.match(migration, /NEW\\.status IN \\('در انتظار تأیید مدیر', 'امضا شده'\\)/, 'Outgoing letters must be blocked from manager approval while referrals are pending');
-assert.match(migration, /r\\.status = 'pending'/, 'Pending referral gate must check unresolved referral rows');
+assert.ok(migration.includes("IF v_direction <> 'outgoing' THEN\\n    UPDATE public.letters SET status = 'ارجاع شده'"), 'Outgoing referrals must not overwrite the outgoing approval lifecycle');
+assert.ok(migration.includes("NEW.status IN ('در انتظار تأیید مدیر', 'امضا شده')"), 'Outgoing letters must be blocked from manager approval while referrals are pending');
+assert.ok(migration.includes("r.status = 'pending'"), 'Pending referral gate must check unresolved referral rows');
 
 console.log('Permit workflow regression checks passed.');
