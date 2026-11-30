@@ -1,4 +1,4 @@
-const CACHE_NAME = 'talesh-app-v5';
+const CACHE_NAME = 'talesh-app-v6';
 const SHELL_URLS = [
   '/',
   '/index.html',
