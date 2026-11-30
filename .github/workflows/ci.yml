@@ -58,3 +58,11 @@ jobs:
           ASSET=$(grep -oE '/assets/[^"]+\.js' /tmp/talesh-index.html | head -n 1)
           test -n "$ASSET"
           curl --fail --silent --show-error "http://127.0.0.1:3000$ASSET" >/dev/null
+          # Public complaint page and its logo are independent static release assets.
+          curl --fail --silent --show-error -D /tmp/talesh-report-headers.txt http://127.0.0.1:3000/report.html -o /tmp/talesh-report.html
+          grep -qi '^content-type: text/html' /tmp/talesh-report-headers.txt
+          grep -q 'سازمان حمل‌ونقل و تاکسیرانی تالش' /tmp/talesh-report.html
+          grep -q 'citizen_violation_reports' /tmp/talesh-report.html
+          curl --fail --silent --show-error -D /tmp/talesh-logo-headers.txt http://127.0.0.1:3000/talesh-taxi-logo.webp -o /tmp/talesh-logo.webp
+          grep -qi '^content-type: image/webp' /tmp/talesh-logo-headers.txt
+          test -s /tmp/talesh-logo.webp
