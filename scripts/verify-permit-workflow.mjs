@@ -44,7 +44,7 @@ assert.match(app, /canImport=\{profile\.role === 'manager' \|\| profile\.role ==
 assert.match(fleetConfig, /key: 'settings',[^\n]*roles: \['admin', 'manager'\]/, 'System admin must access backup/settings');
 assert.match(permit, /const canIssue = profile\.role === 'admin'/, 'System admin must inherit expert permit issuance');
 assert.match(leave, /const canReview = profile\.role === 'manager' \|\| profile\.role === 'admin' \|\| profile\.role === 'expert'/, 'System admin must inherit expert leave review');
-assert.match(secretariat, /profile\.role === 'admin' \|\| profile\.role === 'manager'/, 'System admin must inherit manager secretariat actions');
+assert.match(secretariat, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin must inherit manager secretariat actions');
 assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'System admin must inherit expert outgoing-letter review');
 assert.match(lineReports, /profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin must handle reports routed to management');
 assert.match(staffApi, /allowedRoles\.includes\("manager"\) \|\| allowedRoles\.includes\("expert"\)/, 'System admin must be accepted by manager and expert staff API guards');
