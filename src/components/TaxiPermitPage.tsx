@@ -135,7 +135,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function submitForApproval(row: Row) {
     if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
-    const { error } = await supabase.rpc('submit_taxi_permit', { p_license_id: row.id });
+    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', submitted_at: new Date().toISOString() }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
     if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
     onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
     await load();
@@ -148,7 +148,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       return;
     }
     if (!window.confirm('پروانه را با امضای ثبت‌شده خود تأیید و قفل می‌کنید؟')) return;
-    const { error } = await supabase.rpc('approve_taxi_permit', { p_license_id: row.id });
+    const { error } = await supabase.from('licenses').update({ permit_status: 'approved', status: 'معتبر', approved_by: profile.user_id, approved_at: new Date().toISOString(), approval_signature_data_url: profile.signature_data_url }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
     if (error) { onNotify(error.message || 'تأیید پروانه انجام نشد.', 'error'); return; }
     onNotify('پروانه تأیید شد و مشخصات آن قفل گردید.');
     await load();
