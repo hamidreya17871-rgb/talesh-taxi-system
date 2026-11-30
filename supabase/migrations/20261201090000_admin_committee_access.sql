@@ -210,3 +210,92 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+
+-- Admin is mapped to the manager workspace by current_app_role(), but this
+-- referral RPC performs its own explicit profile-role check. Include the
+-- active, approved system administrator here as well; keep recipient checks
+-- restricted to actual active manager/expert staff.
+CREATE OR REPLACE FUNCTION public.create_letter_referral(
+  p_letter_id uuid,
+  p_referred_to uuid,
+  p_action text,
+  p_note text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_referral_id uuid;
+  v_role text;
+  v_direction text;
+  v_status text;
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.role
+    INTO v_role
+  FROM public.profiles p
+  WHERE p.user_id = (SELECT auth.uid())
+    AND p.role IN ('manager', 'expert', 'admin')
+    AND p.is_active = true
+    AND p.approval_status = 'approved'
+    AND COALESCE(p.is_disciplinary_committee, false) = false;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE = '42501';
+  END IF;
+  IF p_action IS NULL OR p_action NOT IN ('review', 'follow-up', 'signature') THEN
+    RAISE EXCEPTION 'نوع ارجاع معتبر نیست.' USING ERRCODE = '22023';
+  END IF;
+  IF p_note IS NOT NULL AND length(p_note) > 2000 THEN
+    RAISE EXCEPTION 'توضیح ارجاع بیش از حد مجاز است.' USING ERRCODE = '22023';
+  END IF;
+  IF p_referred_to IS NULL OR p_referred_to = (SELECT auth.uid()) OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.user_id = p_referred_to
+      AND p.role IN ('manager', 'expert')
+      AND p.is_active = true
+      AND p.approval_status = 'approved'
+      AND COALESCE(p.is_disciplinary_committee, false) = false
+  ) THEN
+    RAISE EXCEPTION 'گیرنده ارجاع فعال و تأییدشده نیست.' USING ERRCODE = '23514';
+  END IF;
+
+  SELECT l.direction, l.status
+    INTO v_direction, v_status
+  FROM public.letters l
+  WHERE l.id = p_letter_id
+    AND l.deleted_at IS NULL
+    AND l.status NOT IN ('امضا شده', 'مختومه')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'نامه پیدا نشد، بایگانی شده یا امکان ارجاع ندارد.' USING ERRCODE = '23514';
+  END IF;
+
+  IF v_direction = 'outgoing' AND v_status IN ('امضا شده', 'مختومه') THEN
+    RAISE EXCEPTION 'نامه امضا شده یا مختومه امکان ارجاع مجدد ندارد.' USING ERRCODE = '23514';
+  END IF;
+
+  IF v_direction = 'outgoing'
+     AND v_status IN ('صادر شده', 'در انتظار پاسخ')
+     AND p_action <> 'follow-up' THEN
+    RAISE EXCEPTION 'پس از صدور نامه، فقط ارجاع برای پیگیری مجاز است.' USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO public.letter_referrals (letter_id, referred_to, action, note, created_by)
+  VALUES (p_letter_id, p_referred_to, p_action, NULLIF(btrim(p_note), ''), (SELECT auth.uid()))
+  RETURNING id INTO v_referral_id;
+
+  IF v_direction <> 'outgoing' THEN
+    UPDATE public.letters SET status = 'ارجاع شده' WHERE id = p_letter_id;
+  END IF;
+
+  RETURN v_referral_id;
+END;
+$function$;
