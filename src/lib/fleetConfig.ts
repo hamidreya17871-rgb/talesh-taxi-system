@@ -217,7 +217,7 @@ export const navItems: NavItem[] = [
   { key: 'secretariat', label: 'دبیرخانه', icon: FileText, roles: EDITOR_ROLES },
   { key: 'archive', label: 'بایگانی مدارک', icon: Archive, roles: EDITOR_ROLES },
   { key: 'users', label: 'کاربران', icon: UserCog, roles: ['admin', 'manager'] },
-  { key: 'settings', label: 'پشتیبان‌گیری', icon: Settings, roles: ['manager'] },
+  { key: 'settings', label: 'پشتیبان‌گیری', icon: Settings, roles: ['admin', 'manager'] }
 ];
 
 export function navItemsForRole(role: StaffRole): NavItem[] {
