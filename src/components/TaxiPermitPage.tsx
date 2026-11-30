@@ -1,0 +1,237 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, FilePlus2, Pencil, Printer, Send, ShieldCheck } from 'lucide-react';
+import type { Profile } from '@/lib/staff';
+import { formatPersianDate } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+
+type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
+type Row = Record<string, any> & { id: string; permit_status: string };
+type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
+type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
+
+type Draft = {
+  driver_id: string; vehicle_id: string; number: string; issued_on: string; expires_on: string;
+  father_name: string; birth_date: string; birth_place: string; vehicle_type: string;
+  taxi_row_no: string; vehicle_plate: string; usage_type: string; mission_location: string; notes: string;
+};
+const emptyDraft: Draft = {
+  driver_id: '', vehicle_id: '', number: '', issued_on: '', expires_on: '',
+  father_name: '', birth_date: '', birth_place: 'تالش', vehicle_type: '',
+  taxi_row_no: '', vehicle_plate: '', usage_type: 'تاکسی', mission_location: 'درون‌شهری', notes: '',
+};
+const TEMPLATE_URL = '/taxi-permit-template.webp';
+
+export default function TaxiPermitPage({ profile, onNotify }: Props) {
+  const canIssue = profile.role === 'expert' && profile.is_license_expert === true;
+  const canApprove = profile.role === 'manager' || profile.role === 'admin';
+  const [rows, setRows] = useState<Row[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<Row | null>(null);
+  const [templateAvailable, setTemplateAvailable] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [permitResult, driverResult, vehicleResult, photoResult] = await Promise.all([
+      supabase.from('licenses').select('*').in('permit_status', ['draft', 'submitted', 'approved', 'rejected']).order('created_at', { ascending: false }),
+      supabase.from('drivers').select('id,name,national_code,phone,address').order('name'),
+      supabase.from('vehicles').select('id,driver_id,plate,model,taxi_row_no').order('taxi_row_no'),
+      supabase.from('profile_photos').select('driver_id,storage_path').not('driver_id', 'is', null),
+    ]);
+    if (permitResult.error || driverResult.error || vehicleResult.error) {
+      onNotify('اطلاعات پروانه‌ها دریافت نشد؛ پس از اعمال تغییرات پایگاه داده دوباره تلاش کنید.', 'error');
+      setLoading(false);
+      return;
+    }
+    const permitRows = (permitResult.data ?? []) as Row[];
+    setRows(permitRows);
+    setDrivers((driverResult.data ?? []) as Driver[]);
+    setVehicles((vehicleResult.data ?? []) as Vehicle[]);
+    if (photoResult.data?.length) {
+      const photoRows = photoResult.data.filter(item => item.driver_id && item.storage_path);
+      const signed = await supabase.storage.from('driver-avatars').createSignedUrls(photoRows.map(item => item.storage_path), 1800);
+      if (!signed.error && signed.data) {
+        const next: Record<string, string> = {};
+        photoRows.forEach((item, index) => {
+          const url = signed.data[index]?.signedUrl;
+          if (item.driver_id && url) next[item.driver_id] = url;
+        });
+        setPhotos(next);
+      }
+    }
+    setLoading(false);
+  }, [onNotify]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const selectedDriver = drivers.find(driver => driver.id === draft.driver_id) ?? null;
+  const driverVehicles = useMemo(() => vehicles.filter(vehicle => vehicle.driver_id === draft.driver_id), [vehicles, draft.driver_id]);
+
+  function startNew() {
+    if (!canIssue) return;
+    setEditing(null);
+    setDraft(emptyDraft);
+  }
+  function startEdit(row: Row) {
+    if (!canIssue || !['draft', 'rejected'].includes(row.permit_status)) return;
+    setEditing(row);
+    setDraft({
+      driver_id: String(row.driver_id ?? ''), vehicle_id: String(row.vehicle_id ?? ''),
+      number: String(row.number ?? ''), issued_on: String(row.issued_on ?? ''), expires_on: String(row.expires_on ?? ''),
+      father_name: String(row.father_name ?? ''), birth_date: String(row.birth_date ?? ''), birth_place: String(row.birth_place ?? 'تالش'),
+      vehicle_type: String(row.vehicle_type ?? ''), taxi_row_no: String(row.taxi_row_no ?? ''),
+      vehicle_plate: String(row.vehicle_plate ?? ''), usage_type: String(row.usage_type ?? 'تاکسی'),
+      mission_location: String(row.mission_location ?? 'درون‌شهری'), notes: String(row.notes ?? ''),
+    });
+  }
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setDraft(previous => ({ ...previous, [key]: value }));
+  }
+
+  async function saveDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canIssue || !selectedDriver || !draft.issued_on || !draft.expires_on) return;
+    setSaving(true);
+    const vehicle = vehicles.find(item => item.id === draft.vehicle_id);
+    const payload = {
+      kind: 'پروانه فعالیت تاکسیرانی',
+      number: draft.number.trim() || null,
+      owner: selectedDriver.name,
+      driver_id: selectedDriver.id,
+      issued_on: draft.issued_on,
+      expires_on: draft.expires_on,
+      status: 'پیش‌نویس',
+      permit_status: 'draft',
+      issued_by: profile.user_id,
+      father_name: draft.father_name.trim() || null,
+      birth_date: draft.birth_date || null,
+      birth_place: draft.birth_place.trim() || null,
+      vehicle_id: vehicle?.id ?? null,
+      vehicle_type: draft.vehicle_type || vehicle?.model || null,
+      taxi_row_no: draft.taxi_row_no || vehicle?.taxi_row_no || null,
+      vehicle_plate: draft.vehicle_plate || vehicle?.plate || null,
+      usage_type: draft.usage_type || null,
+      mission_location: draft.mission_location || null,
+      notes: draft.notes.trim() || null,
+    };
+    const result = editing
+      ? await supabase.from('licenses').update(payload).eq('id', editing.id).select('*').single()
+      : await supabase.from('licenses').insert(payload).select('*').single();
+    setSaving(false);
+    if (result.error || !result.data) {
+      onNotify('ذخیره پیش‌نویس انجام نشد. دسترسی کارشناس صدور و نصب تغییر پایگاه داده را بررسی کنید.', 'error');
+      return;
+    }
+    setEditing(null);
+    setDraft(emptyDraft);
+    onNotify('پیش‌نویس پروانه ذخیره شد.');
+    await load();
+  }
+
+  async function submitForApproval(row: Row) {
+    if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
+    const { error } = await supabase.rpc('submit_taxi_permit', { p_license_id: row.id });
+    if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
+    onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
+    await load();
+  }
+
+  async function approve(row: Row) {
+    if (!canApprove || row.permit_status !== 'submitted') return;
+    if (!profile.signature_data_url) {
+      onNotify('ابتدا امضای خود را در بخش پروفایل ثبت کنید.', 'error');
+      return;
+    }
+    if (!window.confirm('پروانه را با امضای ثبت‌شده خود تأیید و قفل می‌کنید؟')) return;
+    const { error } = await supabase.rpc('approve_taxi_permit', { p_license_id: row.id });
+    if (error) { onNotify(error.message || 'تأیید پروانه انجام نشد.', 'error'); return; }
+    onNotify('پروانه تأیید شد و مشخصات آن قفل گردید.');
+    await load();
+  }
+
+  async function openPreview(row: Row) {
+    const driver = drivers.find(item => item.id === row.driver_id);
+    const { data: manager } = row.approved_by
+      ? await supabase.from('profiles').select('full_name').eq('user_id', row.approved_by).maybeSingle()
+      : { data: null };
+    const enriched = { ...row, driver_name: driver?.name ?? row.owner ?? '', national_code: driver?.national_code ?? '', driver_phone: driver?.phone ?? '', driver_address: driver?.address ?? '', photo_url: photos[String(row.driver_id)] ?? '', approver_name: manager?.full_name ?? '' };
+    setPreview(enriched);
+  }
+
+  function printPermit(row: Row) {
+    const driverName = String(row.driver_name || row.owner || '');
+    const values = [
+      ['شماره پروانه', row.number], ['مدت اعتبار', row.expires_on ? formatPersianDate(String(row.expires_on)) : ''],
+      ['نام', driverName.split(' ')[0] ?? ''], ['نام خانوادگی', driverName.split(' ').slice(1).join(' ')],
+      ['نام پدر', row.father_name], ['شماره ملی', row.national_code], ['تاریخ تولد', row.birth_date ? formatPersianDate(String(row.birth_date)) : ''],
+      ['محل صدور', row.birth_place], ['نوع خودرو', row.vehicle_type], ['ردیف خودرو', row.taxi_row_no],
+      ['شماره پلاک', row.vehicle_plate], ['نوع کاربری', row.usage_type], ['محل مأموریت', row.mission_location],
+    ];
+    const escaped = (value: unknown) => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const photo = row.photo_url ? '<img class="driver-photo" src="' + escaped(row.photo_url) + '">' : '';
+    const signature = row.approval_signature_data_url ? '<img class="signature" src="' + escaped(row.approval_signature_data_url) + '">' : '';
+    const statusText = row.permit_status === 'approved' ? 'تأیید و صادر شده' : 'پیش‌نویس ـ فاقد اعتبار';
+    const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پروانه فعالیت تاکسیرانی</title>
+<style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#102d65}.sheet{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff url('${TEMPLATE_URL}') center/100% 100% no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}.values{position:absolute;right:8.8%;top:29.4%;width:28%;display:grid;grid-template-columns:1fr;gap:1.1mm}.value{height:7.4mm;display:flex;align-items:center;justify-content:center;font-size:10pt;font-weight:bold;color:#123d83}.vehicle{top:67.4%;gap:1.3mm}.vehicle .value{height:7.5mm}.driver-photo{position:absolute;left:7.4%;top:21%;width:17.9%;height:31.5%;object-fit:cover;object-position:center;border-radius:4mm}.signature{position:absolute;left:37%;bottom:12%;width:9%;height:7%;object-fit:contain}.stamp-area{position:absolute;left:47%;bottom:9%;width:12%;height:13%;border:1px dashed #2458ad;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8pt;color:#2458ad;background:#ffffff66}.status{position:absolute;right:7%;bottom:3%;font-size:8pt;color:#163e7a}.print-note{display:none}@media screen{body{background:#e8edf4}.sheet{margin:16px auto;box-shadow:0 8px 28px #0003;max-width:100vw;height:auto;aspect-ratio:297/210}.values{gap:.4vw}.value{height:3.52vw;font-size:1vw}.vehicle .value{height:3.55vw}.driver-photo{border-radius:1.4vw}.stamp-area{font-size:.8vw}}</style></head><body><main class="sheet"><div class="values">${values.slice(0,8).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div><div class="values vehicle">${values.slice(8).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div>${photo}${signature}<div class="stamp-area">محل مهر<br>سازمان</div><div class="status">${escaped(statusText)}</div></main><script>window.onload=()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),350))}</script></body></html>`;
+    const printWindow = window.open('', '_blank', 'noopener,noreferrer');
+    if (!printWindow) { onNotify('مرورگر اجازه باز کردن پنجره چاپ را نداد.', 'error'); return; }
+    printWindow.document.open(); printWindow.document.write(html); printWindow.document.close();
+  }
+
+  const editable = rows.filter(row => ['draft','rejected'].includes(row.permit_status));
+  const waiting = rows.filter(row => row.permit_status === 'submitted');
+  const approved = rows.filter(row => row.permit_status === 'approved');
+
+  if (loading) return <div className="panel py-16 text-center text-ink-600">در حال بارگذاری پرونده‌های پروانه…</div>;
+  if (!canIssue && !canApprove) return <div className="panel p-5 text-sm text-ink-600">دسترسی صدور یا تأیید پروانه برای حساب شما تعریف نشده است.</div>;
+
+  return (
+    <section className="flex flex-col gap-4" dir="rtl">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-xl font-bold">صدور پروانه فعالیت تاکسیرانی</h2><p className="mt-1 text-sm text-ink-600">قالب پیش‌فرض A4 افقی · تأیید نهایی و امضای مدیر سازمان</p></div>
+        {canIssue && <button type="button" className="btn" onClick={startNew}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
+      </header>
+      {canIssue && (
+        <section className="panel p-4">
+          <h3 className="mb-3 font-bold">{editing ? 'ویرایش پیش‌نویس پروانه' : 'پیش‌نویس جدید'}</h3>
+          <form onSubmit={saveDraft} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="field-wrap"><span>راننده</span><select className="field-input" value={draft.driver_id} onChange={e=>{update('driver_id',e.target.value);update('vehicle_id','');}} required><option value="">انتخاب راننده</option>{drivers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+            <label className="field-wrap"><span>خودرو</span><select className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
+            <label className="field-wrap"><span>شماره پروانه</span><input className="field-input" value={draft.number} onChange={e=>update('number',e.target.value)} required /></label>
+            <label className="field-wrap"><span>نام پدر</span><input className="field-input" value={draft.father_name} onChange={e=>update('father_name',e.target.value)} /></label>
+            <label className="field-wrap"><span>تاریخ تولد</span><input className="field-input" type="date" value={draft.birth_date} onChange={e=>update('birth_date',e.target.value)} /></label>
+            <label className="field-wrap"><span>محل صدور</span><input className="field-input" value={draft.birth_place} onChange={e=>update('birth_place',e.target.value)} /></label>
+            <label className="field-wrap"><span>تاریخ صدور</span><input className="field-input" type="date" value={draft.issued_on} onChange={e=>update('issued_on',e.target.value)} required /></label>
+            <label className="field-wrap"><span>تاریخ انقضا</span><input className="field-input" type="date" value={draft.expires_on} onChange={e=>update('expires_on',e.target.value)} required /></label>
+            <label className="field-wrap"><span>نوع خودرو</span><input className="field-input" value={draft.vehicle_type} onChange={e=>update('vehicle_type',e.target.value)} /></label>
+            <label className="field-wrap"><span>ردیف خودرو</span><input className="field-input" value={draft.taxi_row_no} onChange={e=>update('taxi_row_no',e.target.value)} /></label>
+            <label className="field-wrap"><span>شماره پلاک</span><input className="field-input" value={draft.vehicle_plate} onChange={e=>update('vehicle_plate',e.target.value)} /></label>
+            <label className="field-wrap"><span>نوع کاربری</span><input className="field-input" value={draft.usage_type} onChange={e=>update('usage_type',e.target.value)} /></label>
+            <label className="field-wrap"><span>محل مأموریت</span><input className="field-input" value={draft.mission_location} onChange={e=>update('mission_location',e.target.value)} /></label>
+            <label className="field-wrap"><span>مدت اعتبار تا</span><input className="field-input" type="date" value={draft.expires_on} onChange={e=>update('expires_on',e.target.value)} required /></label>
+            <label className="field-wrap sm:col-span-2 lg:col-span-3"><span>توضیحات</span><textarea className="field-input min-h-20" value={draft.notes} onChange={e=>update('notes',e.target.value)} /></label>
+            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3"><button className="btn" type="submit" disabled={saving}>{saving?'در حال ذخیره…':'ذخیره پیش‌نویس'}</button>{editing && <button className="btn btn-secondary" type="button" onClick={startNew}>انصراف از ویرایش</button>}</div>
+          </form>
+        </section>
+      )}
+      {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button"><CheckCircle2 size={15}/> تأیید و امضا</button></div></article>)}</div>}</section>}
+      {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
+      <PermitList title="پروانه‌های تأییدشده" rows={approved} onPreview={openPreview} onEdit={startEdit} onSubmit={submitForApproval} />
+      {preview && <PermitPreview row={preview} templateAvailable={templateAvailable} onTemplateError={()=>setTemplateAvailable(false)} onClose={()=>setPreview(null)} onPrint={()=>printPermit(preview)} />}
+      <style>{`.field-wrap{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#59666f}.field-wrap .field-input{font-size:14px}.permit-preview{width:min(100%,1100px);aspect-ratio:297/210;position:relative;margin:auto;background:#fff;border:1px solid #d5dbe3;overflow:hidden}.permit-preview>img.base{width:100%;height:100%;object-fit:fill}.permit-preview .missing{position:absolute;inset:0;display:grid;place-items:center;background:#f5f8fc;color:#244a87;text-align:center;padding:30px}`}</style>
+    </section>
+  );
+}
+
+function PermitList({ title, rows, onEdit, onSubmit, onPreview }: { title: string; rows: Row[]; onEdit: (row: Row)=>void; onSubmit: (row: Row)=>void; onPreview: (row: Row)=>void }) {
+  return <section className="panel p-4"><h3 className="mb-3 font-bold">{title} ({rows.length})</h3>{rows.length===0?<p className="text-sm text-ink-600">موردی ثبت نشده است.</p>:<div className="grid gap-3 md:grid-cols-2">{rows.map(row=><article key={row.id} className="rounded-xl border border-ink-200 p-3"><div className="flex items-center justify-between gap-2"><b>{row.owner||'راننده'}</b><span className="text-xs text-ink-600">{row.permit_status==='approved'?'صادرشده':row.permit_status==='submitted'?'در انتظار مدیر':row.permit_status==='rejected'?'نیازمند اصلاح':'پیش‌نویس'}</span></div><p className="mt-1 text-xs text-ink-600">شماره: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>onPreview(row)}><Printer size={14}/> پیش‌نمایش</button>{['draft','rejected'].includes(row.permit_status)&&<><button type="button" className="btn btn-secondary" onClick={()=>onEdit(row)}><Pencil size={14}/> ویرایش</button><button type="button" className="btn" onClick={()=>onSubmit(row)}><Send size={14}/> ارسال برای مدیر</button></>}</div></article>)}</div>}</section>;
+}
+
+function PermitPreview({ row, templateAvailable, onTemplateError, onClose, onPrint }: { row: Row; templateAvailable: boolean; onTemplateError: ()=>void; onClose: ()=>void; onPrint: ()=>void }) {
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={onClose}><div className="w-full max-w-6xl rounded-2xl bg-white p-3" onClick={e=>e.stopPropagation()}><div className="mb-3 flex justify-between gap-2"><b>پیش‌نمایش پروانه A4 افقی</b><div className="flex gap-2"><button className="btn" onClick={onPrint} type="button"><Printer size={15}/> چاپ</button><button className="btn btn-secondary" onClick={onClose} type="button">بستن</button></div></div><div className="permit-preview" dir="rtl">{templateAvailable?<img className="base" src={TEMPLATE_URL} alt="قالب پروانه تاکسیرانی تالش" onError={onTemplateError}/>:<div className="missing"><div><b>فایل قالب چاپی هنوز به پوشه عمومی سامانه افزوده نشده است.</b><p className="mt-2 text-sm">گردش‌کار ثبت و تأیید آماده است؛ برای پیش‌نمایش و چاپ باید تصویر نهایی قالب در public/taxi-permit-template.webp قرار گیرد.</p></div></div>}</div></div></div>;
+}
