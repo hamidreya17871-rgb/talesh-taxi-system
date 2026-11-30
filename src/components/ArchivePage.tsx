@@ -46,18 +46,31 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setLoadError(null);
-    const [documentResult, driverResult, vehicleResult] = await Promise.all([
-      supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)').is('archived_at', null).order('created_at', { ascending: false }),
-      committeeOnly ? Promise.resolve({ data: [] as DriverOwner[], error: null }) : supabase.from('drivers').select('id, name').order('name'),
-      committeeOnly ? Promise.resolve({ data: [] as VehicleOwner[], error: null }) : supabase.from('vehicles').select('id, plate, model').order('plate'),
-    ]);
-    if (documentResult.error || driverResult.error || vehicleResult.error) {
+    try {
+      const documents: ArchiveDocument[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from('archive_documents')
+          .select('*, drivers(name), vehicles(plate, model)')
+          .is('archived_at', null)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(offset, offset + 499);
+        if (error) throw error;
+        const page = (data ?? []) as ArchiveDocument[];
+        documents.push(...page);
+        if (page.length < 500) break;
+      }
+      const [driverResult, vehicleResult] = await Promise.all([
+        committeeOnly ? Promise.resolve({ data: [] as DriverOwner[], error: null }) : supabase.from('drivers').select('id, name').order('name'),
+        committeeOnly ? Promise.resolve({ data: [] as VehicleOwner[], error: null }) : supabase.from('vehicles').select('id, plate, model').order('plate'),
+      ]);
+      if (driverResult.error || vehicleResult.error) throw driverResult.error ?? vehicleResult.error;
+      setDocuments(documents);
+      setDrivers(driverResult.data as DriverOwner[]);
+      setVehicles(vehicleResult.data as VehicleOwner[]);
+    } catch {
       setLoadError(LOAD_ERROR);
-      return;
     }
-    setDocuments(documentResult.data as ArchiveDocument[]);
-    setDrivers(driverResult.data as DriverOwner[]);
-    setVehicles(vehicleResult.data as VehicleOwner[]);
   }, [committeeOnly]);
 
   useEffect(() => {
