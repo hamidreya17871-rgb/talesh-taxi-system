@@ -8,6 +8,9 @@
 */
 ALTER TABLE public.licenses
   ADD COLUMN IF NOT EXISTS permit_status text NOT NULL DEFAULT 'legacy',
+  ADD COLUMN IF NOT EXISTS driver_first_name text,
+  ADD COLUMN IF NOT EXISTS driver_last_name text,
+  ADD COLUMN IF NOT EXISTS driver_national_code text,
   ADD COLUMN IF NOT EXISTS father_name text,
   ADD COLUMN IF NOT EXISTS birth_date date,
   ADD COLUMN IF NOT EXISTS birth_place text,
@@ -205,7 +208,8 @@ CREATE POLICY "driver_update_own_pending_license" ON public.licenses
 REVOKE UPDATE ON public.licenses FROM authenticated;
 GRANT UPDATE (
   kind, number, owner, issued_on, expires_on, status, notes, driver_id, file_path,
-  permit_status, father_name, birth_date, birth_place, vehicle_id, vehicle_type,
+  permit_status, driver_first_name, driver_last_name, driver_national_code,
+  father_name, birth_date, birth_place, vehicle_id, vehicle_type,
   taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
 ) ON public.licenses TO authenticated;
 
