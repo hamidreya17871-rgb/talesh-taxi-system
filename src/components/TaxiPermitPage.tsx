@@ -11,13 +11,13 @@ type Vehicle = { id: string; driver_id: string | null; plate: string | null; mod
 
 type Draft = {
   driver_id: string; vehicle_id: string; number: string; issued_on: string; expires_on: string;
-  driver_first_name: string; driver_last_name: string; driver_national_code: string;
+  driver_first_name: string; driver_last_name: string; identity_number: string; driver_national_code: string;
   father_name: string; birth_date: string; birth_place: string; vehicle_type: string;
   taxi_row_no: string; vehicle_plate: string; usage_type: string; mission_location: string; notes: string;
 };
 const emptyDraft: Draft = {
   driver_id: '', vehicle_id: '', number: '', issued_on: '', expires_on: '',
-  driver_first_name: '', driver_last_name: '', driver_national_code: '',
+  driver_first_name: '', driver_last_name: '', identity_number: '', driver_national_code: '',
   father_name: '', birth_date: '', birth_place: 'تالش', vehicle_type: '',
   taxi_row_no: '', vehicle_plate: '', usage_type: 'تاکسی', mission_location: 'درون‌شهری', notes: '',
 };
@@ -108,6 +108,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       number: String(row.number ?? ''), issued_on: String(row.issued_on ?? ''), expires_on: String(row.expires_on ?? ''),
       driver_first_name: String(row.driver_first_name ?? drivers.find(d => d.id === row.driver_id)?.name?.trim().split(/\s+/)[0] ?? ''),
       driver_last_name: String(row.driver_last_name ?? drivers.find(d => d.id === row.driver_id)?.name?.trim().split(/\s+/).slice(1).join(' ') ?? ''),
+      identity_number: String(row.identity_number ?? ''),
       driver_national_code: String(row.driver_national_code ?? drivers.find(d => d.id === row.driver_id)?.national_code ?? ''),
       father_name: String(row.father_name ?? ''), birth_date: String(row.birth_date ?? ''), birth_place: String(row.birth_place ?? 'تالش'),
       vehicle_type: String(row.vehicle_type ?? ''), taxi_row_no: String(row.taxi_row_no ?? ''),
@@ -130,6 +131,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       owner: selectedDriver.name,
       driver_first_name: draft.driver_first_name.trim() || null,
       driver_last_name: draft.driver_last_name.trim() || null,
+      identity_number: draft.identity_number.trim() || null,
       driver_national_code: draft.driver_national_code.trim() || selectedDriver.national_code || null,
       driver_id: selectedDriver.id,
       issued_on: draft.issued_on,
@@ -197,7 +199,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const values = [
       ['شماره پروانه', row.number], ['مدت اعتبار', permitDuration(row.issued_on, row.expires_on)],
       ['نام', row.driver_first_name || driverName.split(' ')[0] || ''], ['نام خانوادگی', row.driver_last_name || driverName.split(' ').slice(1).join(' ')],
-      ['نام پدر', row.father_name], ['تاریخ صدور', row.issued_on ? formatPersianDate(String(row.issued_on)) : ''], ['شماره ملی', row.national_code], ['تاریخ تولد', row.birth_date ? formatPersianDate(String(row.birth_date)) : ''],
+      ['نام پدر', row.father_name], ['شماره شناسنامه', row.identity_number], ['شماره ملی', row.national_code], ['تاریخ تولد', row.birth_date ? formatPersianDate(String(row.birth_date)) : ''],
       ['محل صدور', row.birth_place], ['نوع خودرو', row.vehicle_type], ['ردیف خودرو', row.taxi_row_no],
       ['شماره پلاک', row.vehicle_plate], ['نوع کاربری', row.usage_type], ['محل مأموریت', row.mission_location],
     ];
@@ -236,6 +238,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
             <label className="field-wrap"><span>نام</span><input className="field-input" value={draft.driver_first_name} onChange={e=>update('driver_first_name',e.target.value)} required /></label><label className="field-wrap"><span>نام خانوادگی</span><input className="field-input" value={draft.driver_last_name} onChange={e=>update('driver_last_name',e.target.value)} required /></label><label className="field-wrap"><span>شماره ملی</span><input className="field-input" value={draft.driver_national_code} onChange={e=>update('driver_national_code',e.target.value)} /></label><label className="field-wrap"><span>خودرو</span><select required className="field-input" value={draft.vehicle_id} onChange={e=>{const v=vehicles.find(x=>x.id===e.target.value);update('vehicle_id',e.target.value);update('vehicle_type',v?.model??'');update('taxi_row_no',v?.taxi_row_no??'');update('vehicle_plate',v?.plate??'');}}><option value="">انتخاب خودرو</option>{driverVehicles.map(v=><option key={v.id} value={v.id}>{v.plate} · {v.model}</option>)}</select></label>
             <label className="field-wrap"><span>شماره پروانه</span><input className="field-input" value={draft.number} onChange={e=>update('number',e.target.value)} required /></label>
             <label className="field-wrap"><span>نام پدر</span><input className="field-input" value={draft.father_name} onChange={e=>update('father_name',e.target.value)} /></label>
+            <label className="field-wrap"><span>شماره شناسنامه</span><input className="field-input" value={draft.identity_number} onChange={e=>update('identity_number',e.target.value)} /></label>
             <label className="field-wrap"><span>تاریخ تولد</span><input className="field-input" type="date" value={draft.birth_date} onChange={e=>update('birth_date',e.target.value)} /></label>
             <label className="field-wrap"><span>محل صدور</span><input className="field-input" value={draft.birth_place} onChange={e=>update('birth_place',e.target.value)} /></label>
             <label className="field-wrap"><span>تاریخ صدور</span><input className="field-input" type="date" value={draft.issued_on} onChange={e=>update('issued_on',e.target.value)} required /></label>
