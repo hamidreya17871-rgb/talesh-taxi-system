@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
+import ImageLightbox from '@/components/ImageLightbox';
 
 type Evidence = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number };
 
@@ -31,6 +32,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [selectedImage, setSelectedImage] = useState<{ url: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase.from('line_violation_reports')
@@ -51,7 +53,11 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       setError('باز کردن مستند پرونده انجام نشد.');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    if (file.mime_type.startsWith('image/')) {
+      setSelectedImage({ url: data.signedUrl, name: file.file_name });
+    } else {
+      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 
   async function issueVerdict(item: CommitteeCase) {
@@ -123,6 +129,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
           </button>
         </article>
       ))}
+      {selectedImage && <ImageLightbox src={selectedImage.url} alt={selectedImage.name} onClose={() => setSelectedImage(null)} />}
     </section>
   );
 }
