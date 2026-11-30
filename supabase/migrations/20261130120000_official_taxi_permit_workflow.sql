@@ -97,6 +97,7 @@ CREATE POLICY permit_expert_update_drafts ON public.licenses
   FOR UPDATE TO authenticated
   USING (
     permit_status IN ('draft','rejected')
+    AND issued_by = auth.uid()
     AND approved_at IS NULL
     AND public.current_app_role() = 'expert'
     AND EXISTS (
@@ -191,6 +192,7 @@ BEGIN
       RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
     END IF;
     IF OLD.permit_status NOT IN ('draft','rejected')
+       OR OLD.issued_by IS DISTINCT FROM auth.uid()
        OR NEW.permit_status NOT IN ('draft','rejected','submitted')
        OR NEW.issued_by IS DISTINCT FROM auth.uid()
        OR NEW.approved_by IS NOT NULL
