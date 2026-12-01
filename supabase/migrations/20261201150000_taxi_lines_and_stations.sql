@@ -28,7 +28,7 @@ ALTER TABLE public.taxi_lines ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.taxi_line_stations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.taxi_lines, public.taxi_line_stations FROM PUBLIC, anon;
 GRANT SELECT ON public.taxi_lines, public.taxi_line_stations TO authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.taxi_lines, public.taxi_line_stations TO authenticated;
+GRANT INSERT, UPDATE ON public.taxi_lines, public.taxi_line_stations TO authenticated;
 DROP POLICY IF EXISTS taxi_lines_read_active ON public.taxi_lines;
 CREATE POLICY taxi_lines_read_active ON public.taxi_lines
   FOR SELECT TO authenticated USING (is_active OR public.current_app_role() IN ('manager','expert','admin'));
@@ -39,9 +39,6 @@ DROP POLICY IF EXISTS taxi_lines_staff_update ON public.taxi_lines;
 CREATE POLICY taxi_lines_staff_update ON public.taxi_lines
   FOR UPDATE TO authenticated USING (public.current_app_role() IN ('manager','expert','admin'))
   WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
-DROP POLICY IF EXISTS taxi_lines_manager_delete ON public.taxi_lines;
-CREATE POLICY taxi_lines_manager_delete ON public.taxi_lines
-  FOR DELETE TO authenticated USING (public.current_app_role() IN ('manager','admin'));
 DROP POLICY IF EXISTS taxi_line_stations_read ON public.taxi_line_stations;
 CREATE POLICY taxi_line_stations_read ON public.taxi_line_stations
   FOR SELECT TO authenticated USING (
@@ -54,6 +51,3 @@ DROP POLICY IF EXISTS taxi_line_stations_staff_update ON public.taxi_line_statio
 CREATE POLICY taxi_line_stations_staff_update ON public.taxi_line_stations
   FOR UPDATE TO authenticated USING (public.current_app_role() IN ('manager','expert','admin'))
   WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
-DROP POLICY IF EXISTS taxi_line_stations_manager_delete ON public.taxi_line_stations;
-CREATE POLICY taxi_line_stations_manager_delete ON public.taxi_line_stations
-  FOR DELETE TO authenticated USING (public.current_app_role() IN ('manager','admin'));
