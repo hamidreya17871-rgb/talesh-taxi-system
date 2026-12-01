@@ -41,7 +41,8 @@ assert.match(migration, /permit_status = 'rejected' AND status = 'نیازمند
 assert.match(migration, /length\(NEW\.rejection_reason\) > 2000/, 'Correction reasons must have a bounded length');
 assert.match(migration, /rejected_by uuid REFERENCES public\.profiles\(user_id\)/, 'Manager correction decisions must snapshot the actor');
 assert.match(migration, /NEW\.rejected_at := now\(\)/, 'Manager correction decisions must snapshot their timestamp');
-assert.match(permit, /rejection_reason: null, rejected_by: null, rejected_at: null/, 'A corrected permit must clear the prior return decision before resubmission');
+assert.match(permit, /rejection_reason: null/, 'A corrected permit must clear the prior return reason before resubmission');
+assert.match(migration, /IF OLD\.permit_status = 'rejected' THEN[\s\S]*?NEW\.rejected_by := NULL;[\s\S]*?NEW\.rejected_at := NULL;/, 'The database trigger must clear reviewer-only decision metadata when an issuer edits a returned permit');
 assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NULL/, 'Identity booklet number must not be required for new official permits');
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
 assert.match(migration, /OLD\.issued_by IS NOT DISTINCT FROM \(SELECT auth\.uid\(\)\)/, 'Permit approval must enforce separation of duties in the database');
