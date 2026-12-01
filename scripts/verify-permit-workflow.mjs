@@ -66,7 +66,7 @@ assert.match(adminMigration, /committee_decided_by = \(SELECT auth\.uid\(\)\)/, 
 
 const renewal = await readFile(new URL('../src/components/PermitRenewalLetters.tsx', import.meta.url), 'utf8');
 const renewalMigration = await readFile(new URL('../supabase/migrations/20261201120000_permit_renewal_letters.sql', import.meta.url), 'utf8');
-const appointmentDriverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+
 const staffMessages = await readFile(new URL('../src/components/MessageComposeModal.tsx', import.meta.url), 'utf8');
 
 assert.match(permit, /const canApprove = profile\.role === 'manager';/, 'Only the organization manager can sign official permits');
