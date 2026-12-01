@@ -220,3 +220,32 @@ DROP TRIGGER IF EXISTS guard_permit_renewal_letter ON public.permit_renewal_lett
 CREATE TRIGGER guard_permit_renewal_letter
   BEFORE INSERT OR UPDATE ON public.permit_renewal_letters
   FOR EACH ROW EXECUTE FUNCTION public.guard_permit_renewal_letter();
+
+
+-- Create an unread driver inbox message in the same transaction as the manager's
+-- signature. If the notification cannot be inserted, the dispatch is rolled back.
+CREATE OR REPLACE FUNCTION public.notify_driver_of_signed_permit_renewal()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  IF OLD.status IS DISTINCT FROM 'sent' AND NEW.status = 'sent' THEN
+    INSERT INTO public.driver_messages (sender_id, recipient_driver_id, body)
+    VALUES (
+      NEW.manager_signed_by,
+      NEW.driver_id,
+      'نامه تمدید پروانه شماره ' || NEW.renewed_permit_number
+        || ' با امضای مدیر سازمان صادر شد. برای مشاهده و چاپ به پنل راننده مراجعه کنید.'
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.notify_driver_of_signed_permit_renewal() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_driver_of_signed_permit_renewal ON public.permit_renewal_letters;
+CREATE TRIGGER notify_driver_of_signed_permit_renewal
+  AFTER UPDATE OF status ON public.permit_renewal_letters
+  FOR EACH ROW EXECUTE FUNCTION public.notify_driver_of_signed_permit_renewal();
