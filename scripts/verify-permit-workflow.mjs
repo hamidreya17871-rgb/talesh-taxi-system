@@ -190,3 +190,15 @@ assert.ok(unifiedDossierSource.includes(".from('vehicle_ownership_transfers')"),
 assert.ok(unifiedDossierSource.includes('taxi_row_no'), 'Vehicles in the dossier must be ordered by taxi row');
 assert.ok(archivePageSource.includes('<UnifiedDriverDossier'), 'Unified dossier must be integrated into the organization archive');
 console.log('Unified driver dossier regression checks passed.');
+
+const vehicleDossierSource = await readFile(new URL('../src/components/VehicleDossier.tsx', import.meta.url), 'utf8');
+assert.ok(vehicleDossierSource.includes("supabase.from('vehicles').select('*')"), 'Vehicle dossier must load registered vehicles');
+assert.ok(vehicleDossierSource.includes('taxi_row_no'), 'Vehicle selector must expose taxi row numbers');
+assert.ok(vehicleDossierSource.includes("supabase.from('drivers').select('*').eq('id', selected.driver_id)"), 'Vehicle dossier must include the current linked driver');
+assert.ok(vehicleDossierSource.includes("supabase.from('taxi_line_assignments')"), 'Vehicle dossier must include line assignment history');
+assert.ok(vehicleDossierSource.includes("supabase.from('vehicle_ownership_transfers')"), 'Vehicle dossier must include ownership transfer history');
+assert.ok(vehicleDossierSource.includes("supabase.from('archive_documents')") && vehicleDossierSource.includes(".eq('vehicle_id', vehicleId)"), 'Vehicle dossier must include archived documents linked to the selected vehicle');
+assert.ok(vehicleDossierSource.includes('insurance_expires') && vehicleDossierSource.includes('inspection_expires'), 'Vehicle dossier must display insurance and inspection expiry dates');
+assert.ok(archivePageSource.includes('<VehicleDossier'), 'Vehicle dossier must be integrated into the organization archive');
+console.log('Unified vehicle dossier regression checks passed.');
+
