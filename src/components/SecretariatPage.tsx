@@ -12,6 +12,7 @@ import LineInspectorReports from '@/components/LineInspectorReports';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowActions';
+import DriverLetterDispatch from '@/components/DriverLetterDispatch';
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
 import AdministrativeWritingAssistant from '@/components/AdministrativeWritingAssistant';
 import DriverServiceRequests from '@/components/DriverServiceRequests';
@@ -388,6 +389,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                 )}
 
                 {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
+                {!showArchived && !showClosedArchive && <DriverLetterDispatch letter={letter} profile={profile} onNotify={onNotify} />}
 
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
