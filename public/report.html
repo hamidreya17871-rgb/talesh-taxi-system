@@ -203,7 +203,7 @@
       const result = await response.json();
       trackingStatus.className = 'status ' + (result?.length ? 'ok' : 'error');
       trackingStatus.textContent = result?.length
-        ? 'وضعیت: ' + result[0].status + (result[0].staff_note ? ' · آخرین توضیح سازمان: ' + result[0].staff_note : '')
+        ? 'وضعیت رسیدگی: ' + result[0].status
         : 'موردی با این کد پیگیری و شماره موبایل پیدا نشد.';
     } catch {
       trackingStatus.className = 'status error';
