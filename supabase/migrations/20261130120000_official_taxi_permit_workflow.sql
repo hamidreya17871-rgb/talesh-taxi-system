@@ -24,6 +24,8 @@ ALTER TABLE public.licenses
   ADD COLUMN IF NOT EXISTS issued_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
   ADD COLUMN IF NOT EXISTS rejection_reason text,
+  ADD COLUMN IF NOT EXISTS rejected_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS rejected_at timestamptz,
   ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
   ADD COLUMN IF NOT EXISTS approval_signature_data_url text;
@@ -294,10 +296,12 @@ CREATE POLICY permit_manager_review_submitted ON public.licenses
     AND (
       (permit_status = 'approved' AND status = 'معتبر'
         AND approved_by = auth.uid() AND approved_at IS NOT NULL
-        AND approval_signature_data_url IS NOT NULL AND rejection_reason IS NULL)
+        AND approval_signature_data_url IS NOT NULL AND rejection_reason IS NULL
+        AND rejected_by IS NULL AND rejected_at IS NULL)
       OR
       (permit_status = 'rejected' AND status = 'نیازمند اصلاح'
         AND NULLIF(btrim(rejection_reason), '') IS NOT NULL
+        AND rejected_by = auth.uid() AND rejected_at IS NOT NULL
         AND approved_by IS NULL AND approved_at IS NULL
         AND approval_signature_data_url IS NULL)
     )
@@ -342,7 +346,10 @@ BEGIN
        OR NEW.approved_by IS NOT NULL
        OR NEW.approved_at IS NOT NULL
        OR NEW.approval_signature_data_url IS NOT NULL
-       OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at'])
+       OR NEW.rejection_reason IS NOT NULL
+       OR NEW.rejected_by IS NOT NULL
+       OR NEW.rejected_at IS NOT NULL
+       OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at','rejection_reason','rejected_by','rejected_at'])
           IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','submitted_at']) THEN
       RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
     END IF;
@@ -354,8 +361,8 @@ BEGIN
     IF OLD.permit_status <> 'submitted'
        OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
        OR NEW.permit_status NOT IN ('approved','rejected')
-       OR (to_jsonb(NEW) - ARRAY['permit_status','status','rejection_reason','approved_by','approved_at','approval_signature_data_url'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','rejection_reason','approved_by','approved_at','approval_signature_data_url']) THEN
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url']) THEN
       RAISE EXCEPTION 'مدیر فقط مجاز به تأیید یا بازگشت پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
     END IF;
 
@@ -376,6 +383,8 @@ BEGIN
       NEW.approved_by := auth.uid();
       NEW.approved_at := now();
       NEW.approval_signature_data_url := v_signature;
+      NEW.rejected_by := NULL;
+      NEW.rejected_at := NULL;
     ELSE
       IF NEW.status IS DISTINCT FROM 'نیازمند اصلاح'
          OR NULLIF(btrim(NEW.rejection_reason), '') IS NULL
@@ -385,6 +394,8 @@ BEGIN
       NEW.approved_by := NULL;
       NEW.approved_at := NULL;
       NEW.approval_signature_data_url := NULL;
+      NEW.rejected_by := auth.uid();
+      NEW.rejected_at := now();
     END IF;
     RETURN NEW;
   ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
