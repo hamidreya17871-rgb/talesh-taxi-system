@@ -191,7 +191,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
       {!committeeOnly && <>
         <UnifiedDriverDossier drivers={driverOptions} onNotify={onNotify} />
-        <VehicleDossier onNotify={onNotify} />
+        <VehicleDossier drivers={driverOptions} profile={profile} onNotify={onNotify} />
         <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />
       </>}
 
