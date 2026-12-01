@@ -373,7 +373,7 @@ assert.match(inspectionEvidenceMigration, /file_size <= 8388608/);
 assert.match(inspectionEvidenceMigration, /file_size <= 41943040/);
 assert.match(inspectionMissionsPanel, /inspection_mission_evidence/);
 assert.match(inspectionMissionsPanel, /createSignedUrl/);
-assert.match(inspectionMissionsPanel, /افزودن عکس یا فیلم/);
+assert.match(inspectionMissionsPanel, /انتخاب عکس یا فیلم/);
 assert.match(inspectionMissionsPanel, /MAX_EVIDENCE_FILES = 10/);
 console.log('Inspection mission photo/video evidence and private storage regression checks passed.');
 
