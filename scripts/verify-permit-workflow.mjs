@@ -212,6 +212,9 @@ const primaryDriverPanel = await readFile(new URL('../src/components/DriverAssis
 const driverDashboardAssistant = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
 assert.ok(assistantDriverMigration.includes('CREATE TABLE IF NOT EXISTS public.vehicle_assistant_drivers'), 'Assistant drivers must have a dedicated history table');
 assert.ok(assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_vehicle_idx') && assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_driver_idx'), 'An assistant driver and a vehicle may each have only one active assistant assignment');
+assert.ok(assistantDriverMigration.includes('sync_assistant_driver_on_vehicle_transfer'), 'Ownership transfers must reconcile assistant-driver assignments');
+assert.ok(assistantDriverMigration.includes("end_reason = 'تبدیل به راننده اصلی در انتقال مالکیت'"), 'An assistant who becomes primary driver must have their assistant assignment closed with an audit reason');
+assert.ok(assistantDriverMigration.includes("a.vehicle_id <> NEW.vehicle_id") && assistantDriverMigration.includes('currently an assistant driver for another vehicle'), 'A driver cannot become primary while remaining an assistant driver for another vehicle');
 assert.ok(assistantDriverMigration.includes('driver_name_snapshot text NOT NULL') && assistantDriverMigration.includes('vehicle_plate_snapshot text NOT NULL'), 'Assistant driver history must preserve identity snapshots');
 assert.ok(assistantDriverMigration.includes('assign_vehicle_assistant_driver') && assistantDriverMigration.includes('end_vehicle_assistant_driver'), 'Assistant driver assignment and termination must use guarded RPCs');
 assert.ok(assistantDriverMigration.includes('REVOKE ALL ON public.vehicle_assistant_drivers FROM PUBLIC, anon, authenticated'), 'Direct client writes to assistant driver history must remain blocked');
