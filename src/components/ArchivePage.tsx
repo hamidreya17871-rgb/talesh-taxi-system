@@ -3,6 +3,7 @@ import { ArchiveRestore, Download, ExternalLink, FileText, Plus, Printer, Refres
 import ArchiveUploadModal, { type ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
 import VehicleOwnershipTransferPanel from '@/components/VehicleOwnershipTransferPanel';
 import UnifiedDriverDossier from '@/components/UnifiedDriverDossier';
+import VehicleDossier from '@/components/VehicleDossier';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
@@ -190,6 +191,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
       {!committeeOnly && <>
         <UnifiedDriverDossier drivers={driverOptions} onNotify={onNotify} />
+        <VehicleDossier onNotify={onNotify} />
         <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />
       </>}
 
