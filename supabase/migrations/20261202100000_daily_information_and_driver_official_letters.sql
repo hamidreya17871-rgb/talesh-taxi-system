@@ -9,8 +9,7 @@ ALTER TABLE public.driver_messages
   ADD COLUMN IF NOT EXISTS letter_subject text,
   ADD COLUMN IF NOT EXISTS letter_date date,
   ADD COLUMN IF NOT EXISTS letter_body text,
-  ADD COLUMN IF NOT EXISTS attachments jsonb NOT NULL DEFAULT '[]'::jsonb,
-  ADD COLUMN IF NOT EXISTS read_at timestamptz;
+  ADD COLUMN IF NOT EXISTS attachments jsonb NOT NULL DEFAULT '[]'::jsonb;
 
 DO $$
 BEGIN
@@ -110,7 +109,6 @@ BEGIN
   NEW.attachments := v_attachments;
   NEW.body := left('نامه اداری شماره ' || v_letter.letter_no::text || ' - ' || v_letter.subject, 2000);
   NEW.sender_id := (SELECT auth.uid());
-  NEW.read_at := NULL;
 
   RETURN NEW;
 END;
