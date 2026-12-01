@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
+import DriverAppealManagerApprovalPanel from '@/components/DriverAppealManagerApprovalPanel';
 
 type PendingCase = {
   id: string;
@@ -170,6 +171,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
           </article>
         );
       })}
+      <DriverAppealManagerApprovalPanel profile={profile} />
       <p className="text-xs text-ink-500">ثبت کاربر تأییدکننده، زمان و متن دستور در سابقه پرونده نگهداری می‌شود. این ثبت، امضای الکترونیکی داخلی سامانه است و جایگزین گواهی امضای دیجیتال قانونی نیست.</p>
     </section>
   );
