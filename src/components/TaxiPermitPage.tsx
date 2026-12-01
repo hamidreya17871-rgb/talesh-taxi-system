@@ -7,7 +7,7 @@ import PermitRenewalLetters from '@/components/PermitRenewalLetters';
 import { openLetterPrintWindow } from '@/lib/letterPage';
 
 type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
-type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status?: string };
+type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status: string };
 type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
 type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
 
@@ -75,7 +75,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       setLoading(false);
       return;
     }
-    const allLicenseRows = (permitResult.data ?? []) as Row[];
+    const allLicenseRows = (permitResult.data ?? []).map(row => ({ ...row, permit_status: String(row.permit_status ?? 'legacy') })) as Row[];
     const activeStatuses = ['draft', 'submitted', 'approved', 'rejected'];
     setRows(allLicenseRows.filter(row => activeStatuses.includes(String(row.permit_status ?? ''))));
     setLegacyRows(allLicenseRows.filter(row => !activeStatuses.includes(String(row.permit_status ?? ''))));
@@ -279,7 +279,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
 
   function startLegacyEdit(row: Row) {
-    if (!canIssue || (row.permit_status != null && row.permit_status !== 'legacy')) return;
+    if (!canIssue || row.permit_status !== 'legacy') return;
     setLegacyEditing(row);
     setLegacyDraft({
       kind: String(row.kind ?? ''), number: String(row.number ?? ''), owner: String(row.owner ?? ''),
@@ -290,7 +290,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function saveLegacyEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canIssue || !legacyEditing || (legacyEditing.permit_status != null && legacyEditing.permit_status !== 'legacy')) return;
+    if (!canIssue || !legacyEditing || legacyEditing.permit_status !== 'legacy') return;
     setLegacySaving(true);
     const { error } = await supabase.from('licenses').update({
       kind: legacyDraft.kind.trim() || null,
