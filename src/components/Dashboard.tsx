@@ -17,6 +17,7 @@ type DashboardProps = {
   data: FleetData;
   isManager: boolean;
   canInspect: boolean;
+  canViewOperations: boolean;
   onNavigate: (page: PageKey) => void;
 };
 
@@ -45,7 +46,7 @@ function countDueRecords(data: FleetData): number {
   }, 0);
 }
 
-export default function Dashboard({ data, isManager, canInspect, onNavigate }: DashboardProps) {
+export default function Dashboard({ data, isManager, canInspect, canViewOperations, onNavigate }: DashboardProps) {
   const [leaves, setLeaves] = useState<LeaveRequest[] | null>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [leaveError, setLeaveError] = useState(false);
@@ -98,7 +99,7 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
 
       <DashboardStats stats={stats} />
 
-      {isManager && <OrganizationOperationsSummary />}
+      {canViewOperations && <OrganizationOperationsSummary />}
 
       {canInspect && (
         <button
