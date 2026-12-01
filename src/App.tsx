@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Dashboard from '@/components/Dashboard';
+import TaxiLinesPage from '@/components/TaxiLinesPage';
 import InspectionPage from '@/components/InspectionPage';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
@@ -157,7 +158,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'profile', 'leave', 'messages',
+    'dashboard', 'profile', 'leave', 'messages', 'lines',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
@@ -309,6 +310,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       }
       return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
     }
+    if (page === 'lines') return <TaxiLinesPage profile={profile} onNotify={showToast} />;
     if (page === 'inspection') {
       if (profile.role === 'admin' || profile.role === 'manager' || profile.is_organization_inspector) {
         return <InspectionPage profile={profile} />;
