@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { MapPinned, Plus, RefreshCw, Save } from 'lucide-react';
+import { Plus, RefreshCw, Save } from 'lucide-react';
 import type { Profile } from '@/lib/staff';
 import { supabase } from '@/lib/supabase';
 
