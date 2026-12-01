@@ -339,3 +339,14 @@ assert.match(appealCommitteePanel, /record_line_violation_appeal_reconsideration
 assert.match(appealManagerPanel, /approve_line_violation_appeal_reconsideration/, 'Manager approval of reconsidered verdict must use guarded RPC');
 assert.match(managerApprovalPanel, /DriverAppealManagerApprovalPanel profile=\{profile\}/, 'Manager appeal approval must be integrated');
 console.log('Committee defense display and appeal decision/manager approval regression checks passed.');
+
+assert.ok(migrationFiles.some((file) => file.includes('20261201240000_driver_appointment_booking.sql')), 'driver appointment booking migration must exist');
+const appointmentMigration = readFileSync(join(root, 'supabase/migrations/20261201240000_driver_appointment_booking.sql'), 'utf8');
+assert.match(appointmentMigration, /book_driver_appointment/);
+assert.match(appointmentMigration, /FOR UPDATE/);
+assert.match(appointmentMigration, /Only organization management may decide appointments/);
+const appointmentComponent = readFileSync(join(root, 'src/components/DriverAppointmentBooking.tsx'), 'utf8');
+assert.match(appointmentComponent, /book_driver_appointment/);
+assert.match(appointmentComponent, /transition_driver_appointment/);
+assert.match(readFileSync(join(root, 'src/components/DriverDashboard.tsx'), 'utf8'), /DriverAppointmentBooking/);
+assert.match(readFileSync(join(root, 'src/components/SecretariatPage.tsx'), 'utf8'), /DriverAppointmentBooking/);
