@@ -3,7 +3,7 @@ import { CalendarClock, CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 
-type Slot = { id: string; starts_at: string; ends_at: string; capacity: number; note: string | null };
+type Slot = { id: string; starts_at: string; ends_at: string; capacity: number; note: string | null; reserved_count: number };
 type Appointment = { id: string; slot_id: string; driver_id: string; status: string; driver_note: string | null; staff_note: string | null; created_at: string; slot?: Slot | Slot[] | null };
 const tehran = (value: string) => new Date(value).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium', timeStyle: 'short' });
 const tehranIso = (date: string, time: string) => new Date(`${date}T${time}:00+03:30`).toISOString();
@@ -29,7 +29,7 @@ export default function DriverAppointmentBooking({ profile }: { profile: Profile
   const load = useCallback(async () => {
     setError('');
     const [slotResult, appointmentResult] = await Promise.all([
-      supabase.from('driver_appointment_slots').select('id,starts_at,ends_at,capacity,note').eq('is_active',true).gte('starts_at',new Date(Date.now()-86400000).toISOString()).order('starts_at'),
+      supabase.rpc('list_driver_appointment_slot_availability'),
       supabase.from('driver_appointments').select('id,slot_id,driver_id,status,driver_note,staff_note,created_at,slot:slot_id(id,starts_at,ends_at,capacity,note)').order('created_at',{ascending:false}).limit(150),
     ]);
     if (slotResult.error || appointmentResult.error) {
@@ -93,7 +93,7 @@ export default function DriverAppointmentBooking({ profile }: { profile: Profile
     {notice && <p role="status" className="text-sm text-success-700">{notice}</p>}
     <div className="grid gap-2 sm:grid-cols-2">
       {slots.map(slot => {
-        const reserved = appointments.filter(a=>a.slot_id===slot.id && ['در انتظار تأیید','تأیید شد'].includes(a.status)).length;
+        const reserved = Number(slot.reserved_count ?? 0);
         const available = Math.max(0,slot.capacity-reserved);
         return <article key={slot.id} className="rounded-xl border border-ink-100 p-3">
           <strong className="text-sm">{tehran(slot.starts_at)} تا {tehran(slot.ends_at)}</strong>
