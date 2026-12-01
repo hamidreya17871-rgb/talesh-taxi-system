@@ -81,7 +81,7 @@ export default function DriverAppointmentBooking({ profile }: { profile: Profile
       <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={14}/> تازه‌سازی</button>
     </div>
     {canManage && <form onSubmit={createSlot} className="grid gap-2 rounded-xl border border-ink-100 p-3 sm:grid-cols-2 lg:grid-cols-5">
-      <label className="flex flex-col gap-1 text-xs">تاریخ (شمسی/میلادی ورودی دستگاه)<input required type="date" className="field-input" value={date} onChange={e=>setDate(e.target.value)}/></label>
+      <label className="flex flex-col gap-1 text-xs">تاریخ (میلادی)<input required type="date" className="field-input" value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label className="flex flex-col gap-1 text-xs">از ساعت<input required type="time" className="field-input" value={startTime} onChange={e=>setStartTime(e.target.value)}/></label>
       <label className="flex flex-col gap-1 text-xs">تا ساعت<input required type="time" className="field-input" value={endTime} onChange={e=>setEndTime(e.target.value)}/></label>
       <label className="flex flex-col gap-1 text-xs">ظرفیت<input required type="number" min="1" max="50" className="field-input" value={capacity} onChange={e=>setCapacity(e.target.value)}/></label>
