@@ -101,6 +101,10 @@ BEGIN
     RAISE EXCEPTION 'Citizen report fields are invalid';
   END IF;
 
+  IF NOT public.can_submit_citizen_violation_report(trim(p_phone)) THEN
+    RAISE EXCEPTION 'تعداد گزارش‌های ثبت‌شده با این شماره بیش از حد مجاز است؛ بعداً دوباره تلاش کنید';
+  END IF;
+
   INSERT INTO public.citizen_violation_reports(
     full_name, phone, violation_type, taxi_identifier, location, description
   ) VALUES (
