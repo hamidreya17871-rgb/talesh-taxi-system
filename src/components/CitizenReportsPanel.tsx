@@ -7,7 +7,7 @@ type SurveyRow = { rating: number; topic: string; comment: string | null; create
 
 type Report = {
   id: string;
-  tracking_code: string;
+  tracking_code?: string | null;
   full_name: string;
   phone: string;
   violation_type: string;
@@ -37,24 +37,42 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
 
   const load = useCallback(async () => {
     setError('');
-    const [reportResult, surveyResult] = await Promise.all([
-      supabase.from('citizen_violation_reports')
-        .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
+    const surveyRequest = supabase.from('citizen_service_surveys')
+      .select('rating,topic,comment,created_at')
+      .order('created_at', { ascending: false })
+      .limit(500);
+    const surveyResult = await surveyRequest;
+    setSurveyError(surveyResult.error
+      ? 'آمار نظرسنجی دریافت نشد؛ جدول نظرسنجی یا دسترسی آن در پایگاه داده عملیاتی آماده نیست.'
+      : '');
+    setSurveys((surveyResult.data ?? []) as SurveyRow[]);
+
+    let reportResult = await supabase.from('citizen_violation_reports')
+      .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    // Older production databases do not yet have tracking_code. Keep existing
+    // reports readable while the citizen-portal migration is pending.
+    if (reportResult.error && (
+      reportResult.error.code === '42703' ||
+      reportResult.error.code === 'PGRST204' ||
+      /tracking_code.*(column|schema cache)|column.*tracking_code/i.test(reportResult.error.message)
+    )) {
+      reportResult = await supabase.from('citizen_violation_reports')
+        .select('id, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
         .order('created_at', { ascending: false })
-        .limit(100),
-      supabase.from('citizen_service_surveys')
-        .select('rating,topic,comment,created_at')
-        .order('created_at', { ascending: false })
-        .limit(500),
-    ]);
+        .limit(100);
+    }
+
     if (reportResult.error) {
-      setError('دریافت گزارش‌ها انجام نشد. دسترسی پایگاه داده را بررسی کنید.');
+      setError(reportResult.error.code === '42501' || reportResult.error.code === 'PGRST301'
+        ? 'دریافت گزارش‌ها مجاز نیست؛ نقش کاربری و دسترسی کارکنان مجاز را بررسی کنید.'
+        : 'دریافت گزارش‌ها انجام نشد؛ ساختار جدول و دسترسی پایگاه داده را بررسی کنید.');
       return;
     }
     const rows = (reportResult.data ?? []) as Report[];
     setReports(rows);
-    setSurveyError(surveyResult.error ? 'آمار نظرسنجی دریافت نشد؛ مهاجرت خدمات شهروندان باید نصب شود.' : '');
-    setSurveys((surveyResult.data ?? []) as SurveyRow[]);
     setNextStatuses(current => {
       const updated = { ...current };
       for (const row of rows) {
@@ -143,7 +161,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-bold">{report.violation_type}</p>
-                <p className="text-xs font-semibold text-brand-700">کد پیگیری: {report.tracking_code}</p>
+                <p className="text-xs font-semibold text-brand-700">کد پیگیری: {report.tracking_code || 'در انتظار نصب مهاجرت کد پیگیری'}</p>
                 <p className="text-xs text-ink-600">{new Date(report.created_at).toLocaleString('fa-IR')}</p>
               </div>
               <span className="rounded-full bg-gold-100 px-3 py-1 text-xs">{report.status}</span>
