@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { onRequestGet } from '../functions/api/news.js';
+
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () => new Response(`<?xml version="1.0"?>
+    <rss><channel>
+      <item>
+        <title><![CDATA[خبر آزمایشی تالش]]></title>
+        <link>https://www.irna.ir/news/12345/test</link>
+        <description><![CDATA[متن خبر &amp; توضیح]]></description>
+        <pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate>
+      </item>
+      <item><title>پیوند خارج از دامنه</title><link>https://evil.example/fake</link></item>
+    </channel></rss>`, { status: 200, headers: { 'Content-Type': 'application/rss+xml' } });
+
+  const response = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna') });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.provider, 'irna');
+  assert.equal(payload.items.length, 1, 'Only links on the selected official news host may be displayed');
+  assert.equal(payload.items[0].title, 'خبر آزمایشی تالش');
+  assert.equal(payload.items[0].description, 'متن خبر & توضیح');
+  assert.equal(payload.items[0].link, 'https://www.irna.ir/news/12345/test');
+
+  const invalid = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=arbitrary') });
+  assert.equal(invalid.status, 400, 'Unknown providers must be rejected; arbitrary feed URLs are not accepted');
+
+  const panel = await readFile(new URL('../src/components/DailyInformationPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /setInterval\(\(\) => void loadNews\(provider\), 60_000\)/);
+  assert.match(panel, /daily_information_settings/);
+  assert.match(panel, /Asia\/Tehran/);
+  assert.match(panel, /Hashtpar&country=Iran&method=7/);
+
+  const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
+  assert.match(migration, /message_type IN \('message', 'official_letter'\)/);
+  assert.match(migration, /p\.is_secretariat_expert = true/);
+  assert.match(migration, /v_letter\.status <> 'صادر شده'/);
+  assert.match(migration, /driver_read_delivered_letter_attachments/);
+  assert.match(migration, /news_provider IN \('irna', 'isna', 'mehr'\)/);
+  console.log('Daily information and official driver letter regression checks passed.');
+} finally {
+  globalThis.fetch = originalFetch;
+}
