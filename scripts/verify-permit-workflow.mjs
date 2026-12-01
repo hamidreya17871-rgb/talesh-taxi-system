@@ -66,7 +66,7 @@ assert.match(adminMigration, /committee_decided_by = \(SELECT auth\.uid\(\)\)/, 
 
 const renewal = await readFile(new URL('../src/components/PermitRenewalLetters.tsx', import.meta.url), 'utf8');
 const renewalMigration = await readFile(new URL('../supabase/migrations/20261201120000_permit_renewal_letters.sql', import.meta.url), 'utf8');
-const driverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+const appointmentDriverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
 const staffMessages = await readFile(new URL('../src/components/MessageComposeModal.tsx', import.meta.url), 'utf8');
 
 assert.match(permit, /const canApprove = profile\.role === 'manager';/, 'Only the organization manager can sign official permits');
@@ -343,12 +343,12 @@ console.log('Committee defense display and appeal decision/manager approval regr
 const appointmentMigration = await readFile(new URL('../supabase/migrations/20261201240000_driver_appointment_booking.sql', import.meta.url), 'utf8');
 const appointmentComponent = await readFile(new URL('../src/components/DriverAppointmentBooking.tsx', import.meta.url), 'utf8');
 const driverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
-const secretariatPage = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
+const appointmentSecretariatPage = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
 assert.match(appointmentMigration, /book_driver_appointment/);
 assert.match(appointmentMigration, /FOR UPDATE/);
 assert.match(appointmentMigration, /Only organization management may decide appointments/);
 assert.match(appointmentComponent, /book_driver_appointment/);
 assert.match(appointmentComponent, /transition_driver_appointment/);
-assert.match(driverDashboard, /DriverAppointmentBooking/);
-assert.match(secretariatPage, /DriverAppointmentBooking/);
+assert.match(appointmentDriverDashboard, /DriverAppointmentBooking/);
+assert.match(appointmentSecretariatPage, /DriverAppointmentBooking/);
 console.log('Driver appointment booking and capacity-locking regression checks passed.');
