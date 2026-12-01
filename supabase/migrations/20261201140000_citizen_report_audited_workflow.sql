@@ -39,8 +39,14 @@ BEGIN
     RAISE EXCEPTION 'Authentication required';
   END IF;
   v_role := public.current_app_role();
-  IF v_role NOT IN ('manager','expert') THEN
-    RAISE EXCEPTION 'Only authorized staff may process citizen reports';
+  IF v_role NOT IN ('manager','expert') OR (
+    v_role = 'expert' AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = (SELECT auth.uid())
+        AND COALESCE(p.is_disciplinary_committee, false) = true
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only authorized inspection staff may process citizen reports';
   END IF;
   IF char_length(trim(coalesce(p_staff_note,''))) < 5
      OR char_length(p_staff_note) > 2000 THEN
