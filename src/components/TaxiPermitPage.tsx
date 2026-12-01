@@ -274,7 +274,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         {canIssue && <button type="button" className="btn" onClick={startNew} disabled={!schemaReady}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
       </header>
       <PermitRenewalLetters profile={profile} onNotify={onNotify} />
-      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">ساختار جدید پایگاه داده هنوز نصب نشده است. سوابق قبلی در پایین صفحه نمایش داده می‌شوند؛ پس از پشتیبان‌گیری و بررسی مهاجرت، صدور فعال خواهد شد.</p>{(canIssue || canApprove) && <div className="mt-3"><button type="button" className="btn btn-secondary" onClick={openSamplePreview}><Printer size={15}/> پیش‌نمایش آزمایشی قالب (بدون ذخیره)</button></div>}</section>}
+      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">ساختار جدید پایگاه داده هنوز نصب نشده است. سوابق قبلی در پایین صفحه نمایش داده می‌شوند؛ پس از پشتیبان‌گیری و بررسی مهاجرت، صدور فعال خواهد شد.</p><div className="mt-3"><button type="button" className="btn btn-secondary" onClick={openSamplePreview}><Printer size={15}/> پیش‌نمایش آزمایشی قالب (بدون ذخیره)</button></div></section>}
       {canIssue && schemaReady && (
         <section className="panel p-4">
           <h3 className="mb-3 font-bold">{editing ? 'ویرایش پیش‌نویس پروانه' : 'پیش‌نویس جدید'}</h3>
