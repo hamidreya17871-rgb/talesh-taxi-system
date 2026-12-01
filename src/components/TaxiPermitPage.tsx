@@ -116,6 +116,32 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     setEditing(null);
     setDraft(emptyDraft);
   }
+  function openSamplePreview() {
+    // Synthetic values only: this preview never reads from or writes to Supabase.
+    const portraitSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e8eef2"/><circle cx="150" cy="125" r="66" fill="#b7c5cc"/><path d="M35 390c8-105 55-155 115-155s107 50 115 155" fill="#8fa5af"/><text x="150" y="365" text-anchor="middle" font-size="18" fill="#fff">TEST</text></svg>';
+    setPreview({
+      id: 'sample-preview',
+      permit_status: 'draft',
+      number: 'آزمایشی-۱۴۰۵-۰۰۱',
+      issued_on: '2026-12-01',
+      expires_on: '2027-12-01',
+      owner: 'راننده نمونه',
+      driver_name: 'راننده نمونه',
+      driver_first_name: 'راننده',
+      driver_last_name: 'نمونه',
+      father_name: 'نام پدر نمونه',
+      national_code: '۰۰۰۰۰۰۰۰۰۰',
+      birth_date: '1990-01-01',
+      birth_place: 'تالش',
+      vehicle_type: 'سمند',
+      taxi_row_no: '۱۲۳',
+      vehicle_plate: 'ایران ۴۴ ـ ۱۲۳ الف ۶۷',
+      usage_type: 'تاکسی شهری',
+      mission_location: 'تالش',
+      photo_url: 'data:image/svg+xml,' + encodeURIComponent(portraitSvg),
+    });
+  }
+
   function startEdit(row: Row) {
     if (!canIssue || !['draft', 'rejected'].includes(row.permit_status)) return;
     setEditing(row);
@@ -225,7 +251,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const escaped = (value: unknown) => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
     const photo = row.photo_url ? '<img class="driver-photo" src="' + escaped(row.photo_url) + '">' : '';
     const signature = row.approval_signature_data_url ? '<img class="signature" src="' + escaped(row.approval_signature_data_url) + '">' : '';
-    const statusText = row.permit_status === 'approved' ? 'تأیید و صادر شده' : 'پیش‌نویس ـ فاقد اعتبار';
+    const statusText = row.id === 'sample-preview' ? 'نمونه آزمایشی ـ فاقد اعتبار' : row.permit_status === 'approved' ? 'تأیید و صادر شده' : 'پیش‌نویس ـ فاقد اعتبار';
     const stamp = row.permit_status === 'approved' ? '<div class="stamp-area">محل مهر سازمان</div>' : '';
     const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پروانه فعالیت تاکسیرانی</title>
 <style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#102d65}.sheet{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}.template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}.issue-label{position:absolute;right:4.7%;top:48.5%;width:11.3%;height:3.5%;display:flex;align-items:center;justify-content:flex-end;padding-right:1mm;background:#fdfdf1;color:#102d65;font-size:10pt;font-weight:bold;white-space:nowrap}.values{position:absolute;right:18.5%;top:33%;width:15.2%;display:grid;grid-template-columns:1fr;gap:.4mm}.value{height:6mm;display:flex;align-items:center;justify-content:center;font-size:10pt;font-weight:bold;color:#123d83}.vehicle{top:67.4%;gap:.4mm}.vehicle .value{height:6.5mm}.driver-photo{position:absolute;left:8%;top:25.5%;width:16.7%;height:31.5%;object-fit:cover;object-position:center;border-radius:4mm}.signature{position:absolute;left:30.5%;bottom:14%;width:4.5%;height:5%;object-fit:contain}.stamp-area{position:absolute;left:49.5%;bottom:14%;width:4.5%;height:6%;border:1px dashed #2458ad;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8pt;color:#2458ad;background:#ffffff66}.status{position:absolute;right:7%;bottom:3%;font-size:8pt;color:#163e7a}.print-note{display:none}@media screen{body{background:#e8edf4}.sheet{margin:16px auto;box-shadow:0 8px 28px #0003;max-width:100vw;height:auto;aspect-ratio:297/210}.values{gap:.25vw}.value{height:3.15vw;font-size:.9vw}.vehicle .value{height:2.05vw}.driver-photo{border-radius:1.4vw}.stamp-area{font-size:.8vw}}</style></head><body><main class="sheet"><img class="template" src="${TEMPLATE_URL}" alt="قالب رسمی پروانه تاکسیرانی تالش"><div class="issue-label">تاریخ صدور</div><div class="values">${values.slice(0,9).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div><div class="values vehicle">${values.slice(9,14).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div>${photo}${signature}${stamp}<div class="status">${escaped(statusText)}</div></main><script>window.onload=()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),350))}</script></body></html>`;
@@ -248,7 +274,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         {canIssue && <button type="button" className="btn" onClick={startNew} disabled={!schemaReady}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
       </header>
       <PermitRenewalLetters profile={profile} onNotify={onNotify} />
-      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">ساختار جدید پایگاه داده هنوز نصب نشده است. سوابق قبلی در پایین صفحه نمایش داده می‌شوند؛ پس از پشتیبان‌گیری و بررسی مهاجرت، صدور فعال خواهد شد.</p></section>}
+      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">ساختار جدید پایگاه داده هنوز نصب نشده است. سوابق قبلی در پایین صفحه نمایش داده می‌شوند؛ پس از پشتیبان‌گیری و بررسی مهاجرت، صدور فعال خواهد شد.</p>{(canIssue || canApprove) && <div className="mt-3"><button type="button" className="btn btn-secondary" onClick={openSamplePreview}><Printer size={15}/> پیش‌نمایش آزمایشی قالب (بدون ذخیره)</button></div>}</section>}
       {canIssue && schemaReady && (
         <section className="panel p-4">
           <h3 className="mb-3 font-bold">{editing ? 'ویرایش پیش‌نویس پروانه' : 'پیش‌نویس جدید'}</h3>
@@ -291,5 +317,5 @@ function PermitList({ title, rows, onEdit, onSubmit, onPreview }: { title: strin
 function PermitPreview({ row, templateAvailable, onTemplateLoad, onTemplateError, onClose, onPrint }: { row: Row; templateAvailable: boolean; onTemplateLoad: ()=>void; onTemplateError: ()=>void; onClose: ()=>void; onPrint: ()=>void }) {
   const driverName = String(row.driver_name || row.owner || '');
   const fields = [row.number, permitDuration(row.issued_on, row.expires_on), row.driver_first_name || driverName.split(' ')[0], row.driver_last_name || driverName.split(' ').slice(1).join(' '), row.father_name, row.issued_on ? formatPersianDate(String(row.issued_on)) : '', row.national_code, row.birth_date ? formatPersianDate(String(row.birth_date)) : '', row.birth_place, row.vehicle_type, row.taxi_row_no, row.vehicle_plate, row.usage_type, row.mission_location];
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={onClose}><div className="w-full max-w-6xl rounded-2xl bg-white p-3" onClick={e=>e.stopPropagation()}><div className="mb-3 flex justify-between gap-2"><b>پیش‌نمایش پروانه A4 افقی</b><div className="flex gap-2"><button className="btn" onClick={onPrint} type="button" disabled={!templateAvailable}><Printer size={15}/> {templateAvailable ? 'چاپ' : 'در انتظار بارگذاری قالب'}</button><button className="btn btn-secondary" onClick={onClose} type="button">بستن</button></div></div><div className="permit-preview" dir="rtl">{templateAvailable?<><img className="base" src={TEMPLATE_URL} alt="قالب پروانه تاکسیرانی تالش" onLoad={onTemplateLoad} onError={onTemplateError}/><span className="permit-issue-label">تاریخ صدور</span><div className="permit-preview-values">{fields.slice(0,9).map((value,index)=><span key={index}>{String(value??'')}</span>)}</div><div className="permit-preview-values vehicle">{fields.slice(9,14).map((value,index)=><span key={index}>{String(value??'')}</span>)}</div>{row.photo_url&&<img className="permit-preview-photo" src={String(row.photo_url)} alt="عکس راننده"/>}{row.approval_signature_data_url&&<img className="permit-preview-signature" src={String(row.approval_signature_data_url)} alt="امضای مدیر"/>}{row.permit_status==='approved'&&<div className="permit-preview-stamp">محل مهر سازمان</div>}</>:<div className="missing"><div><b>قالب چاپی بارگذاری نشده یا از دسترس خارج است؛ امکان پیش‌نمایش و چاپ تا بارگذاری موفق متوقف می‌ماند.</b><p className="mt-2 text-sm">گردش‌کار ثبت و تأیید آماده است؛ مسیر مورد انتظار قالب: public/taxi-permit-template.jpg</p></div></div>}</div></div></div>;
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={onClose}><div className="w-full max-w-6xl rounded-2xl bg-white p-3" onClick={e=>e.stopPropagation()}><div className="mb-3 flex justify-between gap-2"><b>{row.id === 'sample-preview' ? 'پیش‌نمایش آزمایشی پروانه A4 افقی — فاقد اعتبار' : 'پیش‌نمایش پروانه A4 افقی'}</b><div className="flex gap-2"><button className="btn" onClick={onPrint} type="button" disabled={!templateAvailable}><Printer size={15}/> {templateAvailable ? 'چاپ' : 'در انتظار بارگذاری قالب'}</button><button className="btn btn-secondary" onClick={onClose} type="button">بستن</button></div></div><div className="permit-preview" dir="rtl">{templateAvailable?<><img className="base" src={TEMPLATE_URL} alt="قالب پروانه تاکسیرانی تالش" onLoad={onTemplateLoad} onError={onTemplateError}/><span className="permit-issue-label">تاریخ صدور</span><div className="permit-preview-values">{fields.slice(0,9).map((value,index)=><span key={index}>{String(value??'')}</span>)}</div><div className="permit-preview-values vehicle">{fields.slice(9,14).map((value,index)=><span key={index}>{String(value??'')}</span>)}</div>{row.photo_url&&<img className="permit-preview-photo" src={String(row.photo_url)} alt="عکس راننده"/>}{row.approval_signature_data_url&&<img className="permit-preview-signature" src={String(row.approval_signature_data_url)} alt="امضای مدیر"/>}{row.permit_status==='approved'&&<div className="permit-preview-stamp">محل مهر سازمان</div>}</>:<div className="missing"><div><b>قالب چاپی بارگذاری نشده یا از دسترس خارج است؛ امکان پیش‌نمایش و چاپ تا بارگذاری موفق متوقف می‌ماند.</b><p className="mt-2 text-sm">گردش‌کار ثبت و تأیید آماده است؛ مسیر مورد انتظار قالب: public/taxi-permit-template.jpg</p></div></div>}</div></div></div>;
 }
