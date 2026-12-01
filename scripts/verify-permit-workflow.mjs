@@ -78,10 +78,13 @@ assert.match(renewalMigration, /public\.current_app_role\(\) = 'expert'/, 'Only 
 assert.match(renewalMigration, /OLD\.status = 'pending_manager' AND v_role = 'manager'/, 'Only the organization manager can sign and dispatch renewal letters');
 assert.match(renewalMigration, /NEW\.manager_signature_data_url := v_signature/, 'Manager signature must be snapshotted in the signed letter');
 assert.match(renewalMigration, /NEW\.sent_at := now\(\)/, 'Manager signature must dispatch the letter to the driver');
+assert.match(renewalMigration, /INSERT INTO public\.driver_messages \(sender_id, recipient_driver_id, body\)/, 'Signing must create an inbox notification for the addressed driver');
+assert.match(renewalMigration, /manager_signed_name text/, 'The signing manager identity must be snapshotted for the official letterhead');
 assert.match(renewalMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read renewal letters addressed to themselves');
 assert.match(renewal, /status: 'pending_manager'/, 'Expert review must submit a renewal letter to the manager');
 assert.match(renewal, /update\(\{ status: 'sent' \}\)/, 'Manager signing must send the renewal letter');
 assert.match(renewal, /letter\.manager_signature_data_url/, 'Drivers must be able to print the manager-signed letter');
+assert.match(renewal, /printOfficialLetter\(/, 'Renewal letters must use the official municipal letterhead print renderer');
 assert.match(driverDashboard, /<PermitRenewalLetters profile=\{profile\}/, 'Driver dashboard must display signed renewal letters');
 assert.match(staffMessages, /recipient_driver_id/, 'Staff must retain the ability to send a message to a specific driver');
 
