@@ -86,10 +86,10 @@ CREATE POLICY permit_renewal_expert_insert ON public.permit_renewal_letters
     )
     AND EXISTS (
       SELECT 1 FROM public.licenses l
-      WHERE l.id = permit_id AND l.driver_id = driver_id
+      WHERE l.id = permit_renewal_letters.permit_id
+        AND l.driver_id = permit_renewal_letters.driver_id
         AND l.permit_status = 'approved'
         AND l.expires_on <= CURRENT_DATE
-        AND NEW.renewed_expires_on > l.expires_on
     )
   );
 
@@ -173,7 +173,11 @@ BEGIN
        OR NEW.manager_signed_by IS NOT NULL
        OR NEW.manager_signed_at IS NOT NULL
        OR NEW.manager_signature_data_url IS NOT NULL
-       OR NEW.sent_at IS NOT NULL THEN
+       OR NEW.sent_at IS NOT NULL
+       OR NOT EXISTS (
+         SELECT 1 FROM public.licenses l
+         WHERE l.id = NEW.permit_id AND l.expires_on < NEW.renewed_expires_on
+       ) THEN
       RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا پس از بررسی به مدیر ارسال کند';
     END IF;
     IF NEW.status = 'pending_manager' THEN
