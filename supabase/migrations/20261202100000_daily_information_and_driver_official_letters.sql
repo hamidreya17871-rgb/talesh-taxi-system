@@ -126,6 +126,17 @@ EXECUTE FUNCTION public.prepare_official_driver_letter();
 
 REVOKE EXECUTE ON FUNCTION public.prepare_official_driver_letter() FROM PUBLIC, anon, authenticated;
 
+-- Give the system administrator the same read/send capability for official dispatches.
+DROP POLICY IF EXISTS admin_select_driver_messages ON public.driver_messages;
+CREATE POLICY admin_select_driver_messages ON public.driver_messages
+  FOR SELECT TO authenticated
+  USING (public.current_app_role() = 'admin');
+
+DROP POLICY IF EXISTS admin_insert_driver_messages ON public.driver_messages;
+CREATE POLICY admin_insert_driver_messages ON public.driver_messages
+  FOR INSERT TO authenticated
+  WITH CHECK (public.current_app_role() = 'admin' AND sender_id = (SELECT auth.uid()));
+
 -- Existing generic message behavior is preserved. The trigger validates and snapshots
 -- only rows explicitly marked as official_letter.
 DROP POLICY IF EXISTS driver_read_delivered_letter_attachments ON storage.objects;
