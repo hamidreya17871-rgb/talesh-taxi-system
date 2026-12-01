@@ -29,6 +29,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
   const [category, setCategory] = useState<ArchiveCategory>(defaultCategory);
   const [ownerId, setOwnerId] = useState('');
   const [title, setTitle] = useState('');
+  const [relatedDriverId, setRelatedDriverId] = useState('');
   const [documentType, setDocumentType] = useState<(typeof ARCHIVE_DOCUMENT_TYPES)[number]>('other');
   const [file, setFile] = useState<File | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
 
     const { error: saveError } = await supabase.from('archive_documents').insert({
       category,
-      driver_id: category === 'driver' ? ownerId : null,
+      driver_id: category === 'driver' ? ownerId : category === 'ownership_transfer' ? relatedDriverId || null : null,
       vehicle_id: category === 'vehicle' || category === 'ownership_transfer' ? ownerId : null,
       title: title.trim(),
       file_path: filePath,
@@ -135,6 +136,14 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
               </select>
             </div>
           )}
+
+          {category === 'ownership_transfer' && <div className="flex flex-col gap-[7px]">
+            <label htmlFor="archive-transfer-driver" className="text-xs text-ink-600">راننده مرتبط با انتقال (اختیاری)</label>
+            <select id="archive-transfer-driver" value={relatedDriverId} onChange={e => setRelatedDriverId(e.target.value)} className="field-input">
+              <option value="">بدون انتخاب</option>
+              {drivers.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </div>}
 
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="archive-title" className="text-xs text-ink-600">عنوان مدرک</label>
