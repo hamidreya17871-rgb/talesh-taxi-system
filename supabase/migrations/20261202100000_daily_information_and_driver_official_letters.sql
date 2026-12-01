@@ -157,8 +157,8 @@ USING (
       AND dm.recipient_driver_id = public.current_driver_id()
       AND EXISTS (
         SELECT 1
-        FROM jsonb_array_elements(dm.attachments) AS attachment
-        WHERE attachment->>'path' = name
+        FROM jsonb_array_elements(dm.attachments) AS item(value)
+        WHERE item.value->>'path' = name
       )
   )
 );
