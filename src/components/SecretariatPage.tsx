@@ -9,7 +9,6 @@ import { printLetter } from '@/lib/letterhead';
 import type { Profile } from '@/lib/staff';
 import CitizenReportsPanel from '@/components/CitizenReportsPanel';
 import LineInspectorReports from '@/components/LineInspectorReports';
-import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowActions';
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
@@ -249,7 +248,6 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     <section className="flex flex-col gap-5">
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
-      {(profile.is_disciplinary_committee || profile.role === 'admin') && <DisciplinaryCommitteePanel profile={profile} />}
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       <AdministrativeWritingAssistant />
