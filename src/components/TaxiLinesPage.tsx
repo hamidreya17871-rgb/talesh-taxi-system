@@ -16,7 +16,6 @@ const EMPTY: LineDraft = { code: '', name: '', origin: '', destination: '', oper
 
 export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void }) {
   const canManage = profile.role === 'manager' || profile.role === 'admin' || profile.role === 'expert';
-  const canDelete = profile.role === 'manager' || profile.role === 'admin';
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
