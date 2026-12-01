@@ -88,4 +88,22 @@ assert.match(renewal, /printOfficialLetter\(/, 'Renewal letters must use the off
 assert.match(driverDashboard, /<PermitRenewalLetters profile=\{profile\}/, 'Driver dashboard must display signed renewal letters');
 assert.match(staffMessages, /recipient_driver_id/, 'Staff must retain the ability to send a message to a specific driver');
 
-console.log('Permit and renewal workflow regression checks passed.');
+
+const announcements = await readFile(new URL('../src/components/AnnouncementBoard.tsx', import.meta.url), 'utf8');
+const announcementsMigration = await readFile(new URL('../supabase/migrations/20261201130000_organization_announcements.sql', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const fleetConfigSource = await readFile(new URL('../src/lib/fleetConfig.ts', import.meta.url), 'utf8');
+
+assert.match(renewal, /isDriver \? 'مشاهده و چاپ نامه امضاشده' : 'چاپ نسخه بایگانی سازمان'/, 'Staff must have a separate organization archive print action for the same signed renewal letter');
+assert.match(announcementsMigration, /CREATE TABLE IF NOT EXISTS public\.organization_announcements/, 'Organization announcements must be stored in a dedicated table');
+assert.match(announcementsMigration, /announcement_read_staff_or_published_driver/, 'Staff and drivers must have scoped announcement read access');
+assert.match(announcementsMigration, /current_app_role\(\) IN \('manager','admin'\)/, 'Only manager and system admin may publish, delete or upload announcement files');
+assert.match(announcementsMigration, /organization-announcements/, 'Announcement attachments must use a dedicated private storage bucket');
+assert.match(announcementsMigration, /file_size_limit/, 'Announcement attachment size must be bounded');
+assert.match(announcements, /status: 'published'/, 'The announcement form must publish immediately');
+assert.match(announcements, /CATEGORIES = \['بخشنامه', 'مصوبه', 'لیست کرایه', 'اطلاعیه', 'سایر'\]/, 'Announcement categories must include circulars, resolutions and fare lists');
+assert.match(announcements, /\.upload\(attachmentPath, file/, 'Staff must be able to attach a document to an announcement');
+assert.match(announcements, /\.delete\(\)\.eq\('id', item\.id\)/, 'Managers must be able to delete published announcements');
+assert.match(appSource, /<AnnouncementBoard profile=\{profile\} onNotify=\{showToast\} \/>/, 'Announcements must be accessible in the main inbox and driver view');
+assert.match(fleetConfigSource, /label: 'پیام‌ها و اعلان‌ها'/, 'Navigation must expose messages and announcements');
+\nconsole.log('Permit, renewal and announcements workflow regression checks passed.');
