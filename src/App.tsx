@@ -139,7 +139,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee && profile.is_secretariat_expert !== true ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
