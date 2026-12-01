@@ -39,7 +39,7 @@ assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit
 assert.match(migration, /rejection_reason text/, 'Permit workflow must store the manager correction reason');
 assert.match(migration, /workflow_history jsonb NOT NULL DEFAULT '\[\]'::jsonb/, 'Permit workflow must retain a durable history array');
 assert.match(migration, /'action', 'returned_for_correction'[\s\S]*?'reason', NEW\.rejection_reason/, 'Manager correction decisions must remain in the durable history after resubmission');
-assert.match(migration, /'action', 'approved'[\s\S]*?'actor_id', auth\.uid\(\)/, 'Manager approvals must be retained in the durable history');
+assert.ok(migration.includes("'action', CASE WHEN NEW.replaces_license_id IS NOT NULL THEN 'replacement_approved' ELSE 'approved' END") && migration.includes("'actor_id', auth.uid()"), 'Manager approvals and replacement approvals must be retained in the durable history');
 assert.match(permit, /function permitHistorySummary\(value: unknown\)/, 'Permit lists must display the recorded decision history');
 assert.match(migration, /permit_status = 'rejected' AND status = 'نیازمند اصلاح'/, 'Manager return must be a guarded state transition');
 assert.match(migration, /length\(NEW\.rejection_reason\) > 2000/, 'Correction reasons must have a bounded length');
