@@ -373,3 +373,21 @@ assert.match(inspectionMissionsPanel, /createSignedUrl/);
 assert.match(inspectionMissionsPanel, /افزودن عکس یا فیلم/);
 assert.match(inspectionMissionsPanel, /MAX_EVIDENCE_FILES = 10/);
 console.log('Inspection mission photo/video evidence and private storage regression checks passed.');
+
+
+const staffActivityMigration = await readFile(new URL('../supabase/migrations/20261201260000_organization_staff_activity_report.sql', import.meta.url), 'utf8');
+const staffActivityComponent = await readFile(new URL('../src/components/OrganizationStaffActivityReport.tsx', import.meta.url), 'utf8');
+const staffActivityDashboard = await readFile(new URL('../src/components/Dashboard.tsx', import.meta.url), 'utf8');
+assert.match(staffActivityMigration, /get_monthly_organization_staff_activity/);
+assert.match(staffActivityMigration, /Only the organization manager may view staff activity reports/);
+assert.match(staffActivityMigration, /letter_workflow_events/);
+assert.match(staffActivityMigration, /inspection_mission_events/);
+assert.match(staffActivityMigration, /citizen_violation_report_events/);
+assert.match(staffActivityMigration, /driver_service_request_events/);
+assert.match(staffActivityMigration, /driver_appointment_events/);
+assert.match(staffActivityMigration, /line_violation_case_events/);
+assert.match(staffActivityComponent, /get_monthly_organization_staff_activity/);
+assert.match(staffActivityComponent, /خروجی CSV/);
+assert.match(staffActivityComponent, /به‌تنهایی معیار کیفیت/);
+assert.match(staffActivityDashboard, /canViewOperations && <OrganizationStaffActivityReport \/>/);
+console.log('Manager-only organization staff activity report regression checks passed.');
