@@ -290,10 +290,16 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
                   <span>{item.file_name} · {formatBytes(item.file_size)}</span>
                 </button>
               ))}
-              {canAttach && <label className="btn btn-secondary w-fit cursor-pointer">
-                <Upload size={14} /> افزودن عکس یا فیلم
-                <input type="file" className="hidden" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" disabled={uploadingMissionId === mission.id} onChange={event => void uploadEvidence(mission, event)} />
-              </label>}
+              {canAttach && <div className="flex flex-wrap gap-2">
+                <label className="btn btn-secondary w-fit cursor-pointer">
+                  <Upload size={14} /> انتخاب عکس یا فیلم
+                  <input type="file" className="hidden" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" disabled={uploadingMissionId === mission.id} onChange={event => void uploadEvidence(mission, event)} />
+                </label>
+                <label className="btn btn-secondary w-fit cursor-pointer">
+                  <FileImage size={14} /> عکس‌برداری میدانی
+                  <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={uploadingMissionId === mission.id} onChange={event => void uploadEvidence(mission, event)} />
+                </label>
+              </div>}
             </div>
 
             {canUpdate && mission.status !== 'انجام شد' && mission.status !== 'لغو شد' && <div className="mt-3 flex flex-col gap-2">
