@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS public.permit_renewal_letters (
   permit_id uuid NOT NULL REFERENCES public.licenses(id) ON DELETE RESTRICT,
   driver_id uuid NOT NULL REFERENCES public.drivers(id) ON DELETE RESTRICT,
   letter_number text,
+  renewed_permit_number text NOT NULL CHECK (char_length(btrim(renewed_permit_number)) BETWEEN 1 AND 80),
+  renewed_expires_on date NOT NULL,
   subject text NOT NULL CHECK (char_length(btrim(subject)) BETWEEN 3 AND 300),
   body text NOT NULL CHECK (char_length(btrim(body)) BETWEEN 10 AND 12000),
   status text NOT NULL DEFAULT 'draft'
@@ -87,6 +89,7 @@ CREATE POLICY permit_renewal_expert_insert ON public.permit_renewal_letters
       WHERE l.id = permit_id AND l.driver_id = driver_id
         AND l.permit_status = 'approved'
         AND l.expires_on <= CURRENT_DATE
+        AND NEW.renewed_expires_on > l.expires_on
     )
   );
 
@@ -153,6 +156,7 @@ BEGIN
          SELECT 1 FROM public.licenses l
          WHERE l.id = NEW.permit_id AND l.driver_id = NEW.driver_id
            AND l.permit_status = 'approved' AND l.expires_on <= CURRENT_DATE
+           AND NEW.renewed_expires_on > l.expires_on
        ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور می‌تواند برای پروانه منقضی‌شده پیش‌نویس تمدید بسازد';
     END IF;
