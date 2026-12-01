@@ -7,6 +7,11 @@ CREATE TABLE IF NOT EXISTS public.taxi_line_assignments (
   valid_from timestamptz NOT NULL DEFAULT now(),
   valid_to timestamptz,
   reason text,
+  driver_name_snapshot text NOT NULL,
+  vehicle_plate_snapshot text NOT NULL,
+  vehicle_model_snapshot text,
+  line_code_snapshot text NOT NULL,
+  line_name_snapshot text NOT NULL,
   assigned_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (valid_to IS NULL OR valid_to > valid_from),
@@ -51,6 +56,10 @@ AS $$
 DECLARE
   v_role text;
   v_driver_name text;
+  v_vehicle_plate text;
+  v_vehicle_model text;
+  v_line_code text;
+  v_line_name text;
   v_assignment_id uuid;
   v_now timestamptz := clock_timestamp();
 BEGIN
@@ -71,10 +80,12 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Driver record was not found'; END IF;
 
-  PERFORM 1 FROM public.vehicles AS v WHERE v.id = p_vehicle_id FOR UPDATE;
+  SELECT v.plate, v.model INTO v_vehicle_plate, v_vehicle_model
+  FROM public.vehicles AS v WHERE v.id = p_vehicle_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle record was not found'; END IF;
 
-  PERFORM 1 FROM public.taxi_lines AS l WHERE l.id = p_line_id AND l.is_active FOR UPDATE;
+  SELECT l.code, l.name INTO v_line_code, v_line_name
+  FROM public.taxi_lines AS l WHERE l.id = p_line_id AND l.is_active FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Taxi line is not active or was not found'; END IF;
 
   IF EXISTS (
@@ -101,9 +112,9 @@ BEGIN
   WHERE id = p_vehicle_id;
 
   INSERT INTO public.taxi_line_assignments
-    (driver_id, vehicle_id, line_id, valid_from, reason, assigned_by)
+    (driver_id, vehicle_id, line_id, valid_from, reason, driver_name_snapshot, vehicle_plate_snapshot, vehicle_model_snapshot, line_code_snapshot, line_name_snapshot, assigned_by)
   VALUES
-    (p_driver_id, p_vehicle_id, p_line_id, v_now, NULLIF(trim(p_reason), ''), auth.uid())
+    (p_driver_id, p_vehicle_id, p_line_id, v_now, NULLIF(trim(p_reason), ''), v_driver_name, v_vehicle_plate, v_vehicle_model, v_line_code, v_line_name, auth.uid())
   RETURNING id INTO v_assignment_id;
 
   RETURN v_assignment_id;
