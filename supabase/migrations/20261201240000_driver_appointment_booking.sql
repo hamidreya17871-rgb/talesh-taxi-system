@@ -31,6 +31,9 @@ CREATE INDEX IF NOT EXISTS driver_appointments_slot_status_idx
   ON public.driver_appointments(slot_id,status);
 CREATE INDEX IF NOT EXISTS driver_appointments_driver_created_idx
   ON public.driver_appointments(driver_id,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS driver_appointments_one_active_per_driver_uidx
+  ON public.driver_appointments(driver_id)
+  WHERE status IN ('در انتظار تأیید','تأیید شد');
 
 CREATE TABLE IF NOT EXISTS public.driver_appointment_events (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -120,8 +123,8 @@ BEGIN
     WHERE slot_id=p_slot_id AND status IN ('در انتظار تأیید','تأیید شد');
   IF v_count>=v_slot.capacity THEN RAISE EXCEPTION 'Appointment slot is full'; END IF;
   IF EXISTS (SELECT 1 FROM public.driver_appointments WHERE driver_id=public.current_driver_id()
-      AND status IN ('در انتظار تأیید','تأیید شد') AND slot_id=p_slot_id) THEN
-    RAISE EXCEPTION 'You have already requested this appointment slot'; END IF;
+      AND status IN ('در انتظار تأیید','تأیید شد')) THEN
+    RAISE EXCEPTION 'You already have an active appointment request'; END IF;
   INSERT INTO public.driver_appointments(slot_id,driver_id,requester_user_id,driver_note)
     VALUES(p_slot_id,public.current_driver_id(),auth.uid(),nullif(btrim(p_driver_note),'')) RETURNING id INTO v_id;
   INSERT INTO public.driver_appointment_events(appointment_id,actor_id,old_status,new_status,note)
