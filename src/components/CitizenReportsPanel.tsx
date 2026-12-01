@@ -47,31 +47,38 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
       : '');
     setSurveys((surveyResult.data ?? []) as SurveyRow[]);
 
-    let reportResult = await supabase.from('citizen_violation_reports')
+    const reportResult = await supabase.from('citizen_violation_reports')
       .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
 
-    // Older production databases do not yet have tracking_code. Keep existing
-    // reports readable while the citizen-portal migration is pending.
+    let rows: Report[] = [];
     if (reportResult.error && (
       reportResult.error.code === '42703' ||
       reportResult.error.code === 'PGRST204' ||
       /tracking_code.*(column|schema cache)|column.*tracking_code/i.test(reportResult.error.message)
     )) {
-      reportResult = await supabase.from('citizen_violation_reports')
+      // Older production databases do not yet have tracking_code. Keep existing
+      // reports readable while the citizen-portal migration is pending.
+      const legacyReportResult = await supabase.from('citizen_violation_reports')
         .select('id, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
         .order('created_at', { ascending: false })
         .limit(100);
-    }
-
-    if (reportResult.error) {
+      if (legacyReportResult.error) {
+        setError(legacyReportResult.error.code === '42501' || legacyReportResult.error.code === 'PGRST301'
+          ? 'دریافت گزارش‌ها مجاز نیست؛ نقش کاربری و دسترسی کارکنان مجاز را بررسی کنید.'
+          : 'دریافت گزارش‌ها انجام نشد؛ ساختار جدول و دسترسی پایگاه داده را بررسی کنید.');
+        return;
+      }
+      rows = (legacyReportResult.data ?? []) as Report[];
+    } else if (reportResult.error) {
       setError(reportResult.error.code === '42501' || reportResult.error.code === 'PGRST301'
         ? 'دریافت گزارش‌ها مجاز نیست؛ نقش کاربری و دسترسی کارکنان مجاز را بررسی کنید.'
         : 'دریافت گزارش‌ها انجام نشد؛ ساختار جدول و دسترسی پایگاه داده را بررسی کنید.');
       return;
+    } else {
+      rows = (reportResult.data ?? []) as Report[];
     }
-    const rows = (reportResult.data ?? []) as Report[];
     setReports(rows);
     setNextStatuses(current => {
       const updated = { ...current };
