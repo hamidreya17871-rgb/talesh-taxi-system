@@ -24,7 +24,7 @@ export default function DriverLetterDispatch({ letter, profile, onNotify }: {
   const [sending, setSending] = useState(false);
 
   const canSend = profile.is_disciplinary_committee !== true && (
-    profile.role === 'manager' || profile.role === 'admin'
+    profile.role === 'manager'
     || (profile.role === 'expert' && profile.is_secretariat_expert === true)
   );
   const isReady = letter.direction === 'outgoing' && letter.status === 'صادر شده'
