@@ -239,3 +239,11 @@ assert.ok(assistantDriverPanel.includes('assign_vehicle_assistant_driver') && as
 assert.ok(vehicleDossierAssistant.includes('<VehicleAssistantDrivers'), 'Vehicle dossier must display and manage assistant drivers');
 assert.ok(unifiedDossierSource.includes(".from('vehicle_assistant_drivers')"), 'Driver dossier must include assistant driver history');
 console.log('Vehicle assistant driver history regression checks passed.');
+
+
+const taxiLineCoverage = await readFile(new URL('../src/components/TaxiLinesPage.tsx', import.meta.url), 'utf8');
+assert.ok(taxiLineCoverage.includes(".from('taxi_line_assignments').select('line_id,driver_id,vehicle_id').is('valid_to', null)"), 'Line coverage must count current active assignments only');
+assert.ok(taxiLineCoverage.includes('رانندگان فعال تخصیص‌یافته') && taxiLineCoverage.includes('خودروهای فعال تخصیص‌یافته'), 'Route management must report active driver and vehicle counts');
+assert.ok(taxiLineCoverage.includes('کمبود تاکسی') && taxiLineCoverage.includes('ظرفیت هدف'), 'Route management must calculate and display taxi shortage against target capacity');
+assert.ok(taxiLineCoverage.includes('assignmentError'), 'Failure to load assignment coverage must be disclosed rather than displaying misleading zero counts');
+console.log('Taxi line capacity and active fleet shortage regression checks passed.');
