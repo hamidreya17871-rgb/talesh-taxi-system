@@ -9,9 +9,8 @@ type LineOption = { id: string; name: string; code: string };
 type Assignment = {
   id: string; driver_id: string; vehicle_id: string; line_id: string;
   valid_from: string; valid_to: string | null; reason: string | null;
-  drivers: { name: string } | null;
-  vehicles: { plate: string; model: string | null } | null;
-  taxi_lines: { name: string; code: string } | null;
+  driver_name_snapshot: string; vehicle_plate_snapshot: string; vehicle_model_snapshot: string | null;
+  line_code_snapshot: string; line_name_snapshot: string;
 };
 
 export default function TaxiLineAssignments({ profile, onNotify }: {
@@ -35,7 +34,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
     setLoading(true);
     setError('');
     const historyRequest = supabase.from('taxi_line_assignments')
-      .select('id,driver_id,vehicle_id,line_id,valid_from,valid_to,reason,drivers(name),vehicles(plate,model),taxi_lines(name,code)')
+      .select('id,driver_id,vehicle_id,line_id,valid_from,valid_to,reason,driver_name_snapshot,vehicle_plate_snapshot,vehicle_model_snapshot,line_code_snapshot,line_name_snapshot')
       .order('valid_from', { ascending: false });
     const [history, driverOptions, vehicleOptions, lineOptions] = await Promise.all([
       historyRequest,
@@ -120,9 +119,9 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
     {!loading && assignments.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-sm">
       <thead><tr className="border-b border-ink-200 text-right"><th className="p-2">راننده</th><th className="p-2">خودرو</th><th className="p-2">خط</th><th className="p-2">شروع</th><th className="p-2">پایان</th><th className="p-2">علت</th></tr></thead>
       <tbody>{assignments.map(item => <tr key={item.id} className="border-b border-ink-100">
-        <td className="p-2">{item.drivers?.name ?? '—'}</td>
-        <td className="p-2">{item.vehicles?.plate ?? '—'}</td>
-        <td className="p-2">{item.taxi_lines ? `${item.taxi_lines.code} · ${item.taxi_lines.name}` : '—'}</td>
+        <td className="p-2">{item.driver_name_snapshot}</td>
+        <td className="p-2">{item.vehicle_plate_snapshot}{item.vehicle_model_snapshot ? ` · ${item.vehicle_model_snapshot}` : ''}</td>
+        <td className="p-2">{item.line_code_snapshot} · {item.line_name_snapshot}</td>
         <td className="p-2 whitespace-nowrap">{new Date(item.valid_from).toLocaleString('fa-IR')}</td>
         <td className="p-2 whitespace-nowrap">{item.valid_to ? new Date(item.valid_to).toLocaleString('fa-IR') : <span className="font-semibold text-green-700">فعال</span>}</td>
         <td className="p-2">{item.reason || '—'}</td>
