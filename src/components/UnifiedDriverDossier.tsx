@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CarFront, FileText, History, RefreshCw, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { CarFront, FileText, RefreshCw, UserRound } from 'lucide-react';
 import type { ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
 import { ARCHIVE_BUCKET, ARCHIVE_DOCUMENT_TYPE_LABELS, type ArchiveDocument } from '@/lib/archive';
 import { formatPersianDate } from '@/lib/format';
@@ -154,9 +154,9 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
 function Info({ label, value }: { label: string; value: string }) {
   return <div><p className="text-xs text-ink-500">{label}</p><p className="mt-1 break-words">{value}</p></div>;
 }
-function Records({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function Records({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return <div className="rounded-xl border border-ink-100 p-3"><h4 className="mb-2 flex items-center gap-2 font-semibold"><FileText size={16}/>{title}<span className="text-xs text-ink-500">({count})</span></h4>{count ? <div className="flex flex-col divide-y divide-ink-100">{children}</div> : <p className="text-sm text-ink-600">موردی ثبت نشده است.</p>}</div>;
 }
-function Record({ title, detail, dateText, action }: { title: string; detail: string; dateText: string; action?: React.ReactNode }) {
+function Record({ title, detail, dateText, action }: { title: string; detail: string; dateText: string; action?: ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div className="min-w-0"><p className="font-medium">{title}</p><p className="text-xs text-ink-600">{detail} · {dateText}</p></div>{action}</div>;
 }
