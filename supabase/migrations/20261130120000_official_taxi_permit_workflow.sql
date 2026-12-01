@@ -338,6 +338,11 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور پروانه مجاز به ویرایش پیش‌نویس است';
     END IF;
+    IF OLD.permit_status = 'rejected' THEN
+      NEW.rejection_reason := NULL;
+      NEW.rejected_by := NULL;
+      NEW.rejected_at := NULL;
+    END IF;
     IF OLD.permit_status NOT IN ('draft','rejected')
        OR OLD.issued_by IS DISTINCT FROM auth.uid()
        OR NEW.status IS DISTINCT FROM 'پیش‌نویس'
