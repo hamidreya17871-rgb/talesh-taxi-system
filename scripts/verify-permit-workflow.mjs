@@ -37,6 +37,10 @@ assert.doesNotMatch(permit, /setTimeout\(\(\)=>window\.print\(\)/, 'Do not rely 
 assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
 assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit numbers must be unique');
 assert.match(migration, /rejection_reason text/, 'Permit workflow must store the manager correction reason');
+assert.match(migration, /workflow_history jsonb NOT NULL DEFAULT '\[\]'::jsonb/, 'Permit workflow must retain a durable history array');
+assert.match(migration, /'action', 'returned_for_correction'[\s\S]*?'reason', NEW\.rejection_reason/, 'Manager correction decisions must remain in the durable history after resubmission');
+assert.match(migration, /'action', 'approved'[\s\S]*?'actor_id', auth\.uid\(\)/, 'Manager approvals must be retained in the durable history');
+assert.match(permit, /function permitHistorySummary\(value: unknown\)/, 'Permit lists must display the recorded decision history');
 assert.match(migration, /permit_status = 'rejected' AND status = 'نیازمند اصلاح'/, 'Manager return must be a guarded state transition');
 assert.match(migration, /length\(NEW\.rejection_reason\) > 2000/, 'Correction reasons must have a bounded length');
 assert.match(migration, /rejected_by uuid REFERENCES public\.profiles\(user_id\)/, 'Manager correction decisions must snapshot the actor');
@@ -44,7 +48,7 @@ assert.match(migration, /NEW\.rejected_at := now\(\)/, 'Manager correction decis
 assert.match(permit, /rejection_reason: null/, 'A corrected permit must clear the prior return reason before resubmission');
 assert.match(permit, /permit_status: 'submitted', status: 'پیش‌نویس'/, 'A returned permit must restore the draft status before it is resubmitted');
 assert.match(migration, /IF OLD\.permit_status = 'rejected' THEN[\s\S]*?NEW\.rejected_by := NULL;[\s\S]*?NEW\.rejected_at := NULL;/, 'The database trigger must clear reviewer-only decision metadata when an issuer edits a returned permit');
-assert.match(migration, /to_jsonb\(NEW\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'\][\s\S]*?to_jsonb\(OLD\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'\]/, 'The issuer must be able to restore a returned record to draft without changing its other fields');
+assert.match(migration, /to_jsonb\(NEW\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at','workflow_history'\][\s\S]*?to_jsonb\(OLD\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at','workflow_history'\]/, 'The issuer must be able to restore a returned record to draft without changing its other fields');
 assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NULL/, 'Identity booklet number must not be required for new official permits');
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
 assert.match(migration, /OLD\.issued_by IS NOT DISTINCT FROM \(SELECT auth\.uid\(\)\)/, 'Permit approval must enforce separation of duties in the database');
