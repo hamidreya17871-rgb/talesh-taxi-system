@@ -170,7 +170,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
         <div className="mt-3 flex flex-wrap gap-2">
           {canCreate && letter.status==='draft' && <button className="btn" type="button" disabled={busy} onClick={()=>void review(letter)}><Send size={14}/> تأیید کارشناسی و ارسال به مدیر</button>}
           {canSign && letter.status==='pending_manager' && <button className="btn" type="button" disabled={busy} onClick={()=>void signAndSend(letter)}><CheckCircle2 size={14}/> امضای نهایی و ابلاغ به راننده</button>}
-          {letter.status==='sent' && <button className="btn btn-secondary" type="button" onClick={()=>printLetter(letter)}><Printer size={14}/> مشاهده و چاپ نامه امضاشده</button>}
+          {letter.status==='sent' && <button className="btn btn-secondary" type="button" onClick={()=>printLetter(letter)}><Printer size={14}/> {isDriver ? 'مشاهده و چاپ نامه امضاشده' : 'چاپ نسخه بایگانی سازمان'}</button>}
         </div>
       </article>)}</div>}
   </section>;
