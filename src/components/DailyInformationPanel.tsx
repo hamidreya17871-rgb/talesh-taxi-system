@@ -33,6 +33,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
   const [saving, setSaving] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState('');
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsProvider, setNewsProvider] = useState<Provider>('irna');
   const [newsUpdated, setNewsUpdated] = useState<string | null>(null);
   const [newsError, setNewsError] = useState(false);
   const [prayers, setPrayers] = useState<Record<string, string> | null>(null);
@@ -67,6 +68,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       const payload = await response.json() as { items?: NewsItem[]; updatedAt?: string };
       if (!Array.isArray(payload.items)) throw new Error('Invalid news response');
       setNews(payload.items);
+      setNewsProvider(selected);
       setNewsUpdated(payload.updatedAt ?? new Date().toISOString());
       setNewsError(false);
     } catch {
@@ -121,7 +123,6 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       setSettingsMessage('ذخیره منبع خبر انجام نشد؛ دسترسی مدیر سامانه را بررسی کنید.');
     } else {
       setSettingsMessage('منبع خبر برای همه کاربران سامانه ذخیره شد.');
-      setNews([]);
       void loadNews(provider);
     }
   }
@@ -168,7 +169,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
             {settingsMessage && <p className="w-full text-xs text-ink-600">{settingsMessage}</p>}
           </div>
         )}
-        {newsError && news.length > 0 && <p className="text-xs text-amber-700">اتصال به منبع خبر برقرار نشد؛ آخرین خبرهای دریافت‌شده نمایش داده می‌شوند.</p>}
+        {newsError && news.length > 0 && <p className="text-xs text-amber-700">اتصال به منبع خبر برقرار نشد؛ آخرین خبرهای دریافت‌شده از {PROVIDERS.find(item => item.id === newsProvider)?.label ?? 'منبع قبلی'} نمایش داده می‌شوند.</p>}
         {newsError && news.length === 0 && <p className="py-5 text-center text-sm text-ink-500">دریافت اخبار موقتاً ممکن نیست؛ دوباره تلاش کنید.</p>}
         {!newsError && news.length === 0 && <p className="py-5 text-center text-sm text-ink-500">در حال دریافت آخرین خبرها…</p>}
         <div className="flex flex-col divide-y divide-ink-100">
