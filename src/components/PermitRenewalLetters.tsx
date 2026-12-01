@@ -18,7 +18,7 @@ type Renewal = {
   renewed_permit_number: string; renewed_expires_on: string; subject: string; body: string;
   status: 'draft' | 'pending_manager' | 'sent'; created_at: string;
   manager_signed_at: string | null; manager_signed_name: string | null; manager_signature_data_url: string | null;
-  drivers?: { name: string | null } | null;
+  drivers?: { name: string | null }[] | null;
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -164,7 +164,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     {letters.length === 0 ? <p className="py-6 text-center text-sm text-ink-600">{isDriver ? 'هنوز نامه تمدیدی برای شما ابلاغ نشده است.' : 'نامه تمدیدی در کارتابل وجود ندارد.'}</p> :
       <div className="grid gap-3 md:grid-cols-2">{letters.map(letter=><article key={letter.id} className="rounded-xl border border-ink-200 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{letter.subject}</b><span className="rounded-full bg-ink-100 px-2 py-1 text-xs">{letter.status==='draft'?'پیش‌نویس':letter.status==='pending_manager'?'در انتظار امضای مدیر':'ابلاغ‌شده'}</span></div>
-        {!isDriver && <p className="mt-2 text-sm text-ink-600">گیرنده: {letter.drivers?.name ?? 'راننده'} · شماره تمدیدی: {letter.renewed_permit_number}</p>}
+        {!isDriver && <p className="mt-2 text-sm text-ink-600">گیرنده: {letter.drivers?.[0]?.name ?? 'راننده'} · شماره تمدیدی: {letter.renewed_permit_number}</p>}
         <p className="mt-2 text-xs text-ink-600">اعتبار جدید تا: {formatPersianDate(letter.renewed_expires_on)}</p>
         <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body}</p>
         <div className="mt-3 flex flex-wrap gap-2">
