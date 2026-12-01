@@ -22,7 +22,12 @@ assert.match(permit, /\['تاریخ صدور', row\.issued_on/, 'The permit must
 assert.match(permit, /محل کاربری/, 'Vehicle field label must match the approved permit template');
 assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the official template is missing');
 assert.match(permit, /const template = new Image\(\)[\s\S]*template\.onload = \(\) => \{ if \(active\) setTemplateAvailable\(true\); \}/, 'Official template availability must be detected before the preview modal renders');
-assert.match(permit, /disabled=\{!templateAvailable\}/, 'Print button must remain disabled until the template loads');
+assert.match(permit, /disabled=\{!templateAvailable \|\| \(row\.id !== 'sample-preview' && row\.permit_status !== 'approved'\)\}/, 'Official print must remain disabled for every non-approved real permit');
+assert.match(permit, /row\.id !== 'sample-preview' && row\.permit_status !== 'approved'/, 'Print handler must reject unofficial permit printing even if invoked outside the button');
+assert.match(permit, /function returnForCorrection\(row: Row\)/, 'Manager must be able to return a submitted permit for correction');
+assert.match(permit, /rejection_reason: reason/, 'The correction reason must be persisted with the return decision');
+assert.match(permit, /if \(!canIssue \|\| \(row\.permit_status != null && row\.permit_status !== 'legacy'\)\)/, 'Legacy records without the new status column must remain editable');
+assert.match(permit, /\}\.eq\('id', legacyEditing\.id\)\.select\('id'\)\.single\(\)/, 'Legacy update must target the selected row without requiring a missing permit_status column');
 assert.match(permit, /<img class="template" src="\$\{new URL\(TEMPLATE_URL, window\.location\.origin\)\.toString\(\)\}"/, 'Print window must resolve the official template against the current app origin before printing');
 assert.match(permit, /class="print-toolbar"[\s\S]*چاپ \/ ذخیره PDF/, 'Print preview must expose an explicit print and PDF action');
 assert.match(permit, /onclick="window\.focus\(\);window\.print\(\)"/, 'Printing must start from a direct user click for mobile browser compatibility');
@@ -30,6 +35,9 @@ assert.match(permit, /class="print-help"[\s\S]*ذخیره به‌صورت PDF/, 
 assert.doesNotMatch(permit, /setTimeout\(\(\)=>window\.print\(\)/, 'Do not rely on an automatic print call after page load');
 assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
 assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit numbers must be unique');
+assert.match(migration, /rejection_reason text/, 'Permit workflow must store the manager correction reason');
+assert.match(migration, /permit_status = 'rejected' AND status = 'نیازمند اصلاح'/, 'Manager return must be a guarded state transition');
+assert.match(migration, /length\(NEW\.rejection_reason\) > 2000/, 'Correction reasons must have a bounded length');
 assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NULL/, 'Identity booklet number must not be required for new official permits');
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
 assert.match(migration, /OLD\.issued_by IS NOT DISTINCT FROM \(SELECT auth\.uid\(\)\)/, 'Permit approval must enforce separation of duties in the database');
