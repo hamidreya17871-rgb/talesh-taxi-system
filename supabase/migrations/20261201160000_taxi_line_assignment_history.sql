@@ -1,0 +1,114 @@
+-- Preserve every driver/vehicle assignment to a taxi line as dated history.
+CREATE TABLE IF NOT EXISTS public.taxi_line_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  driver_id uuid NOT NULL REFERENCES public.drivers(id) ON DELETE RESTRICT,
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
+  line_id uuid NOT NULL REFERENCES public.taxi_lines(id) ON DELETE RESTRICT,
+  valid_from timestamptz NOT NULL DEFAULT now(),
+  valid_to timestamptz,
+  reason text,
+  assigned_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (valid_to IS NULL OR valid_to > valid_from),
+  CHECK (reason IS NULL OR char_length(trim(reason)) BETWEEN 1 AND 1000)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS taxi_line_assignments_one_active_driver_idx
+  ON public.taxi_line_assignments(driver_id) WHERE valid_to IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS taxi_line_assignments_one_active_vehicle_idx
+  ON public.taxi_line_assignments(vehicle_id) WHERE valid_to IS NULL;
+CREATE INDEX IF NOT EXISTS taxi_line_assignments_line_history_idx
+  ON public.taxi_line_assignments(line_id, valid_from DESC);
+CREATE INDEX IF NOT EXISTS taxi_line_assignments_driver_history_idx
+  ON public.taxi_line_assignments(driver_id, valid_from DESC);
+CREATE INDEX IF NOT EXISTS taxi_line_assignments_vehicle_history_idx
+  ON public.taxi_line_assignments(vehicle_id, valid_from DESC);
+
+ALTER TABLE public.taxi_line_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.taxi_line_assignments FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.taxi_line_assignments TO authenticated;
+
+DROP POLICY IF EXISTS taxi_line_assignments_staff_read ON public.taxi_line_assignments;
+CREATE POLICY taxi_line_assignments_staff_read ON public.taxi_line_assignments
+  FOR SELECT TO authenticated
+  USING (public.current_app_role() IN ('manager','expert','admin'));
+DROP POLICY IF EXISTS taxi_line_assignments_driver_read_own ON public.taxi_line_assignments;
+CREATE POLICY taxi_line_assignments_driver_read_own ON public.taxi_line_assignments
+  FOR SELECT TO authenticated
+  USING (driver_id = public.current_driver_id());
+
+CREATE OR REPLACE FUNCTION public.assign_vehicle_to_taxi_line(
+  p_driver_id uuid,
+  p_vehicle_id uuid,
+  p_line_id uuid,
+  p_reason text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $$
+DECLARE
+  v_role text;
+  v_driver_name text;
+  v_assignment_id uuid;
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  v_role := public.current_app_role();
+  IF v_role NOT IN ('manager','expert','admin') THEN
+    RAISE EXCEPTION 'Only authorized organization staff may assign vehicles to taxi lines';
+  END IF;
+  IF p_driver_id IS NULL OR p_vehicle_id IS NULL OR p_line_id IS NULL THEN
+    RAISE EXCEPTION 'Driver, vehicle and taxi line are required';
+  END IF;
+  IF p_reason IS NOT NULL AND char_length(trim(p_reason)) > 1000 THEN
+    RAISE EXCEPTION 'Assignment reason is too long';
+  END IF;
+
+  SELECT d.name INTO v_driver_name
+  FROM public.drivers AS d
+  WHERE d.id = p_driver_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Driver record was not found'; END IF;
+
+  PERFORM 1 FROM public.vehicles AS v WHERE v.id = p_vehicle_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle record was not found'; END IF;
+
+  PERFORM 1 FROM public.taxi_lines AS l WHERE l.id = p_line_id AND l.is_active FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Taxi line is not active or was not found'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.taxi_line_assignments AS a
+    WHERE (a.driver_id = p_driver_id OR a.vehicle_id = p_vehicle_id)
+      AND a.valid_to IS NULL
+      AND a.valid_from >= v_now
+  ) THEN
+    RAISE EXCEPTION 'A current assignment has an invalid start time';
+  END IF;
+
+  UPDATE public.taxi_line_assignments
+  SET valid_to = v_now
+  WHERE (driver_id = p_driver_id OR vehicle_id = p_vehicle_id)
+    AND valid_to IS NULL;
+
+  -- Keep the current vehicle-driver link aligned with the assignment history.
+  UPDATE public.vehicles
+  SET driver_id = NULL, driver_name = NULL
+  WHERE driver_id = p_driver_id AND id <> p_vehicle_id;
+
+  UPDATE public.vehicles
+  SET driver_id = p_driver_id, driver_name = v_driver_name
+  WHERE id = p_vehicle_id;
+
+  INSERT INTO public.taxi_line_assignments
+    (driver_id, vehicle_id, line_id, valid_from, reason, assigned_by)
+  VALUES
+    (p_driver_id, p_vehicle_id, p_line_id, v_now, NULLIF(trim(p_reason), ''), auth.uid())
+  RETURNING id INTO v_assignment_id;
+
+  RETURN v_assignment_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.assign_vehicle_to_taxi_line(uuid, uuid, uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assign_vehicle_to_taxi_line(uuid, uuid, uuid, text) TO authenticated;
