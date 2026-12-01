@@ -11,7 +11,8 @@ const secretariat = read('../src/components/SecretariatPage.tsx');
 
 assert.match(app, /profile\.role === 'admin'\s*\? roleItems\s*:/, 'admin navigation must include all role workspaces');
 assert.match(app, /profile\.is_disciplinary_committee && profile\.is_secretariat_expert !== true/, 'dual-specialty experts must not be forced into the committee landing page');
-assert.match(secretariat, /const isCommitteeOnly = profile\.role === 'expert' && Boolean\(profile\.is_disciplinary_committee\) && profile\.is_secretariat_expert !== true/, 'secretariat specialists with committee access must still see the secretariat workspace');
+assert.match(secretariat, /const isCommitteeOnly = profile\.role === 'expert' && Boolean\(profile\.is_disciplinary_committee\) && profile\.is_secretariat_expert !== true/, 'committee-only experts must remain in the committee workspace');
+assert.doesNotMatch(secretariat, /\{\(profile\.is_disciplinary_committee \|\| profile\.role === 'admin'\) && <DisciplinaryCommitteePanel/, 'secretariat must not embed the disciplinary committee panel');
 assert.match(app, /<DisciplinaryManagerApprovalPanel profile=\{profile\} \/>/, 'admin must see manager approval inbox');
 assert.match(app, /<DisciplinaryCommitteePanel profile=\{profile\} \/>/, 'admin must see committee inbox');
 assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'admin must be offered expert letter review');
