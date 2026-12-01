@@ -162,3 +162,18 @@ assert.match(archiveRestoreMigration, /action IN \\('uploaded','archived','resto
 assert.match(archiveRestoreMigration, /Committee-only staff may restore committee documents only/, 'Committee-only accounts must not restore other archive categories');
 assert.match(archiveRestoreMigration, /GRANT EXECUTE ON FUNCTION public\\.restore_archive_document/, 'Restoration must be performed through the guarded function');
 console.log('Archive restoration and document classification regression checks passed.');
+
+const ownershipTransferMigration = await readFile(new URL('../supabase/migrations/20261201180000_vehicle_ownership_transfer_history.sql', import.meta.url), 'utf8');
+const ownershipTransferPanel = await readFile(new URL('../src/components/VehicleOwnershipTransferPanel.tsx', import.meta.url), 'utf8');
+assert.match(ownershipTransferMigration, /vehicle_ownership_transfers/, 'Vehicle ownership changes must be retained in a dedicated history table');
+assert.match(ownershipTransferMigration, /previous_driver_name_snapshot[\\s\\S]*new_driver_name_snapshot/, 'Transfer history must preserve both outgoing and incoming driver names');
+assert.match(ownershipTransferMigration, /vehicle_plate_snapshot[\\s\\S]*vehicle_model_snapshot/, 'Transfer history must preserve vehicle identity snapshots');
+assert.match(ownershipTransferMigration, /ON DELETE RESTRICT/, 'Vehicle and incoming driver history must not be erased by record deletion');
+assert.match(ownershipTransferMigration, /REVOKE ALL ON public\\.vehicle_ownership_transfers FROM PUBLIC, anon, authenticated/, 'Transfer history must not allow direct client writes');
+assert.match(ownershipTransferMigration, /record_vehicle_ownership_transfer/, 'Ownership changes must use a guarded RPC');
+assert.match(ownershipTransferMigration, /UPDATE public\\.vehicles[\\s\\S]*SET driver_id = p_new_driver_id/, 'A recorded transfer must update the current vehicle-driver link');
+assert.match(ownershipTransferPanel, /record_vehicle_ownership_transfer/, 'The transfer UI must call the guarded ownership transfer RPC');
+assert.match(ownershipTransferPanel, /تاریخچه انتقال مالکیت/, 'The archive must expose dated ownership history');
+assert.match(upload, /relatedDriverId/, 'Ownership transfer archive documents must optionally link the associated driver');
+assert.match(archivePage, /VehicleOwnershipTransferPanel/, 'Ownership transfer history must be integrated into the archive page');
+console.log('Vehicle ownership transfer history regression checks passed.');
