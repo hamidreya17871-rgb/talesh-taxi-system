@@ -50,7 +50,7 @@ export async function onRequestGet({ request }) {
   const provider = PROVIDERS[providerId];
   if (!provider) {
     return new Response(JSON.stringify({ error: 'منبع خبر نامعتبر است' }), {
-      status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Vary': 'Origin' },
     });
   }
 
@@ -69,6 +69,9 @@ export async function onRequestGet({ request }) {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
         'X-Content-Type-Options': 'nosniff',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Vary': 'Origin',
       },
     });
   } catch {
@@ -77,4 +80,17 @@ export async function onRequestGet({ request }) {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
     });
   }
+}
+
+export async function onRequestOptions() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Accept',
+      'Access-Control-Max-Age': '86400',
+      'Vary': 'Origin',
+    },
+  });
 }
