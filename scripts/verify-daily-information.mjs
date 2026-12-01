@@ -48,6 +48,9 @@ try {
   assert.match(migration, /char_length\(letter_body\) <= 20000/);
   assert.match(migration, /jsonb_array_length\(attachments\) <= 20/);
   assert.match(dispatch, /recipient_driver_id: selectedDriver/);
+  assert.match(dispatch, /eq\('role', 'driver'\)/);
+  assert.match(dispatch, /eq\('is_active', true\)/);
+  assert.match(dispatch, /eq\('approval_status', 'approved'\)/);
   assert.match(dispatch, /message_type: 'official_letter'/);
   assert.match(dispatch, /letter\.status === 'صادر شده'/);
   assert.match(driverInbox, /driver_message_reads/);
