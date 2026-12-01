@@ -17,7 +17,7 @@ type LineDraft = { code: string; name: string; origin: string; destination: stri
 const EMPTY: LineDraft = { code: '', name: '', origin: '', destination: '', operating_type: 'خطی', capacity: '', notes: '' };
 
 export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void }) {
-  const canManage = profile.role === 'manager' || profile.role === 'admin' || profile.role === 'expert';
+  const canManage = profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && !profile.is_disciplinary_committee);
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
