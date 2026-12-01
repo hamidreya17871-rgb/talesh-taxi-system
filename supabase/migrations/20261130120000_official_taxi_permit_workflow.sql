@@ -488,7 +488,8 @@ BEGIN
       NEW.rejected_at := NULL;
       NEW.workflow_history := COALESCE(OLD.workflow_history, '[]'::jsonb)
         || jsonb_build_array(jsonb_build_object(
-          'action', 'approved', 'actor_id', auth.uid(), 'at', now()
+          'action', CASE WHEN NEW.replaces_license_id IS NOT NULL THEN 'replacement_approved' ELSE 'approved' END,
+          'actor_id', auth.uid(), 'at', now()
         ));
     ELSE
       IF NEW.status IS DISTINCT FROM 'نیازمند اصلاح'
