@@ -66,7 +66,10 @@ jobs:
           curl --fail --silent --show-error -D /tmp/talesh-report-headers.txt http://127.0.0.1:3000/report.html -o /tmp/talesh-report.html
           grep -qi '^content-type: text/html' /tmp/talesh-report-headers.txt
           grep -q 'سازمان حمل‌ونقل و تاکسیرانی تالش' /tmp/talesh-report.html
-          grep -q 'citizen_violation_reports' /tmp/talesh-report.html
+          grep -q 'submit_citizen_violation_report' /tmp/talesh-report.html
+          grep -q 'lookup_citizen_report_status' /tmp/talesh-report.html
+          grep -q 'citizen_service_surveys' /tmp/talesh-report.html
+          grep -q 'لیست کرایه' /tmp/talesh-report.html
           curl --fail --silent --show-error -D /tmp/talesh-logo-headers.txt http://127.0.0.1:3000/talesh-taxi-logo.webp -o /tmp/talesh-logo.webp
           grep -qi '^content-type: image/webp' /tmp/talesh-logo-headers.txt
           test -s /tmp/talesh-logo.webp
