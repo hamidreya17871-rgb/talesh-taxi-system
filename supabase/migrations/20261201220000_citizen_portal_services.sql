@@ -65,7 +65,17 @@ CREATE POLICY citizen_submit_service_survey
 DROP POLICY IF EXISTS staff_read_service_surveys ON public.citizen_service_surveys;
 CREATE POLICY staff_read_service_surveys
   ON public.citizen_service_surveys FOR SELECT TO authenticated
-  USING (public.current_app_role() IN ('manager','admin','expert'));
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND COALESCE(p.is_disciplinary_committee,false) = true
+      )
+    )
+  );
 
 GRANT SELECT ON public.organization_announcements TO anon;
 DROP POLICY IF EXISTS public_read_published_fare_lists ON public.organization_announcements;
