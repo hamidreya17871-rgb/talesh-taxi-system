@@ -34,6 +34,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
   const [assistantAssignments, setAssistantAssignments] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [loadWarning, setLoadWarning] = useState('');
 
   const load = useCallback(async () => {
     if (!driverId) {
@@ -43,6 +44,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
     }
     setLoading(true);
     setLoadError('');
+    setLoadWarning('');
     try {
       const [driverResult, vehicleResult] = await Promise.all([
         supabase.from('drivers').select('*').eq('id', driverId).maybeSingle(),
@@ -55,6 +57,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
       archiveQuery = vehicleIds.length
         ? archiveQuery.or('driver_id.eq.' + driverId + ',vehicle_id.in.(' + vehicleIds.join(',') + ')')
         : archiveQuery.eq('driver_id', driverId);
+      if (!driverResult.data) throw new Error('driver not found');
       const [licenseResult, documentResult, violationResult, archiveResult, transferResult, assistantResult] = await Promise.all([
         supabase.from('licenses').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         supabase.from('documents').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
@@ -63,8 +66,11 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
         supabase.from('vehicle_ownership_transfers').select('*').or('previous_driver_id.eq.' + driverId + ',new_driver_id.eq.' + driverId).order('effective_on', { ascending: false }).limit(100),
         supabase.from('vehicle_assistant_drivers').select('*').eq('driver_id', driverId).order('valid_from', { ascending: false }).limit(100),
       ]);
-      const failed = [driverResult, vehicleResult, licenseResult, documentResult, violationResult, archiveResult, transferResult, assistantResult].find(result => result.error);
-      if (failed?.error) throw failed.error;
+      const optionalResults = [
+        ['پروانه‌ها', licenseResult], ['مدارک تکمیلی', documentResult], ['تخلفات', violationResult],
+        ['اسناد بایگانی', archiveResult], ['سوابق انتقال مالکیت', transferResult], ['سوابق راننده کمکی', assistantResult],
+      ] as const;
+      const unavailable = optionalResults.filter(([, result]) => result.error).map(([label]) => label);
       setDriver((driverResult.data as Row | null) ?? null);
       setVehicles(linkedVehicles.sort((a, b) => rowNumber(a.taxi_row_no) - rowNumber(b.taxi_row_no)));
       setLicenses((licenseResult.data ?? []) as Row[]);
@@ -73,6 +79,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
       setArchiveDocs((archiveResult.data ?? []) as ArchiveDocument[]);
       setTransfers((transferResult.data ?? []) as Row[]);
       setAssistantAssignments((assistantResult.data ?? []) as Row[]);
+      if (unavailable.length) setLoadWarning('برخی سوابق جانبی در دسترس نیستند: ' + unavailable.join('، ') + '. اطلاعات اصلی راننده و خودرو نمایش داده شده است.');
     } catch {
       setLoadError('دریافت پرونده کامل انجام نشد. ممکن است مهاجرت‌های بایگانی یا سطح دسترسی هنوز اعمال نشده باشد.');
       onNotify('دریافت پرونده راننده کامل نشد.', 'error');
@@ -117,6 +124,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
       {!driverId && <p className="text-sm text-ink-600">برای مشاهده سوابق، یک راننده را انتخاب کنید.</p>}
       {loading && <p className="text-sm text-ink-600">در حال گردآوری پرونده…</p>}
       {loadError && <p role="alert" className="text-sm text-error-600">{loadError}</p>}
+      {loadWarning && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{loadWarning}</p>}
       {driverId && !loading && !loadError && driver && (
         <>
           <div className="rounded-xl border border-ink-100 p-3">
