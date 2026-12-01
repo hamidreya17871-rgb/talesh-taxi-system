@@ -28,7 +28,7 @@ assert.match(permit, /function returnForCorrection\(row: Row\)/, 'Manager must b
 assert.match(permit, /rejection_reason: reason/, 'The correction reason must be persisted with the return decision');
 assert.match(permit, /permit_status: String\(row\.permit_status \?\? 'legacy'\)/, 'Rows from the old database schema must be normalized as legacy records');
 assert.match(permit, /if \(!canIssue \|\| row\.permit_status !== 'legacy'\)/, 'Legacy records must remain editable even while the new workflow schema is unavailable');
-assert.match(permit, /\}\.eq\('id', legacyEditing\.id\)\.select\('id'\)\.single\(\)/, 'Legacy update must target the selected row without requiring a missing permit_status column');
+assert.match(permit, /\}\)\.eq\('id', legacyEditing\.id\)\.select\('id'\)\.single\(\)/, 'Legacy update must target the selected row without requiring a missing permit_status column');
 assert.match(permit, /<img class="template" src="\$\{new URL\(TEMPLATE_URL, window\.location\.origin\)\.toString\(\)\}"/, 'Print window must resolve the official template against the current app origin before printing');
 assert.match(permit, /class="print-toolbar"[\s\S]*چاپ \/ ذخیره PDF/, 'Print preview must expose an explicit print and PDF action');
 assert.match(permit, /onclick="window\.focus\(\);window\.print\(\)"/, 'Printing must start from a direct user click for mobile browser compatibility');
