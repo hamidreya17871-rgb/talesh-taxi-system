@@ -106,4 +106,4 @@ assert.match(announcements, /\.upload\(attachmentPath, file/, 'Staff must be abl
 assert.match(announcements, /\.delete\(\)\.eq\('id', item\.id\)/, 'Managers must be able to delete published announcements');
 assert.match(appSource, /<AnnouncementBoard profile=\{profile\} onNotify=\{showToast\} \/>/, 'Announcements must be accessible in the main inbox and driver view');
 assert.match(fleetConfigSource, /label: 'پیام‌ها و اعلان‌ها'/, 'Navigation must expose messages and announcements');
-console.log('Permit, renewal and announcements workflow regression checks passed.');
+console.log('Permit, renewal, organization announcements and archive printing regression checks passed.');
