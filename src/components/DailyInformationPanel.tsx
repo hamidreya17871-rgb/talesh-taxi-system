@@ -29,6 +29,7 @@ const persianTime = (date: Date) => new Intl.DateTimeFormat('fa-IR', {
 export default function DailyInformationPanel({ canManage }: { canManage: boolean }) {
   const [now, setNow] = useState(() => new Date());
   const [provider, setProvider] = useState<Provider>('irna');
+  const [selectedProvider, setSelectedProvider] = useState<Provider>('irna');
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState('');
@@ -55,6 +56,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       if (!active) return;
       if (!error && data && ['irna', 'isna', 'mehr'].includes(data.news_provider)) {
         setProvider(data.news_provider as Provider);
+        setSelectedProvider(data.news_provider as Provider);
       }
       setSettingsLoaded(true);
     })();
@@ -114,7 +116,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     }
     const { error } = await supabase.from('daily_information_settings').upsert({
       id: 'default',
-      news_provider: provider,
+      news_provider: selectedProvider,
       updated_by: authData.user.id,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
@@ -123,7 +125,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       setSettingsMessage('ذخیره منبع خبر انجام نشد؛ دسترسی مدیر سامانه را بررسی کنید.');
     } else {
       setSettingsMessage('منبع خبر برای همه کاربران سامانه ذخیره شد.');
-      void loadNews(provider);
+      setProvider(selectedProvider);
     }
   }
 
@@ -162,7 +164,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         {canManage && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-ink-50 p-2">
             <label htmlFor="daily-news-provider" className="text-xs text-ink-600">خبرگزاری منتخب مدیر سامانه</label>
-            <select id="daily-news-provider" className="field-input min-w-[190px] flex-1" value={provider} onChange={event => setProvider(event.target.value as Provider)}>
+            <select id="daily-news-provider" className="field-input min-w-[190px] flex-1" value={selectedProvider} onChange={event => setSelectedProvider(event.target.value as Provider)}>
               {PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
             <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => void saveProvider()}><Save size={14} />{saving ? 'در حال ذخیره…' : 'ذخیره منبع'}</button>
