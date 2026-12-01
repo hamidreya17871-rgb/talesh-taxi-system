@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { MapPinned, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { MapPinned, Plus, RefreshCw, Save } from 'lucide-react';
 import type { Profile } from '@/lib/staff';
 import { supabase } from '@/lib/supabase';
 
@@ -11,7 +11,8 @@ type Line = {
 };
 type Station = { id: string; line_id: string; name: string; sequence_no: number; is_active: boolean };
 
-const EMPTY = { code: '', name: '', origin: '', destination: '', operating_type: 'خطی' as const, capacity: '', notes: '' };
+type LineDraft = { code: string; name: string; origin: string; destination: string; operating_type: 'خطی' | 'گردشی' | 'ویژه'; capacity: string; notes: string };
+const EMPTY: LineDraft = { code: '', name: '', origin: '', destination: '', operating_type: 'خطی', capacity: '', notes: '' };
 
 export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void }) {
   const canManage = profile.role === 'manager' || profile.role === 'admin' || profile.role === 'expert';
@@ -72,12 +73,6 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
     await load();
   }
 
-  async function deleteLine(line: Line) {
-    if (!canDelete || !window.confirm('خط و ایستگاه‌های وابسته حذف شوند؟ این عملیات قابل بازگشت نیست.')) return;
-    const { error: deleteError } = await supabase.from('taxi_lines').delete().eq('id', line.id);
-    if (deleteError) { onNotify('حذف خط انجام نشد.', 'error'); return; }
-    onNotify('خط حذف شد'); await load();
-  }
 
   async function toggleStation(station: Station) {
     const { error: updateError } = await supabase.from('taxi_line_stations').update({ is_active: !station.is_active }).eq('id', station.id);
@@ -106,7 +101,7 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
       {line.capacity!==null&&<p className="text-xs text-ink-600">ظرفیت پیش‌بینی‌شده: {line.capacity}</p>}
       <div className="rounded-lg bg-ink-50 p-3"><h4 className="mb-2 text-sm font-bold">ایستگاه‌ها</h4>{line.taxi_line_stations?.length?line.taxi_line_stations.map(st=><div key={st.id} className="flex items-center justify-between border-t border-ink-200 py-2 first:border-0"><span className="text-sm">{st.sequence_no}. {st.name}</span><button type="button" className="text-xs text-brand-700" disabled={!canManage} onClick={()=>void toggleStation(st)}>{st.is_active?'فعال':'غیرفعال'}</button></div>):<p className="text-xs text-ink-600">ایستگاهی ثبت نشده است.</p>}
       {canManage&&<div className="flex gap-2"><input className="field-input min-w-0 flex-1" placeholder="نام ایستگاه جدید" maxLength={160} value={stationDraft[line.id]??''} onChange={e=>setStationDraft(cur=>({...cur,[line.id]:e.target.value}))}/><button type="button" className="btn" disabled={busy||!(stationDraft[line.id]??'').trim()} onClick={()=>void addStation(line)}><Plus size={15}/></button></div>}</div>
-      {canManage&&<div className="flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>editLine(line)}>ویرایش</button><button type="button" className="btn btn-secondary" onClick={()=>void toggleLine(line)}>{line.is_active?'غیرفعال‌سازی':'فعال‌سازی'}</button>{canDelete&&<button type="button" className="btn btn-secondary" onClick={()=>void deleteLine(line)}><Trash2 size={15}/> حذف</button>}</div>}
+      {canManage&&<div className="flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>editLine(line)}>ویرایش</button><button type="button" className="btn btn-secondary" onClick={()=>void toggleLine(line)}>{line.is_active?'غیرفعال‌سازی':'فعال‌سازی'}</button></div>}
     </article>)}</div>
   </section>;
 }
