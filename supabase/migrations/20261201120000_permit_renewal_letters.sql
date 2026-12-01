@@ -42,7 +42,6 @@ CREATE INDEX IF NOT EXISTS permit_renewal_staff_queue_idx
 ALTER TABLE public.permit_renewal_letters ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.permit_renewal_letters FROM anon;
 GRANT SELECT, INSERT, UPDATE ON public.permit_renewal_letters TO authenticated;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 
 CREATE POLICY permit_renewal_staff_read ON public.permit_renewal_letters
   FOR SELECT TO authenticated
