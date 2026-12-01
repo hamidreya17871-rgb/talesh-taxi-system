@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { CarFront, FileText, RefreshCw } from 'lucide-react';
 import { ARCHIVE_BUCKET, ARCHIVE_DOCUMENT_TYPE_LABELS, type ArchiveDocument } from '@/lib/archive';
 import { formatPersianDate } from '@/lib/format';
+import VehicleAssistantDrivers from '@/components/VehicleAssistantDrivers';
+import type { ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
+import type { Profile } from '@/lib/staff';
 import { supabase } from '@/lib/supabase';
 
 type Row = Record<string, unknown> & { id: string };
 type Vehicle = Row & { plate: string | null; model: string | null; taxi_row_no: string | null; driver_id: string | null };
-type Props = { onNotify: (message: string, kind?: 'success' | 'error') => void };
+type Props = { drivers: ArchiveOwnerOption[]; profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
 
 function show(value: unknown): string {
   return value === null || value === undefined || value === '' ? '—' : String(value);
@@ -20,7 +23,7 @@ function date(value: unknown): string {
   return typeof value === 'string' && value ? formatPersianDate(value) : '—';
 }
 
-export default function VehicleDossier({ onNotify }: Props) {
+export default function VehicleDossier({ drivers, profile, onNotify }: Props) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehicleId, setVehicleId] = useState('');
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
@@ -130,6 +133,7 @@ export default function VehicleDossier({ onNotify }: Props) {
             <Info label="وضعیت راننده" value={show(driver.status)}/>
           </div> : <p className="text-sm text-ink-600">راننده‌ای به این خودرو متصل نیست.</p>}
         </div>
+        <VehicleAssistantDrivers vehicleId={vehicle.id} primaryDriverId={vehicle.driver_id} drivers={drivers} profile={profile} onNotify={onNotify} />
         <Records title="سوابق خطوط و ایستگاه‌ها" count={assignments.length}>
           {assignments.map(row => <Record key={row.id} title={show(row.line_name_snapshot)} detail={'کد خط: ' + show(row.line_code_snapshot) + ' · راننده: ' + show(row.driver_name_snapshot)} dateText={date(row.valid_from) + ' تا ' + (row.valid_to ? date(row.valid_to) : 'اکنون')}/>)}
         </Records>
