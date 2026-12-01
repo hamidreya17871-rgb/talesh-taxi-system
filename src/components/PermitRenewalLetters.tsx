@@ -83,9 +83,10 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       return;
     }
     setBusy(true);
+    const letterBody = body.replace('با شماره — تا تاریخ —', `با شماره ${newNumber.trim()} تا تاریخ ${formatPersianDate(newExpiry)}`);
     const { error } = await supabase.from('permit_renewal_letters').insert({
       permit_id: selected.id, driver_id: selected.driver_id, renewed_permit_number: newNumber.trim(),
-      renewed_expires_on: newExpiry, subject: subject.trim(), body: body.trim(), status: 'draft',
+      renewed_expires_on: newExpiry, subject: subject.trim(), body: letterBody.trim(), status: 'draft',
       created_by: profile.user_id,
     });
     setBusy(false);
