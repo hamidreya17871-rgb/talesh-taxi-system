@@ -39,7 +39,7 @@
     <label>شماره تاکسی یا مشخصات خودرو (در صورت اطلاع)
       <input name="taxi_identifier" maxlength="80">
     </label>
-    <label>محل و زمان تقریبی وقوع
+    <label>محل وقوع / محدوده مرتبط با موضوع
       <input name="location" required minlength="3" maxlength="240">
     </label>
     <label>شرح گزارش
@@ -48,9 +48,38 @@
     <label class="trap" aria-hidden="true">وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label>
     <label class="consent"><input name="consent" type="checkbox" required><span>با ثبت این فرم موافقم نام و شماره موبایلم برای بررسی و پیگیری این گزارش توسط کارکنان مجاز تاکسیرانی تالش نگهداری و استفاده شود.</span></label>
     <div id="status" class="status" role="status" aria-live="polite"></div>
-    <button id="submit" type="submit">ثبت گزارش</button>
+    <button id="submit" type="submit">ثبت گزارش / پیشنهاد</button>
     <p class="hint">ثبت گزارش به‌معنای اثبات تخلف نیست؛ موضوع پس از بررسی کارشناسی تعیین تکلیف می‌شود.</p>
   </form>
+  <section style="border-top:1px solid #e5eee9;margin-top:24px;padding-top:20px">
+    <h2 style="font-size:17px">پیگیری شکایت یا پیشنهاد</h2>
+    <p class="hint">کد پیگیری ۱۰ رقمی و همان شماره موبایلی را وارد کنید که هنگام ثبت ارائه دادید.</p>
+    <form id="tracking-form">
+      <label>کد پیگیری<input name="tracking_code" required minlength="10" maxlength="10" dir="ltr" autocomplete="off"></label>
+      <label>شماره موبایل ثبت‌شده<input name="phone" required type="tel" inputmode="tel" dir="ltr" maxlength="16" placeholder="09123456789"></label>
+      <div id="tracking-status" class="status" role="status" aria-live="polite"></div>
+      <button type="submit">پیگیری وضعیت</button>
+    </form>
+  </section>
+  <section style="border-top:1px solid #e5eee9;margin-top:24px;padding-top:20px">
+    <h2 style="font-size:17px">نظرسنجی خدمات تاکسیرانی</h2>
+    <form id="survey-form">
+      <label>موضوع نظرسنجی
+        <select name="topic"><option>رضایت کلی</option><option>رفتار رانندگان</option><option>کیفیت خودروها</option><option>نرخ کرایه</option><option>پاسخ‌گویی سازمان</option></select>
+      </label>
+      <label>امتیاز شما از ۱ تا ۵
+        <select name="rating" required><option value="5">۵ - عالی</option><option value="4">۴ - خوب</option><option value="3">۳ - متوسط</option><option value="2">۲ - ضعیف</option><option value="1">۱ - بسیار ضعیف</option></select>
+      </label>
+      <label>توضیح یا پیشنهاد (اختیاری)<textarea name="comment" maxlength="1000"></textarea></label>
+      <div id="survey-status" class="status" role="status" aria-live="polite"></div>
+      <button type="submit">ثبت نظر در نظرسنجی</button>
+    </form>
+  </section>
+  <section style="border-top:1px solid #e5eee9;margin-top:24px;padding-top:20px">
+    <h2 style="font-size:17px">آخرین فهرست نرخ کرایه</h2>
+    <p class="hint">فقط فهرست‌های کرایه‌ای که سازمان به‌صورت عمومی منتشر کرده نمایش داده می‌شود.</p>
+    <div id="fare-list" class="hint">در حال دریافت فهرست نرخ‌ها…</div>
+  </section>
   <footer>اطلاعات تماس فقط برای پیگیری و رسیدگی اداری استفاده می‌شود.</footer>
 </main>
 <script>
@@ -87,7 +116,8 @@
       'عدم رعایت مقررات و مسیر',
       'وضعیت نامناسب خودرو',
       'سوار نکردن مسافر',
-      'سایر موارد'
+      'سایر موارد',
+      'پیشنهاد شهروندی'
     ];
 
     if (fullName.length < 2 || fullName.length > 120) {
@@ -133,19 +163,105 @@
           'apikey': SUPABASE_KEY,
           'Authorization': 'Bearer ' + SUPABASE_KEY,
           'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
+          'Prefer': 'return=representation'
         },
         body: JSON.stringify(row)
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      form.innerHTML = '<div class="status ok" style="display:block;text-align:center;padding:20px"><strong>گزارش شما با موفقیت ثبت شد.</strong><br>گزارش برای بررسی به واحد تاکسیرانی ارسال شد.</div><button type="button" onclick="location.reload()">ثبت گزارش دیگر</button>';
+      const inserted = await response.json();
+      const trackingCode = inserted?.[0]?.tracking_code;
+      form.innerHTML = '<div class="status ok" style="display:block;text-align:center;padding:20px"><strong>گزارش / پیشنهاد شما ثبت شد.</strong><br>کد پیگیری شما: <strong dir="ltr">' + String(trackingCode || 'در دسترس نیست') + '</strong><br>این کد را برای پیگیری نزد خود نگه دارید.</div><button type="button" onclick="location.reload()">ثبت مورد دیگر</button>';
     } catch (error) {
       status.className = 'status error';
       status.textContent = 'ارسال گزارش انجام نشد. لطفاً اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
       submit.disabled = false;
       submit.textContent = 'تلاش دوباره برای ثبت';
     }
+
   });
+
+  const trackingForm = document.getElementById('tracking-form');
+  const trackingStatus = document.getElementById('tracking-status');
+  trackingForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const values = new FormData(trackingForm);
+    const code = clean(values.get('tracking_code')).toUpperCase();
+    const phone = normalizeDigits(clean(values.get('phone'))).replace(/[^0-9]/g, '');
+    trackingStatus.className = 'status';
+    if (!/^[A-Z0-9]{10}$/.test(code) || !/^09[0-9]{9}$/.test(phone)) {
+      trackingStatus.className = 'status error';
+      trackingStatus.textContent = 'کد پیگیری یا شماره موبایل معتبر نیست.';
+      return;
+    }
+    const button = trackingForm.querySelector('button');
+    button.disabled = true;
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/lookup_citizen_report_status', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_tracking_code: code, p_phone: phone })
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const result = await response.json();
+      trackingStatus.className = 'status ' + (result?.length ? 'ok' : 'error');
+      trackingStatus.textContent = result?.length
+        ? 'وضعیت: ' + result[0].status + (result[0].staff_note ? ' · آخرین توضیح سازمان: ' + result[0].staff_note : '')
+        : 'موردی با این کد پیگیری و شماره موبایل پیدا نشد.';
+    } catch {
+      trackingStatus.className = 'status error';
+      trackingStatus.textContent = 'پیگیری انجام نشد؛ اتصال اینترنت را بررسی کنید.';
+    } finally { button.disabled = false; }
+  });
+
+  const surveyForm = document.getElementById('survey-form');
+  const surveyStatus = document.getElementById('survey-status');
+  surveyForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const values = new FormData(surveyForm);
+    const row = { topic: clean(values.get('topic')), rating: Number(values.get('rating')), comment: clean(values.get('comment')) || null };
+    const button = surveyForm.querySelector('button');
+    button.disabled = true;
+    surveyStatus.className = 'status';
+    try {
+      const response = await fetch(SUPABASE_URL + '/rest/v1/citizen_service_surveys', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify(row)
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      surveyStatus.className = 'status ok';
+      surveyStatus.textContent = 'از ثبت نظر شما سپاسگزاریم.';
+      surveyForm.reset();
+    } catch {
+      surveyStatus.className = 'status error';
+      surveyStatus.textContent = 'ثبت نظر انجام نشد؛ دوباره تلاش کنید.';
+    } finally { button.disabled = false; }
+  });
+
+  const fareList = document.getElementById('fare-list');
+  (async () => {
+    try {
+      const url = SUPABASE_URL + '/rest/v1/organization_announcements?select=title,body,published_at&category=eq.' + encodeURIComponent('لیست کرایه') + '&status=eq.published&order=published_at.desc&limit=5';
+      const response = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const items = await response.json();
+      fareList.textContent = '';
+      if (!items.length) { fareList.textContent = 'هنوز فهرست نرخ کرایه‌ای برای عموم منتشر نشده است.'; return; }
+      for (const item of items) {
+        const card = document.createElement('article');
+        card.style.cssText = 'border:1px solid #e2ebe6;border-radius:12px;padding:12px;margin-top:10px;background:#f8fbf9';
+        const heading = document.createElement('strong');
+        heading.textContent = item.title;
+        const body = document.createElement('p');
+        body.style.cssText = 'white-space:pre-wrap;line-height:2;font-size:13px;margin:8px 0 0';
+        body.textContent = item.body;
+        card.append(heading, body);
+        fareList.append(card);
+      }
+    } catch {
+      fareList.textContent = 'دریافت فهرست نرخ کرایه در حال حاضر ممکن نیست.';
+    }
+  })();
 })();
 </script>
 </body>
