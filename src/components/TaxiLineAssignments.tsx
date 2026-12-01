@@ -17,7 +17,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
   profile: Profile;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
 }) {
-  const canManage = profile.role === 'manager' || profile.role === 'expert' || profile.role === 'admin';
+  const canManage = profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && !profile.is_disciplinary_committee);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [drivers, setDrivers] = useState<DriverOption[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
