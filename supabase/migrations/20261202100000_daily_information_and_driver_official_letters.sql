@@ -37,7 +37,9 @@ BEGIN
         (message_type = 'official_letter' AND recipient_driver_id IS NOT NULL
           AND letter_no IS NOT NULL AND NULLIF(btrim(letter_subject), '') IS NOT NULL
           AND NULLIF(btrim(letter_body), '') IS NOT NULL
-          AND jsonb_typeof(attachments) = 'array')
+          AND char_length(letter_body) <= 20000
+          AND jsonb_typeof(attachments) = 'array'
+          AND jsonb_array_length(attachments) <= 20)
       );
   END IF;
 END $$;
