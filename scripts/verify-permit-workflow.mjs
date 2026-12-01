@@ -437,3 +437,15 @@ assert.match(approvedDriverBookingMigration, /p\.approval_status = 'approved'/);
 assert.match(approvedDriverBookingMigration, /FOR UPDATE/);
 assert.match(approvedDriverBookingMigration, /You already have an active appointment request/);
 console.log('Approved-driver appointment booking authorization regression checks passed.');
+
+
+const driverServiceAccessHardening = await readFile(new URL('../supabase/migrations/20261201300000_tighten_driver_service_staff_access.sql', import.meta.url), 'utf8');
+assert.match(driverServiceAccessHardening, /staff_read_driver_service_requests/);
+assert.match(driverServiceAccessHardening, /staff_read_driver_service_request_events/);
+assert.match(driverServiceAccessHardening, /p\.is_active = true/);
+assert.match(driverServiceAccessHardening, /p\.approval_status = 'approved'/);
+assert.match(driverServiceAccessHardening, /is_disciplinary_committee,false\) = false/);
+assert.match(driverServiceAccessHardening, /v_is_authorized_expert/);
+assert.match(driverServiceAccessHardening, /Only the manager/);
+assert.match(driverServiceAccessHardening, /FOR UPDATE/);
+console.log('Driver service request active-staff authorization hardening regression checks passed.');
