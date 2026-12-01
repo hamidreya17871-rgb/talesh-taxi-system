@@ -86,7 +86,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
         <div className="flex items-center gap-2">
           <ShieldAlert size={19} className="text-error-500" />
           <div>
-            <h3 className="font-bold">گزارش‌های مردمی تخلفات</h3>
+            <h3 className="font-bold">شکایت‌ها و پیشنهادهای شهروندان</h3>
             <p className="text-xs text-ink-600">اطلاعات تماس فقط برای کارکنان مجاز؛ هر تغییر مرحله با شرح اقدام ثبت می‌شود.</p>
           </div>
         </div>
