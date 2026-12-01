@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Upload, X } from 'lucide-react';
+import { Camera, Upload, X } from 'lucide-react';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
@@ -158,7 +158,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
           </div>
 
           <div className="flex flex-col gap-[7px]">
-            <label htmlFor="archive-file" className="text-xs text-ink-600">فایل اسکن یا سند (PDF، JPG، PNG، WEBP، Word یا Excel؛ حداکثر ۲۰ مگابایت)</label>
+            <label htmlFor="archive-file" className="text-xs text-ink-600">فایل سند یا اسکن (PDF، JPG، PNG، WEBP، Word یا Excel؛ حداکثر ۲۰ مگابایت)</label>
             <input
               id="archive-file"
               type="file"
@@ -166,6 +166,17 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
               onChange={handleFileChange}
               className="field-input"
             />
+            <label className="btn btn-secondary w-fit cursor-pointer">
+              <Camera size={15} /> تصویربرداری از مدرک با دوربین
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+            <p className="text-[11px] text-ink-500">در تلفن همراه، دوربین پشت برای ثبت تصویر مدرک پیشنهاد می‌شود؛ اتصال مستقیم اسکنر USB هنوز پشتیبانی نمی‌شود.</p>
           </div>
 
           {error && <p className="text-sm text-error-500">{error}</p>}
