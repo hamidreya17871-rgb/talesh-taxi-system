@@ -57,7 +57,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
 
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canManage || !driverId || !vehicleId || !lineId) return;
+    if (!canManage || !driverId || !vehicleId || !lineId || !selectedVehicle || selectedVehicle.driver_id !== driverId) return;
     setBusy(true);
     const { error: assignError } = await supabase.rpc('assign_vehicle_to_taxi_line', {
       p_driver_id: driverId,
@@ -76,6 +76,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
   }
 
   const selectedVehicle = vehicles.find(vehicle => vehicle.id === vehicleId);
+  const driverMatchesVehicle = Boolean(selectedVehicle?.driver_id && selectedVehicle.driver_id === driverId);
 
   return <section className="panel flex flex-col gap-4">
     <header className="flex flex-wrap items-center justify-between gap-2">
@@ -101,7 +102,9 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
           {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{vehicle.plate}{vehicle.model ? ` · ${vehicle.model}` : ''}</option>)}
         </select>
       </label>
-      {selectedVehicle?.driver_id && <p className="text-xs text-ink-600 md:col-span-2">راننده ثبت‌شده برای این خودرو به‌صورت خودکار انتخاب شده است؛ در صورت جابه‌جایی می‌توانید راننده دیگری انتخاب کنید.</p>}
+      {selectedVehicle && (driverMatchesVehicle
+        ? <p className="text-xs text-ink-600 md:col-span-2">راننده ثبت‌شده خودرو انتخاب شده است. برای تغییر راننده، ابتدا از بخش «انتقال مالکیت / تغییر راننده خودرو» انتقال را ثبت کنید.</p>
+        : <p role="alert" className="text-xs text-error-600 md:col-span-2">راننده انتخابی با راننده ثبت‌شده خودرو مطابقت ندارد. ابتدا انتقال مالکیت یا تغییر راننده را در بخش مربوط ثبت کنید؛ سپس تخصیص خط را انجام دهید.</p>)}
       <label className="flex flex-col gap-1 text-sm">خط فعال
         <select className="field-input" required value={lineId} onChange={event => setLineId(event.target.value)}>
           <option value="">انتخاب خط</option>
@@ -111,7 +114,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
       <label className="flex flex-col gap-1 text-sm">علت تخصیص یا جابه‌جایی
         <input className="field-input" maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} placeholder="اختیاری"/>
       </label>
-      <div className="md:col-span-2"><button type="submit" className="btn" disabled={busy || !driverId || !vehicleId || !lineId}><Send size={15}/>{busy ? 'در حال ثبت…' : 'ثبت تخصیص جدید و نگهداری سابقه'}</button></div>
+      <div className="md:col-span-2"><button type="submit" className="btn" disabled={busy || !driverId || !vehicleId || !lineId || !driverMatchesVehicle}><Send size={15}/>{busy ? 'در حال ثبت…' : 'ثبت تخصیص جدید و نگهداری سابقه'}</button></div>
     </form>}
     <div className="flex items-center gap-2 font-semibold"><History size={17}/> تاریخچه تخصیص‌ها</div>
     {loading && <p className="text-sm text-ink-600">در حال دریافت سوابق…</p>}
