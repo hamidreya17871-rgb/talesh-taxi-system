@@ -42,19 +42,28 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
     setLoading(true);
     setLoadError('');
     try {
-      const [driverResult, vehicleResult, licenseResult, documentResult, violationResult, archiveResult, transferResult] = await Promise.all([
+      const [driverResult, vehicleResult] = await Promise.all([
         supabase.from('drivers').select('*').eq('id', driverId).maybeSingle(),
         supabase.from('vehicles').select('*').eq('driver_id', driverId),
+      ]);
+      if (driverResult.error || vehicleResult.error) throw driverResult.error ?? vehicleResult.error;
+      const linkedVehicles = (vehicleResult.data ?? []) as Row[];
+      const vehicleIds = linkedVehicles.map(vehicle => vehicle.id);
+      let archiveQuery = supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)');
+      archiveQuery = vehicleIds.length
+        ? archiveQuery.or('driver_id.eq.' + driverId + ',vehicle_id.in.(' + vehicleIds.join(',') + ')')
+        : archiveQuery.eq('driver_id', driverId);
+      const [licenseResult, documentResult, violationResult, archiveResult, transferResult] = await Promise.all([
         supabase.from('licenses').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         supabase.from('documents').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         supabase.from('violations').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
-        supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)').eq('driver_id', driverId).order('created_at', { ascending: false }),
+        archiveQuery.order('created_at', { ascending: false }),
         supabase.from('vehicle_ownership_transfers').select('*').or('previous_driver_id.eq.' + driverId + ',new_driver_id.eq.' + driverId).order('effective_on', { ascending: false }).limit(100),
       ]);
       const failed = [driverResult, vehicleResult, licenseResult, documentResult, violationResult, archiveResult, transferResult].find(result => result.error);
       if (failed?.error) throw failed.error;
       setDriver((driverResult.data as Row | null) ?? null);
-      setVehicles(((vehicleResult.data ?? []) as Row[]).sort((a, b) => rowNumber(a.taxi_row_no) - rowNumber(b.taxi_row_no)));
+      setVehicles(linkedVehicles.sort((a, b) => rowNumber(a.taxi_row_no) - rowNumber(b.taxi_row_no)));
       setLicenses((licenseResult.data ?? []) as Row[]);
       setDocuments((documentResult.data ?? []) as Row[]);
       setViolations((violationResult.data ?? []) as Row[]);
