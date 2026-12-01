@@ -70,7 +70,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NEW.replaces_license_id IS NULL THEN
     RETURN NEW;
@@ -93,7 +93,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.validate_taxi_permit_replacement_insert() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS validate_taxi_permit_replacement_insert ON public.licenses;
