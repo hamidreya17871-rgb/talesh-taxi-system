@@ -26,6 +26,7 @@ ALTER TABLE public.licenses
   ADD COLUMN IF NOT EXISTS rejection_reason text,
   ADD COLUMN IF NOT EXISTS rejected_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS rejected_at timestamptz,
+  ADD COLUMN IF NOT EXISTS workflow_history jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
   ADD COLUMN IF NOT EXISTS approval_signature_data_url text;
@@ -42,6 +43,19 @@ BEGIN
       CHECK (permit_status IN ('legacy','draft','submitted','approved','rejected'));
   END IF;
 END $$;
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.licenses'::regclass
+      AND conname = 'licenses_workflow_history_array_check'
+  ) THEN
+    ALTER TABLE public.licenses
+      ADD CONSTRAINT licenses_workflow_history_array_check
+      CHECK (jsonb_typeof(workflow_history) = 'array');
+  END IF;
+END $;
 
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
@@ -193,6 +207,7 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
     AND approved_at IS NULL
     AND approved_by IS NULL
     AND approval_signature_data_url IS NULL
+    AND workflow_history = '[]'::jsonb
   );
 
 CREATE POLICY permit_expert_update_drafts ON public.licenses
@@ -354,20 +369,30 @@ BEGIN
        OR NEW.rejection_reason IS NOT NULL
        OR NEW.rejected_by IS NOT NULL
        OR NEW.rejected_at IS NOT NULL
-       OR (to_jsonb(NEW) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at']) THEN
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at','workflow_history'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at','workflow_history']) THEN
       RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
+    END IF;
+    IF OLD.permit_status = 'rejected' THEN
+      NEW.workflow_history := COALESCE(OLD.workflow_history, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object(
+          'action', 'correction_started', 'actor_id', auth.uid(), 'at', now(), 'reason', OLD.rejection_reason
+        ));
     END IF;
     IF NEW.permit_status = 'submitted' THEN
       NEW.submitted_at := now();
+      NEW.workflow_history := COALESCE(NEW.workflow_history, OLD.workflow_history, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object(
+          'action', 'submitted', 'actor_id', auth.uid(), 'at', now()
+        ));
     END IF;
     RETURN NEW;
   ELSIF v_role = 'manager' THEN
     IF OLD.permit_status <> 'submitted'
        OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
        OR NEW.permit_status NOT IN ('approved','rejected')
-       OR (to_jsonb(NEW) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url']) THEN
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url','workflow_history'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','rejection_reason','rejected_by','rejected_at','approved_by','approved_at','approval_signature_data_url','workflow_history']) THEN
       RAISE EXCEPTION 'مدیر فقط مجاز به تأیید یا بازگشت پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
     END IF;
 
@@ -390,6 +415,10 @@ BEGIN
       NEW.approval_signature_data_url := v_signature;
       NEW.rejected_by := NULL;
       NEW.rejected_at := NULL;
+      NEW.workflow_history := COALESCE(OLD.workflow_history, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object(
+          'action', 'approved', 'actor_id', auth.uid(), 'at', now()
+        ));
     ELSE
       IF NEW.status IS DISTINCT FROM 'نیازمند اصلاح'
          OR NULLIF(btrim(NEW.rejection_reason), '') IS NULL
@@ -401,6 +430,10 @@ BEGIN
       NEW.approval_signature_data_url := NULL;
       NEW.rejected_by := auth.uid();
       NEW.rejected_at := now();
+      NEW.workflow_history := COALESCE(OLD.workflow_history, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object(
+          'action', 'returned_for_correction', 'actor_id', auth.uid(), 'at', now(), 'reason', NEW.rejection_reason
+        ));
     END IF;
     RETURN NEW;
   ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
