@@ -51,7 +51,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     } else {
       const [letterResult, permitResult] = await Promise.all([
         supabase.from('permit_renewal_letters')
-          .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signature_data_url,drivers(name)')
+          .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url,drivers(name)')
           .order('created_at', { ascending: false }),
         canCreate ? supabase.from('licenses')
           .select('id,driver_id,owner,number,expires_on,permit_status')
