@@ -72,3 +72,47 @@ DROP POLICY IF EXISTS public_read_published_fare_lists ON public.organization_an
 CREATE POLICY public_read_published_fare_lists
   ON public.organization_announcements FOR SELECT TO anon
   USING (category = 'لیست کرایه' AND status = 'published');
+
+CREATE OR REPLACE FUNCTION public.submit_citizen_violation_report(
+  p_full_name text,
+  p_phone text,
+  p_violation_type text,
+  p_taxi_identifier text,
+  p_location text,
+  p_description text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_tracking_code text;
+BEGIN
+  IF char_length(trim(coalesce(p_full_name,''))) NOT BETWEEN 2 AND 120
+     OR trim(coalesce(p_phone,'')) !~ '^09[0-9]{9}$'
+     OR p_violation_type NOT IN (
+       'رفتار نامناسب راننده','دریافت کرایه غیرمجاز','عدم رعایت مقررات و مسیر',
+       'وضعیت نامناسب خودرو','سوار نکردن مسافر','سایر موارد','پیشنهاد شهروندی'
+     )
+     OR char_length(trim(coalesce(p_taxi_identifier,''))) > 80
+     OR char_length(trim(coalesce(p_location,''))) NOT BETWEEN 3 AND 240
+     OR char_length(trim(coalesce(p_description,''))) NOT BETWEEN 10 AND 3000 THEN
+    RAISE EXCEPTION 'Citizen report fields are invalid';
+  END IF;
+
+  INSERT INTO public.citizen_violation_reports(
+    full_name, phone, violation_type, taxi_identifier, location, description
+  ) VALUES (
+    trim(p_full_name), trim(p_phone), p_violation_type,
+    NULLIF(trim(coalesce(p_taxi_identifier,'')), ''),
+    trim(p_location), trim(p_description)
+  )
+  RETURNING tracking_code INTO v_tracking_code;
+
+  RETURN v_tracking_code;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.submit_citizen_violation_report(text,text,text,text,text,text) FROM PUBLIC, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_citizen_violation_report(text,text,text,text,text,text) TO anon;
