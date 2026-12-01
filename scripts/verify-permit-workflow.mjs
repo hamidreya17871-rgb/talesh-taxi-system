@@ -146,3 +146,19 @@ assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\.assign_
 assert.match(taxiAssignmentMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read their own line assignment history');
 assert.doesNotMatch(taxiAssignmentMigration, /GRANT INSERT, UPDATE, DELETE ON public\.taxi_line_assignments/, 'Direct assignment table writes must remain blocked');
 console.log('Taxi line assignment history regression checks passed.');
+
+const archivePageSource = await readFile(new URL('../src/components/ArchivePage.tsx', import.meta.url), 'utf8');
+const archiveUploadSource = await readFile(new URL('../src/components/ArchiveUploadModal.tsx', import.meta.url), 'utf8');
+const archiveTypeSource = await readFile(new URL('../src/lib/archive.ts', import.meta.url), 'utf8');
+const archiveRestoreMigration = await readFile(new URL('../supabase/migrations/20261201170000_archive_restore_and_document_types.sql', import.meta.url), 'utf8');
+assert.match(archivePageSource, /restore_archive_document/, 'Archived documents must be restorable through a controlled database function');
+assert.match(archivePageSource, /بایگانی‌شده‌ها/, 'Archive UI must expose a separate view for archived documents');
+assert.match(archivePageSource, /مدارک فعال/, 'Archive UI must expose a separate view for active documents');
+assert.match(archivePageSource, /searchText/, 'Archive UI must support searching document titles and owners');
+assert.match(archiveUploadSource, /document_type: documentType/, 'Each uploaded document must store its classification');
+assert.match(archiveUploadSource, /image\\/webp/, 'Archive upload must accept WebP images');
+assert.match(archiveTypeSource, /ARCHIVE_DOCUMENT_TYPE_LABELS/, 'Archive document types must have Persian labels');
+assert.match(archiveRestoreMigration, /action IN \\('uploaded','archived','restored'\\)/, 'Archive audit log must distinguish restoration from upload');
+assert.match(archiveRestoreMigration, /Committee-only staff may restore committee documents only/, 'Committee-only accounts must not restore other archive categories');
+assert.match(archiveRestoreMigration, /GRANT EXECUTE ON FUNCTION public\\.restore_archive_document/, 'Restoration must be performed through the guarded function');
+console.log('Archive restoration and document classification regression checks passed.');
