@@ -15,6 +15,7 @@ import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowAc
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
 import AdministrativeWritingAssistant from '@/components/AdministrativeWritingAssistant';
 import DriverServiceRequests from '@/components/DriverServiceRequests';
+import DriverAppointmentBooking from '@/components/DriverAppointmentBooking';
 
 type Props = {
   profile: Profile;
