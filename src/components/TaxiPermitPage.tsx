@@ -43,10 +43,10 @@ function permitDuration(start: unknown, end: unknown) {
 export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true);
   const canApprove = profile.role === 'manager';
-  const canEditLegacy = profile.role === 'manager' || (profile.role === 'expert' && profile.is_license_expert === true) || (schemaReady && profile.role === 'admin');
   const [rows, setRows] = useState<Row[]>([]);
   const [legacyRows, setLegacyRows] = useState<Row[]>([]);
   const [schemaReady, setSchemaReady] = useState(false);
+  const canEditLegacy = profile.role === 'manager' || (profile.role === 'expert' && profile.is_license_expert === true) || (schemaReady && profile.role === 'admin');
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [photos, setPhotos] = useState<Record<string, string>>({});
