@@ -264,6 +264,40 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   }
 
 
+  function startDraftFromLegacy(row: Row) {
+    if (!canIssue || !schemaReady || row.permit_status !== 'legacy') return;
+    const ownerName = String(row.owner ?? '').trim().replace(/\s+/g, ' ');
+    const driver = drivers.find(item => item.id === row.driver_id)
+      ?? drivers.find(item => item.name?.trim().replace(/\s+/g, ' ') === ownerName);
+    if (!driver) {
+      onNotify('راننده این سابقه در فهرست رانندگان پیدا نشد؛ ابتدا راننده را ثبت یا اطلاعات سابقه را تطبیق دهید.', 'error');
+      return;
+    }
+    const nameParts = (driver.name ?? ownerName).trim().split(/\s+/);
+    const vehicle = vehicles.find(item => item.id === row.vehicle_id && item.driver_id === driver.id)
+      ?? vehicles.find(item => item.driver_id === driver.id && !!row.vehicle_plate && item.plate === row.vehicle_plate)
+      ?? vehicles.find(item => item.driver_id === driver.id);
+    setEditing(null);
+    setDraft({
+      ...emptyDraft,
+      driver_id: driver.id,
+      vehicle_id: vehicle?.id ?? '',
+      driver_first_name: String(row.driver_first_name ?? nameParts[0] ?? ''),
+      driver_last_name: String(row.driver_last_name ?? nameParts.slice(1).join(' ')),
+      identity_number: String(row.identity_number ?? ''),
+      driver_national_code: String(row.driver_national_code ?? driver.national_code ?? ''),
+      father_name: String(row.father_name ?? ''),
+      birth_date: String(row.birth_date ?? ''),
+      birth_place: String(row.birth_place ?? 'تالش'),
+      vehicle_type: String(row.vehicle_type ?? vehicle?.model ?? ''),
+      taxi_row_no: String(row.taxi_row_no ?? vehicle?.taxi_row_no ?? ''),
+      vehicle_plate: String(row.vehicle_plate ?? vehicle?.plate ?? ''),
+      usage_type: String(row.usage_type ?? 'تاکسی'),
+      mission_location: String(row.mission_location ?? 'درون‌شهری'),
+      notes: String(row.notes ?? ''),
+    });
+    onNotify('اطلاعات قابل استفاده به فرم پیش‌نویس جدید منتقل شد؛ سابقه اصلی بدون تغییر باقی می‌ماند. شماره و تاریخ صدور را برای پروانه جدید وارد کنید.');
+  }
   function startLegacyEdit(row: Row) {
     if (!canIssue || !schemaReady || row.permit_status !== 'legacy') return;
     setLegacyEditing(row);
@@ -354,7 +388,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         </section>
       )}
       {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button" disabled={row.issued_by === profile.user_id} title={row.issued_by === profile.user_id ? "صادرکننده نمی‌تواند پروانه خودش را تأیید کند" : "تأیید و امضا"}><CheckCircle2 size={15}/> تأیید و امضا</button></div></article>)}</div>}</section>}
-      {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(row)}>جزئیات</button><button type="button" className="btn btn-secondary" onClick={()=>printLegacyRecord(row)}><Printer size={14}/> چاپ سابقه</button>{canIssue && <button type="button" className="btn btn-secondary" onClick={()=>startLegacyEdit(row)}><Pencil size={14}/> ویرایش سابقه</button>}</div></article>)}</div></section>}
+      {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(row)}>جزئیات</button><button type="button" className="btn btn-secondary" onClick={()=>printLegacyRecord(row)}><Printer size={14}/> چاپ سابقه</button>{canIssue && <button type="button" className="btn btn-secondary" onClick={()=>startLegacyEdit(row)}><Pencil size={14}/> ویرایش سابقه</button>}{canIssue && <button type="button" className="btn btn-secondary" onClick={()=>startDraftFromLegacy(row)} disabled={!schemaReady}><FilePlus2 size={14}/> ایجاد پیش‌نویس جدید</button>}</div></article>)}</div></section>}
       {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
       <PermitList title="پروانه‌های تأییدشده" rows={approved} onPreview={openPreview} onEdit={startEdit} onSubmit={submitForApproval} />
       {legacyViewing && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={()=>setLegacyViewing(null)}><div className="w-full max-w-xl rounded-2xl bg-white p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><b>جزئیات سابقه قدیمی</b><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(null)}>بستن</button></div><dl className="grid grid-cols-2 gap-3 text-sm">{[['نوع مدرک',legacyViewing.kind],['شماره',legacyViewing.number],['مالک / راننده',legacyViewing.owner],['تاریخ صدور',legacyViewing.issued_on],['تاریخ انقضا',legacyViewing.expires_on],['وضعیت',legacyViewing.status],['توضیحات',legacyViewing.notes]].map(([label,value])=><div key={String(label)} className="rounded-lg bg-ink-50 p-2"><dt className="text-xs text-ink-600">{label}</dt><dd className="mt-1 break-words">{String(value??'—')}</dd></div>)}</dl></div></div>}
