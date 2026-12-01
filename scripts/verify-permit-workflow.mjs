@@ -130,6 +130,7 @@ assert.match(taxiLinesPage, /is_active/, 'Taxi lines and stations must support d
 assert.doesNotMatch(taxiLinesPage, /\.from\('taxi_lines'\)\.delete|\.from\('taxi_line_stations'\)\.delete/, 'Route history must not be destructively deleted from the UI');
 assert.ok(taxiLinesMigration.includes('is_disciplinary_committee'), 'Committee-only staff must not manage taxi lines or stations');
 assert.ok(taxiLinesPage.includes('!profile.is_disciplinary_committee'), 'Committee-only staff must not see taxi line management controls');
+assert.ok(taxiLinesPage.includes('(canManage || profile.role === \'driver\') && <TaxiLineAssignments'), 'Committee-only staff must not see driver/vehicle line assignment history');
 assert.doesNotMatch(taxiLinesMigration, /GRANT INSERT, UPDATE, DELETE/, 'Taxi line tables must not grant destructive deletion');
 assert.match(taxiFleetConfigSource, /key: 'lines', label: 'خطوط و ایستگاه‌ها'/, 'Taxi lines must be discoverable in role navigation');
 assert.match(taxiAppSource, /page === 'lines'.*TaxiLinesPage/s, 'Taxi lines page must be integrated into the application router');
