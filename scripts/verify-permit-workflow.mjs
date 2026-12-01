@@ -7,6 +7,9 @@ const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261130120000_official_taxi_permit_workflow.sql', import.meta.url), 'utf8');
 
 assert.match(app, /import TaxiPermitPage from '@\/components\/TaxiPermitPage';/);
+assert.match(permit, /const TEMPLATE_URL = '\/taxi-permit-template\.jpg';/, 'Permit preview and print must load the uploaded JPG template');
+assert.match(permit, /className="permit-issue-label">تاریخ صدور/, 'Permit preview must visibly replace the identity-booklet label with issue date');
+assert.match(permit, /class="issue-label">تاریخ صدور/, 'Printed permit must visibly replace the identity-booklet label with issue date');
 assert.doesNotMatch(letterhead, /اسحاق قربانی/, 'Printed letter must not invent a manager identity when no signed profile name is supplied');
 assert.match(app, /profile\.is_license_expert === true/);
 assert.match(permit, /fields\.slice\(9,14\)/, 'Permit preview must render exactly five vehicle values');
