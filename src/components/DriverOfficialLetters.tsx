@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, FileText, Inbox, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { formatPersianDate } from '@/lib/format';
 
 type Attachment = { path: string; name: string; mime_type: string; size: number };
 type Delivery = {
@@ -108,7 +109,7 @@ export default function DriverOfficialLetters({ driverId }: { driverId: string |
         <article key={letter.id} className={`rounded-xl border p-3 ${letter.isRead ? 'border-ink-200' : 'border-brand-300 bg-brand-50/40'}`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs text-ink-500">نامه شماره {letter.letter_no} · {letter.letter_date ?? 'بدون تاریخ'}</p>
+              <p className="text-xs text-ink-500">نامه شماره {letter.letter_no} · {letter.letter_date ? formatPersianDate(letter.letter_date) : 'بدون تاریخ'}</p>
               <h4 className="mt-1 font-bold">{letter.letter_subject}</h4>
             </div>
             <span className="rounded-full bg-ink-100 px-2 py-1 text-[11px] text-ink-600">{letter.isRead ? 'مشاهده‌شده' : 'جدید'}</span>
