@@ -451,6 +451,7 @@ assert.match(driverServiceAccessHardening, /FOR UPDATE/);
 console.log('Driver service request active-staff authorization hardening regression checks passed.');
 
 assert.match(permit, /right:18\.5%;top:33%;width:15\.2%/);
+assert.match(permit, /top:33%;width:15\.2%;display:grid;grid-template-columns:1fr;gap:\.4mm/);
 assert.match(permit, /\.vehicle\{top:67\.4%;gap:\.4mm\}/);
 assert.match(permit, /top:33%;width:15\.2%;display:grid;gap:\.2%;height:27\.5%/);
 assert.match(permit, /\.permit-preview-values\.vehicle\{top:67\.4%;height:16\.4%/);
