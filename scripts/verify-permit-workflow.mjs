@@ -456,3 +456,8 @@ assert.match(permit, /\.vehicle\{top:67\.4%;gap:\.4mm\}/);
 assert.match(permit, /top:33%;width:15\.2%;display:grid;gap:\.2%;height:27\.5%/);
 assert.match(permit, /\.permit-preview-values\.vehicle\{top:67\.4%;height:16\.4%/);
 console.log('Official permit field positions are pinned to the supplied template coordinates.');
+assert.match(permit, /\['تاریخ صدور', row\.issued_on \? formatPersianDate/);
+assert.match(permit, /row\.issued_on \? formatPersianDate\(String\(row\.issued_on\)\) : ''/);
+assert.doesNotMatch(permit, /\['شماره شناسنامه', row\.identity_number\]/);
+console.log('Official permit displays issue date in place of identity-card number.');
+
