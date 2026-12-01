@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArchiveRestore, Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import ArchiveUploadModal, { type ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
+import VehicleOwnershipTransferPanel from '@/components/VehicleOwnershipTransferPanel';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
@@ -29,7 +30,10 @@ type DriverOwner = { id: string; name: string | null };
 
 function ownerLabel(doc: ArchiveDocument): string {
   if (doc.category === 'driver') return doc.drivers?.name ?? 'راننده';
-  if (doc.category === 'vehicle' || doc.category === 'ownership_transfer') return [doc.vehicles?.plate, doc.vehicles?.model].filter(Boolean).join(' · ') || 'خودرو';
+  if (doc.category === 'vehicle' || doc.category === 'ownership_transfer') {
+    const vehicle = [doc.vehicles?.plate, doc.vehicles?.model].filter(Boolean).join(' · ') || 'خودرو';
+    return doc.category === 'ownership_transfer' ? [vehicle, doc.drivers?.name].filter(Boolean).join(' · ') : vehicle;
+  }
   return '—';
 }
 
@@ -182,6 +186,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
           </button>}
         </div>
       </header>
+
+      {!committeeOnly && <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
