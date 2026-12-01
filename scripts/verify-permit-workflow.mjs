@@ -34,6 +34,11 @@ assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NU
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
 assert.match(migration, /OLD\.issued_by IS NOT DISTINCT FROM \(SELECT auth\.uid\(\)\)/, 'Permit approval must enforce separation of duties in the database');
 assert.match(permit, /row\.issued_by === profile\.user_id/, 'Permit UI must disable self-approval');
+assert.match(permit, /function startDraftFromLegacy\(row: Row\)/, 'Legacy records must be eligible to seed a new official draft');
+assert.match(permit, /const driver = drivers\.find\(item => item\.id === row\.driver_id\)/, 'Legacy draft seeding must resolve the existing driver before pre-filling data');
+assert.match(permit, /شماره و تاریخ صدور را برای پروانه جدید وارد کنید/, 'A new official draft must require a fresh permit number and issue dates');
+assert.match(permit, /سابقه اصلی بدون تغییر باقی می‌ماند/, 'Creating a draft from a legacy record must preserve the original record');
+assert.match(permit, /ایجاد پیش‌نویس جدید/, 'Legacy records must expose an action to create a separate official draft');
 for (const field of ['driver_first_name','driver_last_name','driver_national_code','father_name','birth_date','birth_place','vehicle_type','taxi_row_no','vehicle_plate','usage_type','mission_location']) {
   assert.ok(migration.includes(field), `Migration must persist and validate ${field}`);
 }
