@@ -131,7 +131,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         <p className="text-sm text-ink-600">{persianDate(now)}</p>
         <p className="flex items-center gap-2 text-3xl font-extrabold tabular-nums text-brand-900"><Clock3 size={24} />{persianTime(now)}</p>
         <div className="border-t border-ink-100 pt-3">
-          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold"><Sun size={16} /> اوقات شرعی هشترود؟</h4>
+          <h4 className="mb-3 flex items-center gap-2 text-sm font-bold"><Sun size={16} /> اوقات شرعی</h4>
           {prayerError && !prayers && <p className="text-xs text-ink-500">دریافت اوقات شرعی در حال حاضر ممکن نیست.</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {PRAYER_LABELS.map(([key, label]) => (
@@ -141,7 +141,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-ink-500">محاسبه برای شهر هشترود؟ تالش، با روش مؤسسه ژئوفیزیک دانشگاه تهران</p>
+          <p className="mt-2 text-[11px] text-ink-500">محاسبه برای شهر هشتپر (تالش)، با روش مؤسسه ژئوفیزیک دانشگاه تهران</p>
         </div>
       </div>
 
