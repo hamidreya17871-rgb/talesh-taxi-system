@@ -10,6 +10,7 @@ type Line = {
   taxi_line_stations?: Station[];
 };
 type Station = { id: string; line_id: string; name: string; sequence_no: number; is_active: boolean };
+type LineRow = Omit<Line, 'taxi_line_stations'> & { taxi_line_stations: Station[] | null };
 
 type LineDraft = { code: string; name: string; origin: string; destination: string; operating_type: 'خطی' | 'گردشی' | 'ویژه'; capacity: string; notes: string };
 const EMPTY: LineDraft = { code: '', name: '', origin: '', destination: '', operating_type: 'خطی', capacity: '', notes: '' };
@@ -31,7 +32,7 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
       .order('code');
     setLoading(false);
     if (queryError) { setError('اطلاعات خطوط دریافت نشد. ابتدا مهاجرت مدیریت خطوط باید روی پایگاه داده اجرا شود.'); return; }
-    setLines((data ?? []).map((line: any) => ({ ...line, taxi_line_stations: [...(line.taxi_line_stations ?? [])].sort((a: Station,b: Station)=>a.sequence_no-b.sequence_no) })) as Line[]);
+    setLines(((data ?? []) as LineRow[]).map(line => ({ ...line, taxi_line_stations: [...(line.taxi_line_stations ?? [])].sort((a, b) => a.sequence_no - b.sequence_no) })));
   }, []);
 
   useEffect(() => { void load(); }, [load]);
