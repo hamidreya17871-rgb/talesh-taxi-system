@@ -3,6 +3,8 @@ import { RefreshCw, ShieldAlert, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 
+type SurveyRow = { rating: number; topic: string; comment: string | null; created_at: string };
+
 type Report = {
   id: string;
   tracking_code: string;
@@ -26,6 +28,8 @@ const NEXT_STATUSES: Record<string, string[]> = {
 
 export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
   const [reports, setReports] = useState<Report[]>([]);
+  const [surveys, setSurveys] = useState<SurveyRow[]>([]);
+  const [surveyError, setSurveyError] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [nextStatuses, setNextStatuses] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -33,17 +37,24 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
 
   const load = useCallback(async () => {
     setError('');
-    const { data, error: queryError } = await supabase
-      .from('citizen_violation_reports')
-      .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (queryError) {
+    const [reportResult, surveyResult] = await Promise.all([
+      supabase.from('citizen_violation_reports')
+        .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase.from('citizen_service_surveys')
+        .select('rating,topic,comment,created_at')
+        .order('created_at', { ascending: false })
+        .limit(500),
+    ]);
+    if (reportResult.error) {
       setError('دریافت گزارش‌ها انجام نشد. دسترسی پایگاه داده را بررسی کنید.');
       return;
     }
-    const rows = (data ?? []) as Report[];
+    const rows = (reportResult.data ?? []) as Report[];
     setReports(rows);
+    setSurveyError(surveyResult.error ? 'آمار نظرسنجی دریافت نشد؛ مهاجرت خدمات شهروندان باید نصب شود.' : '');
+    setSurveys((surveyResult.data ?? []) as SurveyRow[]);
     setNextStatuses(current => {
       const updated = { ...current };
       for (const row of rows) {
@@ -80,6 +91,14 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
     await load();
   }
 
+  const surveyStats = surveys.reduce<Record<string, { count: number; total: number }>>((result, survey) => {
+    const current = result[survey.topic] ?? { count: 0, total: 0 };
+    current.count += 1;
+    current.total += survey.rating;
+    result[survey.topic] = current;
+    return result;
+  }, {});
+
   return (
     <section className="panel flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -94,6 +113,28 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
       </div>
       {error && <p role="alert" className="text-sm text-error-500">{error}</p>}
       {!error && reports.length === 0 && <p className="text-sm text-ink-600">گزارش مردمی ثبت نشده است.</p>}
+      <section className="rounded-xl border border-ink-100 bg-ink-50/50 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold">نتایج نظرسنجی شهروندان</h4>
+          <span className="text-xs text-ink-500">آخرین {surveys.length.toLocaleString('fa-IR')} پاسخ</span>
+        </div>
+        {surveyError && <p className="mt-2 text-xs text-error-600">{surveyError}</p>}
+        {!surveyError && surveys.length === 0 && <p className="mt-2 text-xs text-ink-600">هنوز پاسخی در نظرسنجی ثبت نشده است.</p>}
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {Object.entries(surveyStats).map(([topic, stat]) => (
+            <div key={topic} className="rounded-lg bg-white p-3 text-sm">
+              <p className="font-semibold">{topic}</p>
+              <p className="mt-1 text-xs text-ink-600">{stat.count.toLocaleString('fa-IR')} پاسخ · میانگین {(stat.total / stat.count).toFixed(2)} از ۵</p>
+            </div>
+          ))}
+        </div>
+        {surveys.some(survey => survey.comment) && <div className="mt-3 flex flex-col gap-2">
+          <strong className="text-xs">آخرین دیدگاه‌های شهروندان</strong>
+          {surveys.filter(survey => survey.comment).slice(0, 5).map((survey, index) => (
+            <p key={survey.created_at + index} className="rounded-lg bg-white p-2 text-xs leading-6">{survey.comment}</p>
+          ))}
+        </div>}
+      </section>
       {reports.map(report => {
         const choices = [...(NEXT_STATUSES[report.status] ?? [])];
         if (report.status === 'رسیدگی شد' && profile.role === 'manager') choices.push('مختومه');
