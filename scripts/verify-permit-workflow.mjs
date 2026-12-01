@@ -116,6 +116,7 @@ assert.match(citizenPanel, /شرح اقدام \/ نتیجه بررسی/, 'Staff 
 assert.match(citizenWorkflow, /REVOKE UPDATE, DELETE ON public\.citizen_violation_reports FROM authenticated/, 'Direct citizen report updates must be revoked');
 assert.match(citizenWorkflow, /citizen_violation_report_events/, 'Citizen report transitions must create an audit trail');
 assert.match(citizenWorkflow, /v_role = 'manager'/, 'Final citizen report closure must be manager-only');
+assert.ok(citizenWorkflow.includes("COALESCE(p.is_disciplinary_committee, false) = true"), 'Disciplinary committee-only experts must not process citizen reports');
 assert.match(citizenWorkflow, /Invalid or unauthorized citizen report transition/, 'Invalid citizen report transitions must be rejected');
 console.log('Citizen report workflow regression checks passed.');
 
