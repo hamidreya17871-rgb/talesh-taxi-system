@@ -65,7 +65,6 @@ BEGIN
           AND NULLIF(btrim(number), '') IS NOT NULL
           AND NULLIF(btrim(driver_first_name), '') IS NOT NULL
           AND NULLIF(btrim(driver_last_name), '') IS NOT NULL
-          AND NULLIF(btrim(identity_number), '') IS NOT NULL
           AND NULLIF(btrim(driver_national_code), '') IS NOT NULL
           AND NULLIF(btrim(father_name), '') IS NOT NULL
           AND birth_date IS NOT NULL
