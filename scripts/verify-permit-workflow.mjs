@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const permit = await readFile(new URL('../src/components/TaxiPermitPage.tsx', import.meta.url), 'utf8');
+const letterhead = await readFile(new URL('../src/lib/letterhead.ts', import.meta.url), 'utf8');
 const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261130120000_official_taxi_permit_workflow.sql', import.meta.url), 'utf8');
 
 assert.match(app, /import TaxiPermitPage from '@\/components\/TaxiPermitPage';/);
+assert.doesNotMatch(letterhead, /اسحاق قربانی/, 'Printed letter must not invent a manager identity when no signed profile name is supplied');
 assert.match(app, /profile\.is_license_expert === true/);
 assert.match(permit, /fields\.slice\(9,14\)/, 'Permit preview must render exactly five vehicle values');
 assert.match(permit, /values\.slice\(9,14\)/, 'Permit print must render exactly five vehicle values');
