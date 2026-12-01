@@ -298,3 +298,14 @@ assert.ok(citizenPortalHtml.includes('پیشنهاد شهروندی'), 'The publ
 assert.ok(citizenStaffPanel.includes('tracking_code') && citizenStaffPanel.includes('کد پیگیری'), 'Staff must see the citizen tracking code when processing a report');
 assert.ok(citizenStaffPanel.includes('citizen_service_surveys') && citizenStaffPanel.includes('میانگین') && citizenStaffPanel.includes('دیدگاه‌های شهروندان'), 'Staff must see survey averages and citizen feedback comments');
 console.log('Citizen suggestions, tracking, surveys and public fare list regression checks passed.');
+
+
+const operationsSummary = await readFile(new URL('../src/components/OrganizationOperationsSummary.tsx', import.meta.url), 'utf8');
+const managementDashboard = await readFile(new URL('../src/components/Dashboard.tsx', import.meta.url), 'utf8');
+const applicationRouter = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.ok(operationsSummary.includes(".from('citizen_violation_reports')") && operationsSummary.includes(".from('line_violation_reports')"), 'Manager KPIs must include citizen and inspection workloads');
+assert.ok(operationsSummary.includes(".from('driver_service_requests')") && operationsSummary.includes(".from('inspection_missions')"), 'Manager KPIs must include driver service requests and active inspection missions');
+assert.ok(operationsSummary.includes('linesWithShortage') && operationsSummary.includes("vehicle?.status === 'فعال'"), 'Manager KPIs must include taxi line shortages based on active vehicles');
+assert.ok(managementDashboard.includes('<OrganizationOperationsSummary />') && managementDashboard.includes('canViewOperations'), 'Operational KPIs must be shown only when explicitly authorized');
+assert.ok(applicationRouter.includes("canViewOperations={profile.role === 'manager'}"), 'Only the organization manager should load the complete operational KPI summary');
+console.log('Organization operational KPI dashboard regression checks passed.');
