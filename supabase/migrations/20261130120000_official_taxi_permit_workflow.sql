@@ -23,6 +23,7 @@ ALTER TABLE public.licenses
   ADD COLUMN IF NOT EXISTS mission_location text,
   ADD COLUMN IF NOT EXISTS issued_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS submitted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS rejection_reason text,
   ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
   ADD COLUMN IF NOT EXISTS approval_signature_data_url text;
@@ -277,10 +278,11 @@ GRANT UPDATE (
   kind, number, owner, issued_on, expires_on, status, notes, driver_id, file_path,
   permit_status, driver_first_name, driver_last_name, identity_number, driver_national_code,
   father_name, birth_date, birth_place, vehicle_id, vehicle_type,
-  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at
+  taxi_row_no, vehicle_plate, usage_type, mission_location, issued_by, submitted_at, rejection_reason
 ) ON public.licenses TO authenticated;
 
-CREATE POLICY permit_manager_approve_submitted ON public.licenses
+DROP POLICY IF EXISTS permit_manager_approve_submitted ON public.licenses;
+CREATE POLICY permit_manager_review_submitted ON public.licenses
   FOR UPDATE TO authenticated
   USING (
     permit_status = 'submitted'
@@ -288,12 +290,17 @@ CREATE POLICY permit_manager_approve_submitted ON public.licenses
     AND public.current_app_role() = 'manager'
   )
   WITH CHECK (
-    permit_status = 'approved'
-    AND status = 'معتبر'
-    AND approved_by = auth.uid()
-    AND approved_at IS NOT NULL
-    AND approval_signature_data_url IS NOT NULL
-    AND public.current_app_role() = 'manager'
+    public.current_app_role() = 'manager'
+    AND (
+      (permit_status = 'approved' AND status = 'معتبر'
+        AND approved_by = auth.uid() AND approved_at IS NOT NULL
+        AND approval_signature_data_url IS NOT NULL AND rejection_reason IS NULL)
+      OR
+      (permit_status = 'rejected' AND status = 'نیازمند اصلاح'
+        AND NULLIF(btrim(rejection_reason), '') IS NOT NULL
+        AND approved_by IS NULL AND approved_at IS NULL
+        AND approval_signature_data_url IS NULL)
+    )
   );
 
 -- A trigger enforces which columns each role may change. This avoids exposing a
@@ -346,27 +353,39 @@ BEGIN
   ELSIF v_role = 'manager' THEN
     IF OLD.permit_status <> 'submitted'
        OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
-       OR NEW.permit_status <> 'approved'
-       OR (to_jsonb(NEW) - ARRAY['permit_status','status'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status']) THEN
-      RAISE EXCEPTION 'مدیر فقط مجاز به تأیید پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
+       OR NEW.permit_status NOT IN ('approved','rejected')
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','rejection_reason','approved_by','approved_at','approval_signature_data_url'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','rejection_reason','approved_by','approved_at','approval_signature_data_url']) THEN
+      RAISE EXCEPTION 'مدیر فقط مجاز به تأیید یا بازگشت پروانه ارسالی است و نمی‌تواند مشخصات آن را ویرایش کند';
     END IF;
 
-    SELECT p.signature_data_url INTO v_signature
-    FROM public.profiles p
-    WHERE p.user_id = auth.uid()
-      AND p.is_active
-      AND p.approval_status = 'approved'
-      AND p.role = 'manager';
-
-    IF v_signature IS NULL OR length(v_signature) < 40
-       OR v_signature NOT LIKE 'data:image/%'
-       THEN
-      RAISE EXCEPTION 'امضای معتبر مدیر برای تأیید پروانه لازم است';
+    IF NEW.permit_status = 'approved' THEN
+      IF NEW.status IS DISTINCT FROM 'معتبر' OR NEW.rejection_reason IS NOT NULL THEN
+        RAISE EXCEPTION 'وضعیت یا علت پرونده برای تأیید معتبر نیست';
+      END IF;
+      SELECT p.signature_data_url INTO v_signature
+      FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.is_active
+        AND p.approval_status = 'approved'
+        AND p.role = 'manager';
+      IF v_signature IS NULL OR length(v_signature) < 40
+         OR v_signature NOT LIKE 'data:image/%' THEN
+        RAISE EXCEPTION 'امضای معتبر مدیر برای تأیید پروانه لازم است';
+      END IF;
+      NEW.approved_by := auth.uid();
+      NEW.approved_at := now();
+      NEW.approval_signature_data_url := v_signature;
+    ELSE
+      IF NEW.status IS DISTINCT FROM 'نیازمند اصلاح'
+         OR NULLIF(btrim(NEW.rejection_reason), '') IS NULL
+         OR length(NEW.rejection_reason) > 2000 THEN
+        RAISE EXCEPTION 'برای بازگشت پروانه، علت اصلاح معتبر الزامی است';
+      END IF;
+      NEW.approved_by := NULL;
+      NEW.approved_at := NULL;
+      NEW.approval_signature_data_url := NULL;
     END IF;
-    NEW.approved_by := auth.uid();
-    NEW.approved_at := now();
-    NEW.approval_signature_data_url := v_signature;
     RETURN NEW;
   ELSIF v_role = 'driver' AND OLD.permit_status = 'legacy' THEN
     -- Preserve the driver's existing pending-upload edit flow, but do not let
