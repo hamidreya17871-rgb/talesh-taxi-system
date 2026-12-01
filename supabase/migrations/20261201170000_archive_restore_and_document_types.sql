@@ -57,6 +57,11 @@ BEGIN
     v_new := to_jsonb(NEW);
     v_id := (v_new ->> 'id')::uuid;
     v_action := CASE WHEN TG_TABLE_NAME = 'letters' THEN 'created' ELSE 'uploaded' END;
+  ELSIF TG_OP = 'DELETE' THEN
+    -- Preserve the existing permanent-letter-deletion audit contract.
+    v_old := to_jsonb(OLD);
+    v_id := (v_old ->> 'id')::uuid;
+    v_action := 'permanently_deleted';
   ELSE
     v_old := to_jsonb(OLD);
     v_new := to_jsonb(NEW);
@@ -78,6 +83,10 @@ BEGIN
   ELSE
     INSERT INTO public.archive_document_audit_log(document_id, actor_id, action, old_record, new_record)
     VALUES (v_id, auth.uid(), v_action, v_old, v_new);
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
   END IF;
   RETURN NEW;
 END;
