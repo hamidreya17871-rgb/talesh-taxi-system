@@ -139,10 +139,10 @@ assert.match(taxiAssignments, /assign_vehicle_to_taxi_line/, 'Line assignment UI
 assert.match(taxiAssignments, /تاریخچه تخصیص‌ها/, 'Staff and drivers must be able to inspect assignment history');
 assert.match(taxiAssignmentMigration, /taxi_line_assignments_one_active_driver_idx/, 'A driver may have only one current line assignment');
 assert.match(taxiAssignmentMigration, /taxi_line_assignments_one_active_vehicle_idx/, 'A vehicle may have only one current line assignment');
-assert.match(taxiAssignmentMigration, /driver_name_snapshot text NOT NULL[\\s\\S]*vehicle_plate_snapshot text NOT NULL[\\s\\S]*line_name_snapshot text NOT NULL/, 'Assignment history must preserve names, plates and route labels as snapshots');
+assert.match(taxiAssignmentMigration, /driver_name_snapshot text NOT NULL[\s\S]*vehicle_plate_snapshot text NOT NULL[\s\S]*line_name_snapshot text NOT NULL/, 'Assignment history must preserve names, plates and route labels as snapshots');
 assert.match(taxiAssignmentMigration, /valid_to = v_now/, 'Moving a driver or vehicle must close the previous history row');
 assert.match(taxiAssignmentMigration, /ON DELETE RESTRICT/, 'Referenced driver, vehicle and line records must not erase assignment history');
-assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\\.assign_vehicle_to_taxi_line/, 'Only the guarded RPC may create line assignments');
-assert.match(taxiAssignmentMigration, /driver_id = public\\.current_driver_id\\(\\)/, 'Drivers must only read their own line assignment history');
-assert.doesNotMatch(taxiAssignmentMigration, /GRANT INSERT, UPDATE, DELETE ON public\\.taxi_line_assignments/, 'Direct assignment table writes must remain blocked');
+assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\.assign_vehicle_to_taxi_line/, 'Only the guarded RPC may create line assignments');
+assert.match(taxiAssignmentMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read their own line assignment history');
+assert.doesNotMatch(taxiAssignmentMigration, /GRANT INSERT, UPDATE, DELETE ON public\.taxi_line_assignments/, 'Direct assignment table writes must remain blocked');
 console.log('Taxi line assignment history regression checks passed.');
