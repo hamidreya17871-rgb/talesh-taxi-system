@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { History, RefreshCw, Route, Send } from 'lucide-react';
 import type { Profile } from '@/lib/staff';
 import { supabase } from '@/lib/supabase';
@@ -56,7 +56,7 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function assign(event: React.FormEvent<HTMLFormElement>) {
+  async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || !driverId || !vehicleId || !lineId) return;
     setBusy(true);
