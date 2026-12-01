@@ -7,7 +7,7 @@ import PermitRenewalLetters from '@/components/PermitRenewalLetters';
 import { openLetterPrintWindow } from '@/lib/letterPage';
 
 type Props = { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
-type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status: string };
+type Row = Record<string, string | number | boolean | null | undefined> & { id: string; permit_status?: string };
 type Driver = { id: string; name: string | null; national_code: string | null; phone: string | null; address?: string | null };
 type Vehicle = { id: string; driver_id: string | null; plate: string | null; model: string | null; taxi_row_no: string | null };
 
@@ -234,6 +234,19 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     await load();
   }
 
+  async function returnForCorrection(row: Row) {
+    if (!canApprove || row.permit_status !== 'submitted' || row.issued_by === profile.user_id) return;
+    const reason = window.prompt('علت بازگشت پروانه برای اصلاح را به‌طور روشن وارد کنید:')?.trim();
+    if (!reason) { onNotify('برای بازگشت پروانه، ثبت علت الزامی است.', 'error'); return; }
+    if (reason.length > 2000) { onNotify('علت بازگشت نباید بیش از ۲۰۰۰ نویسه باشد.', 'error'); return; }
+    const { error } = await supabase.from('licenses').update({
+      permit_status: 'rejected', status: 'نیازمند اصلاح', rejection_reason: reason,
+    }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
+    if (error) { onNotify(error.message || 'بازگشت پروانه برای اصلاح انجام نشد. ابتدا مهاجرت امن پایگاه داده باید نصب شود.', 'error'); return; }
+    onNotify('پروانه همراه با علت ثبت‌شده برای اصلاح به صادرکننده بازگشت.');
+    await load();
+  }
+
   async function openPreview(row: Row) {
     const driver = drivers.find(item => item.id === row.driver_id);
     const { data: manager } = row.approved_by
@@ -244,6 +257,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   }
 
   function printPermit(row: Row) {
+    if (row.id !== 'sample-preview' && row.permit_status !== 'approved') { onNotify('چاپ رسمی فقط برای پروانه تأییدشده مجاز است؛ پیش‌نویس و پرونده برگشتی اعتبار رسمی ندارند.', 'error'); return; }
     if (!templateAvailable) { onNotify('قالب رسمی هنوز بارگذاری نشده یا در دسترس نیست؛ چاپ متوقف شد تا برگه سفید صادر نشود.', 'error'); return; }
     const driverName = String(row.driver_name || row.owner || '');
     const values = [
@@ -256,7 +270,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const escaped = (value: unknown) => String(value ?? '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
     const photo = row.photo_url ? '<img class="driver-photo" src="' + escaped(row.photo_url) + '">' : '';
     const signature = row.approval_signature_data_url ? '<img class="signature" src="' + escaped(row.approval_signature_data_url) + '">' : '';
-    const statusText = row.id === 'sample-preview' ? 'نمونه آزمایشی ـ فاقد اعتبار' : row.permit_status === 'approved' ? 'تأیید و صادر شده' : 'پیش‌نویس ـ فاقد اعتبار';
+    const statusText = row.id === 'sample-preview' ? 'نمونه آزمایشی ـ فاقد اعتبار' : row.permit_status === 'approved' ? 'تأیید و صادر شده' : row.permit_status === 'rejected' ? 'بازگشت برای اصلاح ـ فاقد اعتبار' : row.permit_status === 'submitted' ? 'در انتظار تأیید ـ فاقد اعتبار' : 'پیش‌نویس ـ فاقد اعتبار';
     const stamp = row.permit_status === 'approved' ? '<div class="stamp-area">محل مهر سازمان</div>' : '';
     const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پروانه فعالیت تاکسیرانی</title>
 <style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#102d65}.sheet{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}.template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}.issue-label{position:absolute;right:4.7%;top:48.5%;width:11.3%;height:3.5%;display:flex;align-items:center;justify-content:center;background:#fff;color:#123d83;font-size:9pt;font-weight:bold;white-space:nowrap}.values{position:absolute;right:18.5%;top:33%;width:15.2%;display:grid;grid-template-columns:1fr;gap:.4mm}.value{height:6mm;display:flex;align-items:center;justify-content:center;padding:0 1mm;border-radius:2mm;background:#b9d9ef;color:#123d83;font-size:9pt;font-weight:bold;white-space:nowrap;overflow:hidden}.vehicle{top:67.4%;gap:.4mm}.vehicle .value{height:6.5mm}.driver-photo{position:absolute;left:8%;top:25.5%;width:16.7%;height:31.5%;object-fit:cover;object-position:center;border-radius:4mm}.signature{position:absolute;left:30.5%;bottom:14%;width:4.5%;height:5%;object-fit:contain}.stamp-area{position:absolute;left:49.5%;bottom:14%;width:4.5%;height:6%;border:1px dashed #2458ad;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8pt;color:#2458ad;background:#ffffff66}.status{position:absolute;right:7%;bottom:3%;font-size:8pt;color:#163e7a}.print-toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;background:#fff;box-shadow:0 2px 12px #0002;font-family:Tahoma,Arial,sans-serif}.print-toolbar button{border:0;border-radius:10px;padding:12px 20px;background:#08765e;color:#fff;font-size:15px;font-weight:bold;cursor:pointer}.print-toolbar .close{background:#e8eef2;color:#18324b}.print-help{font-size:12px;color:#46576a;text-align:center;padding:8px 12px;font-family:Tahoma,Arial,sans-serif}.print-ready{font-size:12px;color:#08765e;text-align:center;padding:4px;font-family:Tahoma,Arial,sans-serif}@media print{.print-toolbar,.print-help,.print-ready{display:none!important}body{margin:0}}@media screen{body{background:#e8edf4}.sheet{margin:16px auto;box-shadow:0 8px 28px #0003;max-width:100vw;height:auto;aspect-ratio:297/210}.values{gap:.12vw}.value{height:auto;min-height:0;font-size:.9vw}.vehicle .value{height:auto}.driver-photo{border-radius:1.4vw}.stamp-area{font-size:.8vw}}</style></head><body><nav class="print-toolbar"><button type="button" onclick="window.focus();window.print()">چاپ / ذخیره PDF</button><button type="button" class="close" onclick="window.history.back()">بستن</button></nav><div class="print-help">برای چاپ، دکمه سبز را بزنید؛ در پنجره چاپ، چاپگر یا «ذخیره به‌صورت PDF» را انتخاب کنید.</div><div class="print-ready" id="print-ready">در حال آماده‌سازی قالب…</div><main class="sheet"><img class="template" src="${new URL(TEMPLATE_URL, window.location.origin).toString()}" alt="قالب رسمی پروانه تاکسیرانی تالش"><div class="issue-label">تاریخ صدور :</div><div class="values">${values.slice(0,9).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div><div class="values vehicle">${values.slice(9,14).map(item => '<div class="value">' + escaped(item[1]) + '</div>').join('')}</div>${photo}${signature}${stamp}<div class="status">${escaped(statusText)}</div></main><script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>{const status=document.getElementById('print-ready');if(status)status.textContent=imgs.every(i=>i.naturalWidth>0)?'قالب آماده چاپ است.':'قالب یا تصویر پیوست کامل بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.'})});</script></body></html>`;
@@ -265,7 +279,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
 
   function startLegacyEdit(row: Row) {
-    if (!canIssue || !schemaReady || row.permit_status !== 'legacy') return;
+    if (!canIssue || (row.permit_status != null && row.permit_status !== 'legacy')) return;
     setLegacyEditing(row);
     setLegacyDraft({
       kind: String(row.kind ?? ''), number: String(row.number ?? ''), owner: String(row.owner ?? ''),
@@ -276,7 +290,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function saveLegacyEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canIssue || !legacyEditing || legacyEditing.permit_status !== 'legacy') return;
+    if (!canIssue || !legacyEditing || (legacyEditing.permit_status != null && legacyEditing.permit_status !== 'legacy')) return;
     setLegacySaving(true);
     const { error } = await supabase.from('licenses').update({
       kind: legacyDraft.kind.trim() || null,
@@ -286,7 +300,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       expires_on: legacyDraft.expires_on || null,
       status: legacyDraft.status.trim() || null,
       notes: legacyDraft.notes.trim() || null,
-    }).eq('id', legacyEditing.id).eq('permit_status', 'legacy').select('id').single();
+    }).eq('id', legacyEditing.id).select('id').single();
     setLegacySaving(false);
     if (error) {
       onNotify('ویرایش سابقه ذخیره نشد؛ مجوز ویرایش سوابق قدیمی در پایگاه داده را بررسی کنید.', 'error');
@@ -353,7 +367,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
           </form>
         </section>
       )}
-      {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button" disabled={row.issued_by === profile.user_id} title={row.issued_by === profile.user_id ? "صادرکننده نمی‌تواند پروانه خودش را تأیید کند" : "تأیید و امضا"}><CheckCircle2 size={15}/> تأیید و امضا</button></div></article>)}</div>}</section>}
+      {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p>{row.rejection_reason && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">علت اصلاح: {String(row.rejection_reason)}</p>}<div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button" disabled={row.issued_by === profile.user_id} title={row.issued_by === profile.user_id ? "صادرکننده نمی‌تواند پروانه خودش را تأیید کند" : "تأیید و امضا"}><CheckCircle2 size={15}/> تأیید و امضا</button><button className="btn btn-secondary" onClick={()=>void returnForCorrection(row)} type="button" disabled={row.issued_by === profile.user_id}>بازگشت برای اصلاح</button></div></article>)}</div>}</section>}
       {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(row)}>جزئیات</button><button type="button" className="btn btn-secondary" onClick={()=>printLegacyRecord(row)}><Printer size={14}/> چاپ سابقه</button>{canIssue && <button type="button" className="btn btn-secondary" onClick={()=>startLegacyEdit(row)}><Pencil size={14}/> ویرایش سابقه</button>}</div></article>)}</div></section>}
       {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
       <PermitList title="پروانه‌های تأییدشده" rows={approved} onPreview={openPreview} onEdit={startEdit} onSubmit={submitForApproval} />
