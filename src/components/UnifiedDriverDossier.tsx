@@ -17,8 +17,9 @@ function date(value: unknown): string {
   return typeof value === 'string' && value ? formatPersianDate(value) : '—';
 }
 function rowNumber(value: unknown): number {
-  const parsed = Number(String(value ?? '').replace(/[^0-9]/g, ''));
-  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+  const normalized = String(value ?? '').replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).replace(/[^0-9.-]/g, '');
+  const parsed = Number(normalized);
+  return normalized && Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
 }
 
 export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
