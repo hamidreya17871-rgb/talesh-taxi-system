@@ -5,6 +5,7 @@ import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
 import ImageLightbox from '@/components/ImageLightbox';
+import DriverAppealCommitteePanel from '@/components/DriverAppealCommitteePanel';
 
 type Evidence = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number };
 
@@ -144,6 +145,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
           </button>
         </article>
       ))}
+      <DriverAppealCommitteePanel profile={profile} />
       {selectedImage && <ImageLightbox src={selectedImage.url} alt={selectedImage.name} onClose={() => setSelectedImage(null)} />}
     </section>
   );
