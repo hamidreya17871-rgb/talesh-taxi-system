@@ -11,6 +11,8 @@ import type { Profile } from '@/lib/staff';
 import LineInspectorReports from '@/components/LineInspectorReports';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import PermitRenewalLetters from '@/components/PermitRenewalLetters';
+import DailyInformationPanel from '@/components/DailyInformationPanel';
+import DriverOfficialLetters from '@/components/DriverOfficialLetters';
 import DriverAssistantCooperation from '@/components/DriverAssistantCooperation';
 import DriverServiceRequests from '@/components/DriverServiceRequests';
 import DriverAppointmentBooking from '@/components/DriverAppointmentBooking';
@@ -64,6 +66,10 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
           </div>
         </div>
       </div>
+
+      <DailyInformationPanel canManage={false} />
+
+      <DriverOfficialLetters driverId={profile.driver_id} />
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
 
