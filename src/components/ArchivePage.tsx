@@ -109,7 +109,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const showOwnerFilter = category === 'driver' || category === 'vehicle' || category === 'ownership_transfer';
 
-  async function openFile(doc: ArchiveDocument, mode: 'view' | 'print') {
+  async function openFile(doc: ArchiveDocument, _mode: 'view' | 'print') {
     setBusyId(doc.id);
     const { data, error } = await supabase.storage.from(ARCHIVE_BUCKET).createSignedUrl(doc.file_path, SIGNED_URL_SECONDS);
     setBusyId(null);
@@ -117,14 +117,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       onNotify(FILE_ERROR, 'error');
       return;
     }
-    const win = window.open(data.signedUrl, '_blank');
-    if (!win) {
-      onNotify(POPUP_BLOCKED, 'error');
-      return;
-    }
-    if (mode === 'print') {
-      win.addEventListener('load', () => win.print(), { once: true });
-    }
+    // Keep file viewing/printing in the current WebView tab; popup windows can open an unrelated URL on Android.
+    window.location.assign(data.signedUrl);
   }
 
   async function downloadFile(doc: ArchiveDocument) {
