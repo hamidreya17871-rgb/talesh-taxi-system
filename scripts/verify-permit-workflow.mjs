@@ -158,6 +158,9 @@ assert.ok(archiveUploadSource.includes('document_type: documentType'), 'Each upl
 assert.ok(archiveUploadSource.includes('image/webp'), 'Archive upload must accept WebP images');
 assert.ok(archiveTypeSource.includes('ARCHIVE_DOCUMENT_TYPE_LABELS'), 'Archive document types must have Persian labels');
 assert.ok(archiveRestoreMigration.includes("action IN ('uploaded','archived','restored')"), 'Archive audit log must distinguish restoration from upload');
+assert.ok(archiveRestoreMigration.includes("ELSIF TG_OP = 'DELETE'"), 'Shared audit trigger must retain the permanent letter deletion branch');
+assert.ok(archiveRestoreMigration.includes("v_action := 'permanently_deleted'"), 'Permanent letter deletion must retain its distinct audit action');
+assert.ok(archiveRestoreMigration.includes('IF TG_OP = \'DELETE\' THEN\n    RETURN OLD;'), 'Shared audit trigger must return OLD for DELETE operations');
 assert.ok(archiveRestoreMigration.includes('Committee-only staff may restore committee documents only'), 'Committee-only accounts must not restore other archive categories');
 assert.ok(archiveRestoreMigration.includes('GRANT EXECUTE ON FUNCTION public.restore_archive_document'), 'Restoration must be performed through the guarded function');
 console.log('Archive restoration and document classification regression checks passed.');
