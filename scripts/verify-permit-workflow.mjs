@@ -309,3 +309,21 @@ assert.ok(operationsSummary.includes('linesWithShortage') && operationsSummary.i
 assert.ok(managementDashboard.includes('<OrganizationOperationsSummary />') && managementDashboard.includes('canViewOperations'), 'Operational KPIs must be shown only when explicitly authorized');
 assert.ok(applicationRouter.includes("canViewOperations={profile.role === 'manager'}"), 'Only the organization manager should load the complete operational KPI summary');
 console.log('Organization operational KPI dashboard regression checks passed.');
+
+
+const defenseAppealMigration = await readFile(new URL('../supabase/migrations/20261201230000_driver_defense_and_appeal_workflow.sql', import.meta.url), 'utf8');
+const driverDisciplinary = await readFile(new URL('../src/components/DriverDisciplinaryCases.tsx', import.meta.url), 'utf8');
+const driverDashboardCases = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+const accusedAssignment = await readFile(new URL('../src/components/LineViolationDriverAssignmentPanel.tsx', import.meta.url), 'utf8');
+const inspectionWorkspace = await readFile(new URL('../src/components/InspectionPage.tsx', import.meta.url), 'utf8');
+assert.match(defenseAppealMigration, /assign_line_violation_accused_driver/, 'Accused driver identity must be explicitly assigned through a guarded RPC');
+assert.match(defenseAppealMigration, /submit_line_violation_driver_defense/, 'Drivers must be able to submit a defense before committee verdict');
+assert.match(defenseAppealMigration, /submit_line_violation_driver_appeal/, 'Drivers must be able to appeal after manager-final verdict');
+assert.match(defenseAppealMigration, /review_line_violation_driver_appeal/, 'Committee must formally review driver appeals');
+assert.match(defenseAppealMigration, /approve_line_violation_appeal_reconsideration/, 'Manager must approve reconsidered committee verdicts');
+assert.match(driverDisciplinary, /submit_line_violation_driver_defense/, 'Driver dashboard must call the guarded defense RPC');
+assert.match(driverDisciplinary, /submit_line_violation_driver_appeal/, 'Driver dashboard must call the guarded appeal RPC');
+assert.match(driverDashboardCases, /<DriverDisciplinaryCases profile=\{profile\}/, 'Driver disciplinary case workspace must be integrated');
+assert.match(accusedAssignment, /assign_line_violation_accused_driver/, 'Inspection staff must explicitly assign accused driver using the guarded RPC');
+assert.match(inspectionWorkspace, /<LineViolationDriverAssignmentPanel profile=\{profile\}/, 'Inspection workspace must expose accused-driver assignment');
+console.log('Driver defense, appeal and explicit accused-driver assignment regression checks passed.');
