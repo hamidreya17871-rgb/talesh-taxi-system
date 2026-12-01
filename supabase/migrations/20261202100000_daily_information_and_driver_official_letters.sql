@@ -106,6 +106,20 @@ BEGIN
   FROM public.letter_attachments a
   WHERE a.letter_id = v_letter.id;
 
+  IF v_letter.attachment_path IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.letter_attachments a
+      WHERE a.letter_id = v_letter.id AND a.storage_path = v_letter.attachment_path
+    )
+  THEN
+    v_attachments := jsonb_build_array(jsonb_build_object(
+      'path', v_letter.attachment_path,
+      'name', regexp_replace(v_letter.attachment_path, '^.*/', ''),
+      'mime_type', 'application/octet-stream',
+      'size', 0
+    )) || v_attachments;
+  END IF;
+
   NEW.letter_no := v_letter.letter_no;
   NEW.letter_subject := v_letter.subject;
   NEW.letter_date := v_letter.letter_date;
