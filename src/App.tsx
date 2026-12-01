@@ -169,6 +169,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
     'profile',
+    'lines',
     'drivers',
     'licenses',
     'inspection',
