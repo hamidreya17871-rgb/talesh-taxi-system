@@ -354,8 +354,8 @@ BEGIN
        OR NEW.rejection_reason IS NOT NULL
        OR NEW.rejected_by IS NOT NULL
        OR NEW.rejected_at IS NOT NULL
-       OR (to_jsonb(NEW) - ARRAY['permit_status','submitted_at','rejection_reason','rejected_by','rejected_at'])
-          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','submitted_at','rejection_reason','rejected_by','rejected_at']) THEN
+       OR (to_jsonb(NEW) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'])
+          IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at']) THEN
       RAISE EXCEPTION 'کارشناس فقط می‌تواند پیش‌نویس خود را ویرایش یا برای مدیر ارسال کند';
     END IF;
     IF NEW.permit_status = 'submitted' THEN
