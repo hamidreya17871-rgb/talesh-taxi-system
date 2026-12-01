@@ -85,7 +85,18 @@ CREATE POLICY inspection_mission_evidence_storage_read
       SELECT 1 FROM public.inspection_missions m
       WHERE m.id::text = split_part(name, '/', 1)
         AND (
-          m.inspector_user_id = (SELECT auth.uid())
+          (
+            m.inspector_user_id = (SELECT auth.uid())
+            AND EXISTS (
+              SELECT 1 FROM public.profiles p
+              WHERE p.user_id = (SELECT auth.uid())
+                AND p.role = 'expert'
+                AND p.is_active = true
+                AND p.approval_status = 'approved'
+                AND COALESCE(p.is_organization_inspector, false) = true
+                AND COALESCE(p.is_disciplinary_committee, false) = false
+            )
+          )
           OR public.current_app_role() = 'manager'
         )
     )
