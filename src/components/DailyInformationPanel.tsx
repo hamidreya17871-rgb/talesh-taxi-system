@@ -31,6 +31,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
   const [provider, setProvider] = useState<Provider>('irna');
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState('');
   const [news, setNews] = useState<NewsItem[]>([]);
   const [newsUpdated, setNewsUpdated] = useState<string | null>(null);
   const [newsError, setNewsError] = useState(false);
@@ -106,6 +107,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     const { data: authData } = await supabase.auth.getUser();
     if (!authData.user) {
       setSaving(false);
+      setSettingsMessage('برای تغییر منبع خبر باید دوباره وارد سامانه شوید.');
       return;
     }
     const { error } = await supabase.from('daily_information_settings').upsert({
@@ -115,7 +117,10 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
     setSaving(false);
-    if (!error) {
+    if (error) {
+      setSettingsMessage('ذخیره منبع خبر انجام نشد؛ دسترسی مدیر سامانه را بررسی کنید.');
+    } else {
+      setSettingsMessage('منبع خبر برای همه کاربران سامانه ذخیره شد.');
       setNews([]);
       void loadNews(provider);
     }
@@ -160,6 +165,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
               {PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
             <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => void saveProvider()}><Save size={14} />{saving ? 'در حال ذخیره…' : 'ذخیره منبع'}</button>
+            {settingsMessage && <p className="w-full text-xs text-ink-600">{settingsMessage}</p>}
           </div>
         )}
         {newsError && news.length > 0 && <p className="text-xs text-amber-700">اتصال به منبع خبر برقرار نشد؛ آخرین خبرهای دریافت‌شده نمایش داده می‌شوند.</p>}
