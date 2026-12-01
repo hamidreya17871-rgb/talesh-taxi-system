@@ -12,6 +12,7 @@ export default function DriverAppointmentBooking({ profile }: { profile: Profile
   const isDriver = profile.role === 'driver';
   const canManage = profile.role === 'manager' || profile.role === 'admin'
     || (profile.role === 'expert' && !profile.is_disciplinary_committee);
+  const canDecide = profile.role === 'manager' || profile.role === 'admin';
   const [slots, setSlots] = useState<Slot[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [date, setDate] = useState('');
@@ -112,7 +113,7 @@ export default function DriverAppointmentBooking({ profile }: { profile: Profile
           {!isDriver && <p className="mt-1 text-xs text-ink-600">شناسه راننده: {row.driver_id}</p>}
           {row.driver_note && <p className="mt-1 text-sm">توضیح راننده: {row.driver_note}</p>}
           {row.staff_note && <p className="mt-1 text-sm">پاسخ سازمان: {row.staff_note}</p>}
-          {canManage && ['در انتظار تأیید','تأیید شد'].includes(row.status) && <div className="mt-2 flex flex-col gap-2">
+          {canDecide && ['در انتظار تأیید','تأیید شد'].includes(row.status) && <div className="mt-2 flex flex-col gap-2">
             <textarea className="field-input" rows={2} maxLength={1000} placeholder="علت یا توضیح تصمیم (حداقل ۵ نویسه)" value={staffNotes[row.id]??''} onChange={e=>setStaffNotes(current=>({...current,[row.id]:e.target.value}))}/>
             <div className="flex flex-wrap gap-2">
               {row.status==='در انتظار تأیید' && <><button type="button" className="btn" disabled={busy} onClick={()=>void transition(row,'تأیید شد')}><CheckCircle2 size={14}/> تأیید نوبت</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={()=>void transition(row,'رد شد')}><XCircle size={14}/> رد درخواست</button></>}
