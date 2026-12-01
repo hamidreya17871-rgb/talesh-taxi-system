@@ -446,6 +446,6 @@ assert.match(driverServiceAccessHardening, /p\.is_active = true/);
 assert.match(driverServiceAccessHardening, /p\.approval_status = 'approved'/);
 assert.match(driverServiceAccessHardening, /is_disciplinary_committee,false\) = false/);
 assert.match(driverServiceAccessHardening, /v_is_authorized_expert/);
-assert.match(driverServiceAccessHardening, /Only the manager/);
+assert.match(driverServiceAccessHardening, /p_new_status IN \('تأیید شد','رد شد'\)[\s\S]*?v_role = 'manager'/);
 assert.match(driverServiceAccessHardening, /FOR UPDATE/);
 console.log('Driver service request active-staff authorization hardening regression checks passed.');
