@@ -34,11 +34,21 @@ try {
   assert.match(panel, /Hashtpar&country=Iran&method=7/);
 
   const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
+  const dispatch = await readFile(new URL('../src/components/DriverLetterDispatch.tsx', import.meta.url), 'utf8');
+  const driverInbox = await readFile(new URL('../src/components/DriverOfficialLetters.tsx', import.meta.url), 'utf8');
   assert.match(migration, /message_type IN \('message', 'official_letter'\)/);
   assert.match(migration, /p\.is_secretariat_expert = true/);
   assert.match(migration, /v_letter\.status <> 'صادر شده'/);
   assert.match(migration, /driver_read_delivered_letter_attachments/);
   assert.match(migration, /news_provider IN \('irna', 'isna', 'mehr'\)/);
+  assert.match(migration, /ON DELETE RESTRICT/);
+  assert.match(migration, /message_type = 'official_letter'/);
+  assert.match(dispatch, /recipient_driver_id: selectedDriver/);
+  assert.match(dispatch, /message_type: 'official_letter'/);
+  assert.match(dispatch, /letter\.status === 'صادر شده'/);
+  assert.match(driverInbox, /driver_message_reads/);
+  assert.match(driverInbox, /createSignedUrl/);
+  assert.match(driverInbox, /letter_body/);
   console.log('Daily information and official driver letter regression checks passed.');
 } finally {
   globalThis.fetch = originalFetch;
