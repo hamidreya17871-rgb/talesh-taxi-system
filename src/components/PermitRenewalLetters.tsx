@@ -21,10 +21,11 @@ type Renewal = {
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
+const noopNotify = () => undefined;
 const initialBody = (driver: string, permitNo: string, newNo: string, expiry: string) =>
   `با سلام؛\n\nبا توجه به پایان اعتبار پروانه فعالیت شماره ${permitNo} متعلق به آقای/خانم ${driver}، تمدید پروانه با شماره ${newNo} تا تاریخ ${expiry} مورد بررسی قرار گرفت. این نامه پس از تأیید کارشناسی و امضای نهایی مدیر سازمان صادر و به حساب راننده ابلاغ می‌شود.\n\nبا احترام\nسازمان حمل‌ونقل و تاکسیرانی شهرداری تالش`;
 
-export default function PermitRenewalLetters({ profile, onNotify = () => undefined }: Props) {
+export default function PermitRenewalLetters({ profile, onNotify = noopNotify }: Props) {
   const isDriver = profile.role === 'driver';
   const canCreate = profile.role === 'expert' && profile.is_license_expert === true;
   const canSign = profile.role === 'manager';
