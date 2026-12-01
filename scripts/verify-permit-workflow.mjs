@@ -296,4 +296,5 @@ assert.ok(citizenPortalHtml.includes('submit_citizen_violation_report') && citiz
 assert.ok(citizenPortalHtml.includes('citizen_service_surveys') && citizenPortalHtml.includes('organization_announcements'), 'The public portal must offer surveys and published fare lists');
 assert.ok(citizenPortalHtml.includes('پیشنهاد شهروندی'), 'The public portal must accept citizen suggestions');
 assert.ok(citizenStaffPanel.includes('tracking_code') && citizenStaffPanel.includes('کد پیگیری'), 'Staff must see the citizen tracking code when processing a report');
+assert.ok(citizenStaffPanel.includes('citizen_service_surveys') && citizenStaffPanel.includes('میانگین') && citizenStaffPanel.includes('دیدگاه‌های شهروندان'), 'Staff must see survey averages and citizen feedback comments');
 console.log('Citizen suggestions, tracking, surveys and public fare list regression checks passed.');
