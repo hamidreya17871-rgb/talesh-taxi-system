@@ -88,6 +88,12 @@ BEGIN
   IF v_vehicle_driver_id IS DISTINCT FROM p_driver_id THEN
     RAISE EXCEPTION 'The selected driver is not the current driver of this vehicle; record the ownership transfer first';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.vehicles v
+    WHERE v.driver_id = p_driver_id AND v.id <> p_vehicle_id
+  ) THEN
+    RAISE EXCEPTION 'The selected driver is already linked to another vehicle; resolve the ownership record first';
+  END IF;
 
   SELECT l.code, l.name INTO v_line_code, v_line_name
   FROM public.taxi_lines AS l WHERE l.id = p_line_id AND l.is_active FOR UPDATE;
