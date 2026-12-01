@@ -450,7 +450,6 @@ assert.match(driverServiceAccessHardening, /p_new_status IN \('تأیید شد',
 assert.match(driverServiceAccessHardening, /FOR UPDATE/);
 console.log('Driver service request active-staff authorization hardening regression checks passed.');
 
-const permitTemplateCoordinates = permit.match(/const printHtml = \(\) => ([\s\S]*?)\n\s*;/)?.[1] ?? '';
 assert.match(permit, /right:18\.5%;top:33%;width:15\.2%/);
 assert.match(permit, /\.vehicle\{top:67\.4%;gap:\.4mm\}/);
 assert.match(permit, /top:33%;width:15\.2%;display:grid;gap:\.2%;height:27\.5%/);
