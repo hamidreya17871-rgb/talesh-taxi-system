@@ -216,7 +216,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function submitForApproval(row: Row) {
     if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
-    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', submitted_at: new Date().toISOString(), rejection_reason: null }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
+    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', status: 'پیش‌نویس', submitted_at: new Date().toISOString(), rejection_reason: null }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
     if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
     onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
     await load();
