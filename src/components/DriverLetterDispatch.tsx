@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { LetterRecord } from '@/components/LetterFormModal';
 import type { Profile } from '@/lib/staff';
 
-type DriverOption = { id: string; name: string };
+type DriverOption = { id: string; name: string | null };
 type DeliveryRow = {
   id: string;
   recipient_driver_id: string;
