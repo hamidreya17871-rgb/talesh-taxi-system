@@ -46,6 +46,26 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} مگابایت`;
 }
 
+// datetime-local values have no timezone. Interpret them explicitly as Tehran wall time
+// instead of the device timezone, then send an unambiguous UTC timestamp to Postgres.
+function tehranDateTimeToIso(value: string): string | null {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const check = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (
+    check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day || check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute
+  ) return null;
+  return new Date(`${value}:00+03:30`).toISOString();
+}
+
 export default function InspectionMissionsPanel({ profile }: { profile: Profile }) {
   const isManager = profile.role === 'manager';
   const [inspectors, setInspectors] = useState<Inspector[]>([]);
@@ -116,6 +136,11 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isManager || !inspectorId || !scheduledFor) return;
+    const scheduledAt = tehranDateTimeToIso(scheduledFor);
+    if (!scheduledAt) {
+      setError('تاریخ و ساعت مأموریت معتبر نیست؛ زمان را بر اساس ساعت رسمی تهران انتخاب کنید.');
+      return;
+    }
     setBusy(true);
     setError('');
     const { error: assignError } = await supabase.rpc('create_inspection_mission', {
@@ -123,7 +148,7 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
       p_title: title.trim(),
       p_purpose: purpose.trim(),
       p_location: location.trim(),
-      p_scheduled_for: new Date(scheduledFor).toISOString(),
+      p_scheduled_for: scheduledAt,
     });
     setBusy(false);
     if (assignError) {
@@ -245,7 +270,7 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
               {inspectors.map(item => <option key={item.user_id} value={item.user_id}>{item.full_name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-ink-600">زمان برنامه‌ریزی‌شده
+          <label className="flex flex-col gap-1 text-xs text-ink-600">زمان برنامه‌ریزی‌شده (ساعت رسمی تهران)
             <input className="field-input" type="datetime-local" required value={scheduledFor} onChange={event => setScheduledFor(event.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">عنوان مأموریت
