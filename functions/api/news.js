@@ -48,6 +48,12 @@ export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const providerId = url.searchParams.get('provider') || 'irna';
   const provider = PROVIDERS[providerId];
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(`${url.origin}/api/news?provider=${providerId}`);
+  if (cache && provider) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
   if (!provider) {
     return new Response(JSON.stringify({ error: 'منبع خبر نامعتبر است' }), {
       status: 400, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Vary': 'Origin' },
@@ -63,7 +69,7 @@ export async function onRequestGet({ request }) {
     const xml = await upstream.text();
     const items = parseItems(xml, provider.url, provider.host);
     if (!items.length) throw new Error('News feed contained no usable entries');
-    return new Response(JSON.stringify({ provider: providerId, providerLabel: provider.label, updatedAt: new Date().toISOString(), items }), {
+    const result = new Response(JSON.stringify({ provider: providerId, providerLabel: provider.label, updatedAt: new Date().toISOString(), items }), {
       status: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -74,6 +80,8 @@ export async function onRequestGet({ request }) {
         'Vary': 'Origin',
       },
     });
+    if (cache) { try { await cache.put(cacheKey, result.clone()); } catch { /* browser max-age remains as a fallback */ } }
+    return result;
   } catch {
     return new Response(JSON.stringify({ error: 'دریافت خبر از منبع انتخاب‌شده موقتاً ممکن نیست' }), {
       status: 502,
