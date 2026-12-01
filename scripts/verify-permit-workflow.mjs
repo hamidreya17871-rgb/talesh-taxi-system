@@ -395,3 +395,15 @@ assert.match(staffActivityComponent, /خروجی CSV/);
 assert.match(staffActivityComponent, /به‌تنهایی معیار کیفیت/);
 assert.match(staffActivityDashboard, /canViewOperations && <OrganizationStaffActivityReport \/>/);
 console.log('Manager-only organization staff activity report regression checks passed.');
+
+
+
+const inspectionEvidenceHardening = await readFile(new URL('../supabase/migrations/20261201270000_tighten_inspection_evidence_access.sql', import.meta.url), 'utf8');
+assert.match(inspectionEvidenceHardening, /p\.is_active = true/);
+assert.match(inspectionEvidenceHardening, /p\.approval_status = 'approved'/);
+assert.match(inspectionEvidenceHardening, /is_organization_inspector, false\) = true/);
+assert.match(inspectionEvidenceHardening, /is_disciplinary_committee, false\) = false/);
+assert.match(inspectionEvidenceHardening, /DROP POLICY IF EXISTS inspection_mission_evidence_storage_insert/);
+assert.match(inspectionEvidenceHardening, /CREATE OR REPLACE FUNCTION public\.transition_inspection_mission/);
+assert.match(inspectionEvidenceHardening, /auth\.uid\(\) = v_inspector AND v_is_active_inspector/);
+console.log('Inspection evidence access hardening regression checks passed.');
