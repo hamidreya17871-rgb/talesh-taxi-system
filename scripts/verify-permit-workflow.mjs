@@ -305,6 +305,7 @@ const managementDashboard = await readFile(new URL('../src/components/Dashboard.
 const applicationRouter = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 assert.ok(operationsSummary.includes(".from('citizen_violation_reports')") && operationsSummary.includes(".from('line_violation_reports')"), 'Manager KPIs must include citizen and inspection workloads');
 assert.ok(operationsSummary.includes(".from('driver_service_requests')") && operationsSummary.includes(".from('inspection_missions')"), 'Manager KPIs must include driver service requests and active inspection missions');
+assert.ok(operationsSummary.includes(".from('driver_appointments')") && operationsSummary.includes('pendingAppointments'), 'Manager KPIs must include appointments awaiting confirmation');
 assert.ok(operationsSummary.includes('linesWithShortage') && operationsSummary.includes("vehicle?.status === 'فعال'"), 'Manager KPIs must include taxi line shortages based on active vehicles');
 assert.ok(managementDashboard.includes('<OrganizationOperationsSummary />') && managementDashboard.includes('canViewOperations'), 'Operational KPIs must be shown only when explicitly authorized');
 assert.ok(applicationRouter.includes("canViewOperations={profile.role === 'manager'}"), 'Only the organization manager should load the complete operational KPI summary');
