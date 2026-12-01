@@ -24,6 +24,10 @@ assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the off
 assert.match(permit, /const template = new Image\(\)[\s\S]*template\.onload = \(\) => \{ if \(active\) setTemplateAvailable\(true\); \}/, 'Official template availability must be detected before the preview modal renders');
 assert.match(permit, /disabled=\{!templateAvailable\}/, 'Print button must remain disabled until the template loads');
 assert.match(permit, /<img class="template" src="\$\{TEMPLATE_URL\}"/, 'Print window must load the template as an image before printing');
+assert.match(permit, /class="print-toolbar"[\s\S]*چاپ \/ ذخیره PDF/, 'Print preview must expose an explicit print and PDF action');
+assert.match(permit, /onclick="window\.focus\(\);window\.print\(\)"/, 'Printing must start from a direct user click for mobile browser compatibility');
+assert.match(permit, /class="print-help"[\s\S]*ذخیره به‌صورت PDF/, 'Mobile print preview must explain printer and PDF selection');
+assert.doesNotMatch(permit, /setTimeout\(\(\)=>window\.print\(\)/, 'Do not rely on an automatic print call after page load');
 assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
 assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit numbers must be unique');
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
