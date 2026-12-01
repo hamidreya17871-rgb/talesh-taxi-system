@@ -417,3 +417,14 @@ assert.match(archiveUploadModal, /ARCHIVE_BUCKET/);
 assert.match(inspectionMissionsPanel, /عکس‌برداری میدانی/);
 assert.match(inspectionMissionsPanel, /capture="environment"/);
 console.log('Mobile camera capture entry points regression checks passed.');
+
+
+const appointmentAvailabilityMigration = await readFile(new URL('../supabase/migrations/20261201280000_authoritative_appointment_availability.sql', import.meta.url), 'utf8');
+const appointmentBookingComponent = await readFile(new URL('../src/components/DriverAppointmentBooking.tsx', import.meta.url), 'utf8');
+assert.match(appointmentAvailabilityMigration, /list_driver_appointment_slot_availability/);
+assert.match(appointmentAvailabilityMigration, /count\(a\.id\) FILTER/);
+assert.match(appointmentAvailabilityMigration, /is_disciplinary_committee, false\)/);
+assert.match(appointmentBookingComponent, /rpc\('list_driver_appointment_slot_availability'\)/);
+assert.match(appointmentBookingComponent, /Number\(slot\.reserved_count/);
+assert.doesNotMatch(appointmentBookingComponent, /appointments\.filter\(a=>a\.slot_id===slot\.id/);
+console.log('Authoritative appointment capacity availability regression checks passed.');
