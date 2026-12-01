@@ -9,6 +9,7 @@ import { printLetter } from '@/lib/letterhead';
 import type { Profile } from '@/lib/staff';
 import CitizenReportsPanel from '@/components/CitizenReportsPanel';
 import LineInspectorReports from '@/components/LineInspectorReports';
+import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowActions';
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
