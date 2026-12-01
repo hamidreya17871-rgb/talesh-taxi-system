@@ -28,10 +28,14 @@ try {
   assert.equal(invalid.status, 400, 'Unknown providers must be rejected; arbitrary feed URLs are not accepted');
 
   const panel = await readFile(new URL('../src/components/DailyInformationPanel.tsx', import.meta.url), 'utf8');
+  const newsFunction = await readFile(new URL('../functions/api/news.js', import.meta.url), 'utf8');
   assert.match(panel, /setInterval\(\(\) => void loadNews\(provider\), 60_000\)/);
   assert.match(panel, /daily_information_settings/);
   assert.match(panel, /Asia\/Tehran/);
   assert.match(panel, /Hashtpar&country=Iran&method=7/);
+  assert.match(panel, /talesh-taxi-system\.pages\.dev\/api\/news/);
+  assert.match(newsFunction, /Access-Control-Allow-Origin/);
+  assert.match(newsFunction, /onRequestOptions/);
 
   const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
   const dispatch = await readFile(new URL('../src/components/DriverLetterDispatch.tsx', import.meta.url), 'utf8');
