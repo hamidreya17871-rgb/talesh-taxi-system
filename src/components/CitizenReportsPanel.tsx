@@ -5,6 +5,7 @@ import type { Profile } from '@/lib/staff';
 
 type Report = {
   id: string;
+  tracking_code: string;
   full_name: string;
   phone: string;
   violation_type: string;
@@ -34,7 +35,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
     setError('');
     const { data, error: queryError } = await supabase
       .from('citizen_violation_reports')
-      .select('id, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
+      .select('id, tracking_code, full_name, phone, violation_type, taxi_identifier, location, description, status, staff_note, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -101,6 +102,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-bold">{report.violation_type}</p>
+                <p className="text-xs font-semibold text-brand-700">کد پیگیری: {report.tracking_code}</p>
                 <p className="text-xs text-ink-600">{new Date(report.created_at).toLocaleString('fa-IR')}</p>
               </div>
               <span className="rounded-full bg-gold-100 px-3 py-1 text-xs">{report.status}</span>
