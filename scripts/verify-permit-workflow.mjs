@@ -207,25 +207,6 @@ console.log('Unified vehicle dossier regression checks passed.');
 
 const assistantDriverMigration = await readFile(new URL('../supabase/migrations/20261201190000_vehicle_assistant_driver_history.sql', import.meta.url), 'utf8');
 const assistantDriverPanel = await readFile(new URL('../src/components/VehicleAssistantDrivers.tsx', import.meta.url), 'utf8');
-assert.ok(assistantDriverMigration.includes('CREATE TABLE IF NOT EXISTS public.vehicle_assistant_drivers'), 'Assistant drivers must have a dedicated history table');
-assert.ok(assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_vehicle_idx'), 'Each taxi must have at most one active assistant driver');
-assert.ok(assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_driver_idx'), 'A driver must not be an assistant for multiple taxis at the same time');
-assert.ok(assistantDriverMigration.includes('driver_name_snapshot text NOT NULL') && assistantDriverMigration.includes('vehicle_plate_snapshot text NOT NULL'), 'Assistant driver history must preserve driver and vehicle identity snapshots');
-assert.ok(assistantDriverMigration.includes('ON DELETE RESTRICT'), 'Assistant driver history must prevent deleting referenced drivers or vehicles');
-assert.ok(assistantDriverMigration.includes('assign_vehicle_assistant_driver') && assistantDriverMigration.includes('end_vehicle_assistant_driver'), 'Assistant driver assignment and termination must use guarded RPCs');
-assert.ok(assistantDriverMigration.includes('Assistant driver cannot be the primary driver of the same vehicle'), 'A vehicle primary driver cannot also be its assistant');
-assert.ok(assistantDriverMigration.includes('Selected driver is already assigned as a primary driver'), 'A primary driver of another vehicle cannot be assigned as an assistant');
-assert.ok(assistantDriverMigration.includes('is_disciplinary_committee'), 'Committee-only staff must not manage assistant driver assignments');
-assert.ok(assistantDriverPanel.includes("supabase.from('vehicle_assistant_drivers')"), 'Vehicle dossier must load assistant driver history');
-assert.ok(assistantDriverPanel.includes('assign_vehicle_assistant_driver') && assistantDriverPanel.includes('end_vehicle_assistant_driver'), 'Assistant driver UI must use guarded assignment RPCs');
-assert.ok(assistantDriverPanel.includes('تاریخچه رانندگان کمکی'), 'Vehicle dossier must display assistant driver history');
-assert.ok(vehicleDossierSource.includes('<VehicleAssistantDrivers'), 'Assistant driver panel must be integrated into vehicle dossier');
-assert.ok(unifiedDossierSource.includes(".from('vehicle_assistant_drivers')"), 'Driver dossier must include assistant driver service history');
-console.log('Assistant driver history regression checks passed.');
-
-
-const assistantDriverMigration = await readFile(new URL('../supabase/migrations/20261201190000_vehicle_assistant_driver_history.sql', import.meta.url), 'utf8');
-const assistantDriverPanel = await readFile(new URL('../src/components/VehicleAssistantDrivers.tsx', import.meta.url), 'utf8');
 const vehicleDossierAssistant = await readFile(new URL('../src/components/VehicleDossier.tsx', import.meta.url), 'utf8');
 assert.ok(assistantDriverMigration.includes('CREATE TABLE IF NOT EXISTS public.vehicle_assistant_drivers'), 'Assistant drivers must have a dedicated history table');
 assert.ok(assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_vehicle_idx') && assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_driver_idx'), 'An assistant driver and a vehicle may each have only one active assistant assignment');
