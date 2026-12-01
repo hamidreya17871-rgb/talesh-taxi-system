@@ -145,7 +145,7 @@ assert.match(taxiAssignmentMigration, /ON DELETE RESTRICT/, 'Referenced driver, 
 assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\.assign_vehicle_to_taxi_line/, 'Only the guarded RPC may create line assignments');
 assert.ok(taxiAssignmentMigration.includes('v_vehicle_driver_id IS DISTINCT FROM p_driver_id'), 'Line assignment must reject a driver who is not currently linked to the selected vehicle');
 assert.ok(taxiAssignmentMigration.includes('record the ownership transfer first'), 'Driver changes must go through the dedicated ownership transfer workflow');
-assert.doesNotMatch(taxiAssignmentMigration, /UPDATE public\\.vehicles\\s+SET driver_id = NULL/, 'Line assignment must never silently detach a driver from another vehicle');
+assert.doesNotMatch(taxiAssignmentMigration, /UPDATE public\.vehicles\s+SET driver_id = NULL/, 'Line assignment must never silently detach a driver from another vehicle');
 assert.ok(taxiAssignments.includes('driverMatchesVehicle') && taxiAssignments.includes('انتقال مالکیت / تغییر راننده خودرو'), 'The line assignment UI must guide staff to record ownership transfer before changing drivers');
 assert.match(taxiAssignmentMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read their own line assignment history');
 assert.doesNotMatch(taxiAssignmentMigration, /GRANT INSERT, UPDATE, DELETE ON public\.taxi_line_assignments/, 'Direct assignment table writes must remain blocked');
