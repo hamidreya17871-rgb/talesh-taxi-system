@@ -407,3 +407,13 @@ assert.match(inspectionEvidenceHardening, /DROP POLICY IF EXISTS inspection_miss
 assert.match(inspectionEvidenceHardening, /CREATE OR REPLACE FUNCTION public\.transition_inspection_mission/);
 assert.match(inspectionEvidenceHardening, /auth\.uid\(\) = v_inspector AND v_is_active_inspector/);
 console.log('Inspection evidence access hardening regression checks passed.');
+
+
+const archiveUploadModal = await readFile(new URL('../src/components/ArchiveUploadModal.tsx', import.meta.url), 'utf8');
+assert.match(archiveUploadModal, /capture="environment"/);
+assert.match(archiveUploadModal, /تصویربرداری از مدرک با دوربین/);
+assert.match(archiveUploadModal, /اتصال مستقیم اسکنر USB هنوز پشتیبانی نمی‌شود/);
+assert.match(archiveUploadModal, /ARCHIVE_BUCKET/);
+assert.match(inspectionMissionsPanel, /عکس‌برداری میدانی/);
+assert.match(inspectionMissionsPanel, /capture="environment"/);
+console.log('Mobile camera capture entry points regression checks passed.');
