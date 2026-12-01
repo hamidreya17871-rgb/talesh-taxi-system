@@ -43,14 +43,18 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
       canManage ? supabase.from('taxi_lines').select('id,name,code').eq('is_active', true).order('code') : Promise.resolve({ data: [], error: null }),
     ]);
     setLoading(false);
-    if (history.error || driverOptions.error || vehicleOptions.error || lineOptions.error) {
-      setError('سوابق تخصیص دریافت نشد. ابتدا مهاجرت تخصیص خطوط باید روی پایگاه داده اجرا شود.');
-      return;
-    }
-    setAssignments((history.data ?? []) as Assignment[]);
+    // Keep the driver/vehicle/line selectors independent from assignment history.
+    // A missing history migration must not blank the driver dropdown.
     setDrivers((driverOptions.data ?? []) as DriverOption[]);
     setVehicles((vehicleOptions.data ?? []) as VehicleOption[]);
     setLines((lineOptions.data ?? []) as LineOption[]);
+    setAssignments((history.data ?? []) as Assignment[]);
+    const problems: string[] = [];
+    if (driverOptions.error) problems.push('فهرست رانندگان: سطح دسترسی یا سیاست خواندن جدول رانندگان');
+    if (vehicleOptions.error) problems.push('فهرست خودروها: سطح دسترسی یا سیاست خواندن جدول خودروها');
+    if (lineOptions.error) problems.push('فهرست خطوط: مهاجرت مدیریت خطوط یا سطح دسترسی');
+    if (history.error) problems.push('تاریخچه تخصیص: مهاجرت تخصیص خطوط هنوز روی پایگاه داده اجرا نشده است');
+    setError(problems.length ? 'بعضی اطلاعات بارگذاری نشدند؛ ' + problems.join('؛ ') + '. فهرست‌هایی که با موفقیت دریافت شده‌اند همچنان قابل انتخاب هستند.' : '');
   }, [canManage]);
 
   useEffect(() => { void load(); }, [load]);
