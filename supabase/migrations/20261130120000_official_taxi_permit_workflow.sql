@@ -26,6 +26,10 @@ ALTER TABLE public.licenses
   ADD COLUMN IF NOT EXISTS rejection_reason text,
   ADD COLUMN IF NOT EXISTS rejected_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS rejected_at timestamptz,
+  ADD COLUMN IF NOT EXISTS void_reason text,
+  ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS voided_at timestamptz,
+  ADD COLUMN IF NOT EXISTS replaces_license_id uuid REFERENCES public.licenses(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS workflow_history jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS approved_at timestamptz,
@@ -40,7 +44,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.licenses
       ADD CONSTRAINT licenses_permit_status_check
-      CHECK (permit_status IN ('legacy','draft','submitted','approved','rejected'));
+      CHECK (permit_status IN ('legacy','draft','submitted','approved','rejected','voided'));
   END IF;
 END $$;
 
@@ -56,6 +60,10 @@ BEGIN
       CHECK (jsonb_typeof(workflow_history) = 'array');
   END IF;
 END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS licenses_single_replacement_uidx
+  ON public.licenses (replaces_license_id)
+  WHERE replaces_license_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
@@ -202,12 +210,25 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
     AND driver_id IS NOT NULL
     AND vehicle_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.driver_id = driver_id)
+    AND (
+      replaces_license_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.licenses old
+        WHERE old.id = public.licenses.replaces_license_id
+          AND old.permit_status = 'voided'
+          AND old.driver_id = public.licenses.driver_id
+          AND old.vehicle_id = public.licenses.vehicle_id
+          AND NOT EXISTS (SELECT 1 FROM public.licenses prior WHERE prior.replaces_license_id = old.id)
+      )
+    )
     AND issued_by = auth.uid()
     AND status = 'پیش‌نویس'
     AND approved_at IS NULL
     AND approved_by IS NULL
     AND approval_signature_data_url IS NULL
+    AND void_reason IS NULL AND voided_by IS NULL AND voided_at IS NULL
     AND workflow_history = '[]'::jsonb
+    AND void_reason IS NULL AND voided_by IS NULL AND voided_at IS NULL
   );
 
 CREATE POLICY permit_expert_update_drafts ON public.licenses
@@ -302,9 +323,14 @@ DROP POLICY IF EXISTS permit_manager_approve_submitted ON public.licenses;
 CREATE POLICY permit_manager_review_submitted ON public.licenses
   FOR UPDATE TO authenticated
   USING (
-    permit_status = 'submitted'
+    public.current_app_role() = 'manager'
     AND issued_by <> (SELECT auth.uid())
-    AND public.current_app_role() = 'manager'
+    AND (
+      permit_status = 'submitted'
+      OR (permit_status = 'approved' AND NOT EXISTS (
+        SELECT 1 FROM public.licenses replacement WHERE replacement.replaces_license_id = public.licenses.id
+      ))
+    )
   )
   WITH CHECK (
     public.current_app_role() = 'manager'
@@ -319,6 +345,12 @@ CREATE POLICY permit_manager_review_submitted ON public.licenses
         AND rejected_by = auth.uid() AND rejected_at IS NOT NULL
         AND approved_by IS NULL AND approved_at IS NULL
         AND approval_signature_data_url IS NULL)
+      OR
+      (permit_status = 'voided' AND status = 'باطل'
+        AND NULLIF(btrim(void_reason), '') IS NOT NULL
+        AND voided_by = auth.uid() AND voided_at IS NOT NULL
+        AND approved_by IS NOT NULL AND approved_at IS NOT NULL
+        AND approval_signature_data_url IS NOT NULL)
     )
   );
 
@@ -388,6 +420,26 @@ BEGIN
     END IF;
     RETURN NEW;
   ELSIF v_role = 'manager' THEN
+    IF OLD.permit_status = 'approved' THEN
+      IF NEW.permit_status <> 'voided'
+         OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
+         OR NEW.status IS DISTINCT FROM 'باطل'
+         OR NULLIF(btrim(NEW.void_reason), '') IS NULL
+         OR length(NEW.void_reason) > 2000
+         OR EXISTS (SELECT 1 FROM public.licenses replacement WHERE replacement.replaces_license_id = OLD.id)
+         OR (to_jsonb(NEW) - ARRAY['permit_status','status','void_reason','voided_by','voided_at','workflow_history'])
+            IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['permit_status','status','void_reason','voided_by','voided_at','workflow_history']) THEN
+        RAISE EXCEPTION 'ابطال فقط برای پروانه تأییدشده، با علت و پیش از صدور جایگزین مجاز است';
+      END IF;
+      NEW.voided_by := auth.uid();
+      NEW.voided_at := now();
+      NEW.workflow_history := COALESCE(OLD.workflow_history, '[]'::jsonb)
+        || jsonb_build_array(jsonb_build_object(
+          'action', 'voided', 'actor_id', auth.uid(), 'at', now(), 'reason', NEW.void_reason
+        ));
+      RETURN NEW;
+    END IF;
+
     IF OLD.permit_status <> 'submitted'
        OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
        OR NEW.permit_status NOT IN ('approved','rejected')
