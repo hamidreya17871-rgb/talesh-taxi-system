@@ -132,3 +132,16 @@ assert.doesNotMatch(taxiLinesMigration, /GRANT INSERT, UPDATE, DELETE/, 'Taxi li
 assert.match(taxiFleetConfigSource, /key: 'lines', label: 'خطوط و ایستگاه‌ها'/, 'Taxi lines must be discoverable in role navigation');
 assert.match(taxiAppSource, /page === 'lines'.*TaxiLinesPage/s, 'Taxi lines page must be integrated into the application router');
 console.log('Taxi lines and stations regression checks passed.');
+
+const taxiAssignments = await readFile(new URL('../src/components/TaxiLineAssignments.tsx', import.meta.url), 'utf8');
+const taxiAssignmentMigration = await readFile(new URL('../supabase/migrations/20261201160000_taxi_line_assignment_history.sql', import.meta.url), 'utf8');
+assert.match(taxiAssignments, /assign_vehicle_to_taxi_line/, 'Line assignment UI must use the guarded assignment RPC');
+assert.match(taxiAssignments, /تاریخچه تخصیص‌ها/, 'Staff and drivers must be able to inspect assignment history');
+assert.match(taxiAssignmentMigration, /taxi_line_assignments_one_active_driver_idx/, 'A driver may have only one current line assignment');
+assert.match(taxiAssignmentMigration, /taxi_line_assignments_one_active_vehicle_idx/, 'A vehicle may have only one current line assignment');
+assert.match(taxiAssignmentMigration, /valid_to = v_now/, 'Moving a driver or vehicle must close the previous history row');
+assert.match(taxiAssignmentMigration, /ON DELETE RESTRICT/, 'Referenced driver, vehicle and line records must not erase assignment history');
+assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\\.assign_vehicle_to_taxi_line/, 'Only the guarded RPC may create line assignments');
+assert.match(taxiAssignmentMigration, /driver_id = public\\.current_driver_id\\(\\)/, 'Drivers must only read their own line assignment history');
+assert.doesNotMatch(taxiAssignmentMigration, /GRANT INSERT, UPDATE, DELETE ON public\\.taxi_line_assignments/, 'Direct assignment table writes must remain blocked');
+console.log('Taxi line assignment history regression checks passed.');
