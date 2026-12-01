@@ -93,7 +93,8 @@ BEGIN
   UPDATE public.taxi_line_assignments
   SET valid_to = GREATEST(v_now, valid_from + interval '1 microsecond')
   WHERE valid_to IS NULL
-    AND (vehicle_id = p_vehicle_id OR (v_previous_driver_id IS NOT NULL AND driver_id = v_previous_driver_id));
+    AND (vehicle_id = p_vehicle_id OR (v_previous_driver_id IS NOT NULL AND driver_id = v_previous_driver_id)
+       OR driver_id = p_new_driver_id);
 
   -- A driver must not remain attached to a different vehicle after transfer.
   UPDATE public.vehicles
