@@ -36,7 +36,14 @@ GRANT SELECT ON public.taxi_line_assignments TO authenticated;
 DROP POLICY IF EXISTS taxi_line_assignments_staff_read ON public.taxi_line_assignments;
 CREATE POLICY taxi_line_assignments_staff_read ON public.taxi_line_assignments
   FOR SELECT TO authenticated
-  USING (public.current_app_role() IN ('manager','expert','admin'));
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (public.current_app_role() = 'expert' AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = (SELECT auth.uid())
+        AND COALESCE(p.is_disciplinary_committee, false) = true
+    ))
+  );
 DROP POLICY IF EXISTS taxi_line_assignments_driver_read_own ON public.taxi_line_assignments;
 CREATE POLICY taxi_line_assignments_driver_read_own ON public.taxi_line_assignments
   FOR SELECT TO authenticated
@@ -65,8 +72,14 @@ DECLARE
   v_now timestamptz := clock_timestamp();
 BEGIN
   v_role := public.current_app_role();
-  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') THEN
-    RAISE EXCEPTION 'Only authorized organization staff may assign vehicles to taxi lines';
+  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') OR (
+    v_role = 'expert' AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = (SELECT auth.uid())
+        AND COALESCE(p.is_disciplinary_committee, false) = true
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only authorized non-committee organization staff may assign vehicles to taxi lines';
   END IF;
   IF p_driver_id IS NULL OR p_vehicle_id IS NULL OR p_line_id IS NULL THEN
     RAISE EXCEPTION 'Driver, vehicle and taxi line are required';
