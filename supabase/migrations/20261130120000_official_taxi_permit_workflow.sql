@@ -272,7 +272,7 @@ CREATE POLICY permit_manager_approve_submitted ON public.licenses
   USING (
     permit_status = 'submitted'
     AND issued_by <> (SELECT auth.uid())
-    AND public.current_app_role() IN ('manager','admin')
+    AND public.current_app_role() = 'manager'
   )
   WITH CHECK (
     permit_status = 'approved'
@@ -280,7 +280,7 @@ CREATE POLICY permit_manager_approve_submitted ON public.licenses
     AND approved_by = auth.uid()
     AND approved_at IS NOT NULL
     AND approval_signature_data_url IS NOT NULL
-    AND public.current_app_role() IN ('manager','admin')
+    AND public.current_app_role() = 'manager'
   );
 
 -- A trigger enforces which columns each role may change. This avoids exposing a
@@ -330,7 +330,7 @@ BEGIN
       NEW.submitted_at := now();
     END IF;
     RETURN NEW;
-  ELSIF v_role IN ('manager','admin') THEN
+  ELSIF v_role = 'manager' THEN
     IF OLD.permit_status <> 'submitted'
        OR OLD.issued_by IS NOT DISTINCT FROM (SELECT auth.uid())
        OR NEW.permit_status <> 'approved'
@@ -344,7 +344,7 @@ BEGIN
     WHERE p.user_id = auth.uid()
       AND p.is_active
       AND p.approval_status = 'approved'
-      AND p.role IN ('manager','admin');
+      AND p.role = 'manager';
 
     IF v_signature IS NULL OR length(v_signature) < 40
        OR v_signature NOT LIKE 'data:image/%'
