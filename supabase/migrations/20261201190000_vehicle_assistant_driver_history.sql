@@ -122,11 +122,14 @@ DECLARE
   v_is_authorized_staff boolean := false;
 BEGIN
   v_role := public.current_app_role();
-  v_is_authorized_staff := v_role IN ('manager','admin')
+  v_is_authorized_staff := COALESCE(
+    v_role IN ('manager','admin')
     OR (v_role = 'expert' AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
-    ));
+    )),
+    false
+  );
 
   IF p_assignment_id IS NULL THEN
     RAISE EXCEPTION 'Assignment is required';
