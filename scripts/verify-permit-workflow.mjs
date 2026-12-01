@@ -205,3 +205,17 @@ assert.ok(vehicleDossierSource.includes('insurance_expires') && vehicleDossierSo
 assert.ok(archivePageSource.includes('<VehicleDossier'), 'Vehicle dossier must be integrated into the organization archive');
 console.log('Unified vehicle dossier regression checks passed.');
 
+
+const assistantDriverMigration = await readFile(new URL('../supabase/migrations/20261201190000_vehicle_assistant_driver_history.sql', import.meta.url), 'utf8');
+const assistantDriverPanel = await readFile(new URL('../src/components/VehicleAssistantDrivers.tsx', import.meta.url), 'utf8');
+const vehicleDossierAssistant = await readFile(new URL('../src/components/VehicleDossier.tsx', import.meta.url), 'utf8');
+assert.ok(assistantDriverMigration.includes('CREATE TABLE IF NOT EXISTS public.vehicle_assistant_drivers'), 'Assistant drivers must have a dedicated history table');
+assert.ok(assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_vehicle_idx') && assistantDriverMigration.includes('vehicle_assistant_drivers_one_active_driver_idx'), 'An assistant driver and a vehicle may each have only one active assistant assignment');
+assert.ok(assistantDriverMigration.includes('driver_name_snapshot text NOT NULL') && assistantDriverMigration.includes('vehicle_plate_snapshot text NOT NULL'), 'Assistant driver history must preserve identity snapshots');
+assert.ok(assistantDriverMigration.includes('assign_vehicle_assistant_driver') && assistantDriverMigration.includes('end_vehicle_assistant_driver'), 'Assistant driver assignment and termination must use guarded RPCs');
+assert.ok(assistantDriverMigration.includes('REVOKE ALL ON public.vehicle_assistant_drivers FROM PUBLIC, anon, authenticated'), 'Direct client writes to assistant driver history must remain blocked');
+assert.ok(assistantDriverMigration.includes('is_disciplinary_committee'), 'Committee-only staff must not manage assistant drivers');
+assert.ok(assistantDriverPanel.includes('assign_vehicle_assistant_driver') && assistantDriverPanel.includes('end_vehicle_assistant_driver'), 'Assistant driver UI must use guarded RPCs');
+assert.ok(vehicleDossierAssistant.includes('<VehicleAssistantDrivers'), 'Vehicle dossier must display and manage assistant drivers');
+assert.ok(unifiedDossierSource.includes(".from('vehicle_assistant_drivers')"), 'Driver dossier must include assistant driver history');
+console.log('Vehicle assistant driver history regression checks passed.');
