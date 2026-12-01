@@ -178,3 +178,15 @@ assert.ok(ownershipTransferPanel.includes('تاریخچه انتقال مالک�
 assert.ok(archiveUploadSource.includes('relatedDriverId'), 'Ownership transfer archive documents must optionally link the associated driver');
 assert.ok(archivePageSource.includes('VehicleOwnershipTransferPanel'), 'Ownership transfer history must be integrated into the archive page');
 console.log('Vehicle ownership transfer history regression checks passed.');
+
+const unifiedDossierSource = await readFile(new URL('../src/components/UnifiedDriverDossier.tsx', import.meta.url), 'utf8');
+assert.ok(unifiedDossierSource.includes(".from('drivers').select('*').eq('id', driverId)"), 'Unified dossier must load the selected driver record');
+assert.ok(unifiedDossierSource.includes(".from('vehicles').select('*').eq('driver_id', driverId)"), 'Unified dossier must load vehicles linked to the selected driver');
+assert.ok(unifiedDossierSource.includes(".from('licenses').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked licenses');
+assert.ok(unifiedDossierSource.includes(".from('documents').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked supporting documents');
+assert.ok(unifiedDossierSource.includes(".from('violations').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked violation records');
+assert.ok(unifiedDossierSource.includes(".from('archive_documents').select('*, drivers(name), vehicles(plate, model)').eq('driver_id', driverId)"), 'Unified dossier must include archived driver documents');
+assert.ok(unifiedDossierSource.includes(".from('vehicle_ownership_transfers')"), 'Unified dossier must include ownership transfer history');
+assert.ok(unifiedDossierSource.includes('taxi_row_no'), 'Vehicles in the dossier must be ordered by taxi row');
+assert.ok(archivePageSource.includes('<UnifiedDriverDossier'), 'Unified dossier must be integrated into the organization archive');
+console.log('Unified driver dossier regression checks passed.');
