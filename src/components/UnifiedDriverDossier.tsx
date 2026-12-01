@@ -31,13 +31,14 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
   const [violations, setViolations] = useState<Row[]>([]);
   const [archiveDocs, setArchiveDocs] = useState<ArchiveDocument[]>([]);
   const [transfers, setTransfers] = useState<Row[]>([]);
+  const [assistantAssignments, setAssistantAssignments] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
     if (!driverId) {
       setDriver(null); setVehicles([]); setLicenses([]); setDocuments([]);
-      setViolations([]); setArchiveDocs([]); setTransfers([]);
+      setViolations([]); setArchiveDocs([]); setTransfers([]); setAssistantAssignments([]);
       return;
     }
     setLoading(true);
@@ -54,14 +55,15 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
       archiveQuery = vehicleIds.length
         ? archiveQuery.or('driver_id.eq.' + driverId + ',vehicle_id.in.(' + vehicleIds.join(',') + ')')
         : archiveQuery.eq('driver_id', driverId);
-      const [licenseResult, documentResult, violationResult, archiveResult, transferResult] = await Promise.all([
+      const [licenseResult, documentResult, violationResult, archiveResult, transferResult, assistantResult] = await Promise.all([
         supabase.from('licenses').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         supabase.from('documents').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         supabase.from('violations').select('*').eq('driver_id', driverId).order('created_at', { ascending: false }),
         archiveQuery.order('created_at', { ascending: false }),
         supabase.from('vehicle_ownership_transfers').select('*').or('previous_driver_id.eq.' + driverId + ',new_driver_id.eq.' + driverId).order('effective_on', { ascending: false }).limit(100),
+        supabase.from('vehicle_assistant_drivers').select('*').eq('driver_id', driverId).order('valid_from', { ascending: false }).limit(100),
       ]);
-      const failed = [driverResult, vehicleResult, licenseResult, documentResult, violationResult, archiveResult, transferResult].find(result => result.error);
+      const failed = [driverResult, vehicleResult, licenseResult, documentResult, violationResult, archiveResult, transferResult, assistantResult].find(result => result.error);
       if (failed?.error) throw failed.error;
       setDriver((driverResult.data as Row | null) ?? null);
       setVehicles(linkedVehicles.sort((a, b) => rowNumber(a.taxi_row_no) - rowNumber(b.taxi_row_no)));
@@ -70,6 +72,7 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
       setViolations((violationResult.data ?? []) as Row[]);
       setArchiveDocs((archiveResult.data ?? []) as ArchiveDocument[]);
       setTransfers((transferResult.data ?? []) as Row[]);
+      setAssistantAssignments((assistantResult.data ?? []) as Row[]);
     } catch {
       setLoadError('دریافت پرونده کامل انجام نشد. ممکن است مهاجرت‌های بایگانی یا سطح دسترسی هنوز اعمال نشده باشد.');
       onNotify('دریافت پرونده راننده کامل نشد.', 'error');
@@ -150,6 +153,9 @@ export default function UnifiedDriverDossier({ drivers, onNotify }: Props) {
           </Records>
           <Records title="اسناد بایگانی" count={archiveDocs.length}>
             {archiveDocs.map(doc => <Record key={doc.id} title={doc.title} detail={ARCHIVE_DOCUMENT_TYPE_LABELS[doc.document_type] + ' · ' + doc.file_name} dateText={date(doc.created_at)} action={<button className="btn-tiny" type="button" onClick={() => void openArchiveFile(doc)}>مشاهده فایل</button>}/>)}
+          </Records>
+          <Records title="سوابق راننده کمکی" count={assistantAssignments.length}>
+            {assistantAssignments.map(row => <Record key={row.id} title={String(row.vehicle_plate_snapshot ?? 'خودرو')} detail={String(row.reason ?? 'راننده کمکی')} dateText={date(row.valid_from) + ' تا ' + (row.valid_to ? date(row.valid_to) : 'اکنون')}/>)}
           </Records>
           <Records title="سوابق انتقال مالکیت" count={transfers.length}>
             {transfers.map(row => <Record key={row.id} title={String(row.vehicle_plate_snapshot ?? 'خودرو')} detail={'راننده قبلی: ' + value(row, 'previous_driver_name_snapshot') + ' · راننده جدید: ' + value(row, 'new_driver_name_snapshot')} dateText={date(row.effective_on)}/>)}
