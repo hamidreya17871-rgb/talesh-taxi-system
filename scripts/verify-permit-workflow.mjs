@@ -265,3 +265,19 @@ assert.ok(driverServicePanel.includes('تعویض خودرو') && driverServiceP
 assert.ok(driverServiceDashboard.includes('<DriverServiceRequests profile={profile} />'), 'Drivers must be able to submit and track requests from their dashboard');
 assert.ok(driverServiceSecretariat.includes('<DriverServiceRequests profile={profile} />'), 'Staff must have an inbox for processing driver service requests');
 console.log('Driver service request workflow regression checks passed.');
+
+
+const inspectionMissionMigration = await readFile(new URL('../supabase/migrations/20261201210000_inspection_mission_workflow.sql', import.meta.url), 'utf8');
+const inspectionMissionPanel = await readFile(new URL('../src/components/InspectionMissionsPanel.tsx', import.meta.url), 'utf8');
+const inspectionPageSource = await readFile(new URL('../src/components/InspectionPage.tsx', import.meta.url), 'utf8');
+assert.ok(inspectionMissionMigration.includes('CREATE TABLE IF NOT EXISTS public.inspection_missions'), 'Field inspection missions must have a dedicated table');
+assert.ok(inspectionMissionMigration.includes('CREATE TABLE IF NOT EXISTS public.inspection_mission_events'), 'Inspection mission status changes must be audited');
+assert.ok(inspectionMissionMigration.includes("public.current_app_role() IS DISTINCT FROM 'manager'"), 'Only the organization manager may assign inspection missions');
+assert.ok(inspectionMissionMigration.includes("COALESCE(p.is_organization_inspector,false) = true") && inspectionMissionMigration.includes("COALESCE(p.is_disciplinary_committee,false) = false"), 'Missions may only be assigned to approved organization inspectors outside the disciplinary committee');
+assert.ok(inspectionMissionMigration.includes('auth.uid() = v_inspector'), 'Only the assigned inspector or manager may update an inspection mission');
+assert.ok(inspectionMissionMigration.includes("p_new_status = 'انجام شد'") && inspectionMissionMigration.includes('char_length(trim(p_note)) >= 10'), 'Mission completion must include a substantive field result');
+assert.ok(inspectionMissionMigration.includes('REVOKE ALL ON public.inspection_missions FROM PUBLIC, anon, authenticated'), 'Direct client writes to inspection missions must remain blocked');
+assert.ok(inspectionMissionPanel.includes('create_inspection_mission') && inspectionMissionPanel.includes('transition_inspection_mission'), 'Inspection mission UI must use guarded database functions');
+assert.ok(inspectionMissionPanel.includes('تخصیص مأموریت') && inspectionMissionPanel.includes('شروع مأموریت') && inspectionMissionPanel.includes('ثبت نتیجه و اتمام'), 'Inspection mission UI must support assignment, start and completion');
+assert.ok(inspectionPageSource.includes('<InspectionMissionsPanel profile={profile} />'), 'Inspection missions must be available in the inspection workspace');
+console.log('Inspection mission assignment and audit regression checks passed.');
