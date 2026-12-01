@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle } from 'lucide-react';
+import { ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle, Clock3, Newspaper, MoonStar, ExternalLink, Settings2 } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
 import Notice from '@/components/Notice';
@@ -34,6 +34,52 @@ const quickActions: { page: PageKey; title: string; description: string; icon: t
   { page: 'settings', title: 'پشتیبان‌گیری', description: 'تهیه و بازیابی نسخه پشتیبان', icon: Settings },
   { page: 'reminders', title: 'یادآوری‌ها', description: 'موعدهای مهم سازمان', icon: Bell },
 ];
+
+
+function DailyInfoPanel() {
+  const [now, setNow] = useState(() => new Date());
+  const [source, setSource] = useState(() => localStorage.getItem('talesh-news-source') || 'https://www.shahrekhabar.com/');
+  const [customSource, setCustomSource] = useState('');
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const sources = [
+    { label: 'شهرخبر', url: 'https://www.shahrekhabar.com/' },
+    { label: 'ایرنا', url: 'https://www.irna.ir/' },
+    { label: 'ایسنا', url: 'https://www.isna.ir/' },
+    { label: 'مهر', url: 'https://www.mehrnews.com/' },
+    { label: 'گیل‌خبر', url: 'https://gilkhabar.ir/' },
+  ];
+  function chooseSource(url: string) {
+    setSource(url);
+    localStorage.setItem('talesh-news-source', url);
+  }
+  return (
+    <section className="mb-5 grid grid-cols-[.85fr_1.15fr] gap-4 max-[850px]:grid-cols-1" dir="rtl">
+      <div className="rounded-2xl border border-sky-100 bg-gradient-to-br from-[#102d50] to-[#1d5970] p-5 text-white shadow-[0_8px_24px_#123b3520]">
+        <div className="mb-4 flex items-center justify-between"><span className="text-sm font-extrabold">امروز در تالش</span><Clock3 size={19} className="text-cyan-200" /></div>
+        <p className="text-3xl font-black tabular-nums">{now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</p>
+        <p className="mt-2 text-sm text-cyan-100">{now.toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-white/15 bg-white/10 p-3"><MoonStar size={17} className="mb-2 text-amber-200"/><p className="text-xs font-bold">اوقات شرعی</p><p className="mt-1 text-[10px] leading-5 text-cyan-100">برای نمایش دقیق، سرویس معتبر شهر تالش باید متصل شود.</p></div>
+          <div className="rounded-xl border border-white/15 bg-white/10 p-3"><span className="text-lg">📍</span><p className="mt-1 text-xs font-bold">موقعیت</p><p className="mt-1 text-[10px] text-cyan-100">تالش · استان گیلان</p></div>
+        </div>
+      </div>
+      <div className="rounded-2xl border border-ink-200 bg-white p-5 shadow-[0_5px_20px_#102d500c]">
+        <div className="mb-3 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-50 text-sky-700"><Newspaper size={18}/></span><div><h3 className="font-extrabold">رسانه و اخبار روز</h3><p className="text-[11px] text-ink-600">انتخاب منبع خبری دلخواه</p></div></div><Settings2 size={18} className="text-ink-500"/></div>
+        <label className="mb-2 block text-xs font-bold text-ink-600" htmlFor="talesh-news-source">منبع خبر</label>
+        <select id="talesh-news-source" className="field-input !min-h-10 !text-sm" value={source} onChange={event => chooseSource(event.target.value)}>
+          {sources.map(item => <option key={item.url} value={item.url}>{item.label}</option>)}
+          {!sources.some(item => item.url === source) && <option value={source}>منبع سفارشی</option>}
+        </select>
+        <div className="mt-2 flex gap-2"><input className="field-input !min-h-10 !text-xs" value={customSource} onChange={event => setCustomSource(event.target.value)} placeholder="نشانی سایت خبری دلخواه (https://...)"/><button type="button" className="btn !min-h-10 !px-3 !text-xs" onClick={() => { try { const url = new URL(customSource); if (url.protocol === 'https:') chooseSource(url.toString()); } catch { /* Invalid URL: do not change saved source. */ } }}>ثبت</button></div>
+        <a href={source} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-800 hover:bg-sky-100">باز کردن اخبار منبع انتخابی <ExternalLink size={14}/></a>
+        <p className="mt-3 text-[10px] leading-5 text-ink-500">در این مرحله لینک منبع خبری قابل تغییر است؛ نمایش تیترهای زنده نیازمند اتصال RSS یا API مجاز هر رسانه است و هنوز فعال نشده است.</p>
+      </div>
+    </section>
+  );
+}
 
 const LEAVE_LOAD_ERROR = 'اطلاعات مرخصی‌ها دریافت نشد.';
 
@@ -79,23 +125,41 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
 
   return (
     <>
-      <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-gradient-to-l from-white via-white to-brand-50 p-5 shadow-[0_3px_16px_#163c3208] max-[650px]:items-start max-[650px]:p-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src="/talesh-taxi-logo.webp" alt="نشان سازمان تاکسیرانی تالش" className="h-20 w-20 shrink-0 object-contain max-[650px]:h-14 max-[650px]:w-14" />
-          <div className="min-w-0">
-          <h2 className="mb-1 text-[22px] font-extrabold text-brand-900 max-[650px]:text-lg">داشبورد مدیریت</h2>
-          <p className="text-ink-600 max-[650px]:text-xs max-[650px]:leading-[1.8]">
-            نمای یکپارچه وضعیت ناوگان، درخواست‌ها و امور اداری تاکسیرانی تالش
-          </p>
+      <section className="talesh-hero mb-6 overflow-hidden rounded-[26px] text-white shadow-[0_18px_48px_#102d5030]">
+        <div className="relative grid min-h-[250px] grid-cols-[1.4fr_.8fr] items-stretch max-[760px]:grid-cols-1">
+          <div className="relative z-10 flex flex-col justify-center p-8 max-[650px]:p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <img src="/talesh-taxi-logo.webp" alt="نشان سازمان تاکسیرانی تالش" className="h-[58px] w-[58px] rounded-2xl bg-white p-1 object-contain shadow-lg" />
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-cyan-100">شهرداری تالش · سازمان حمل‌ونقل و تاکسیرانی</p>
+                <p className="mt-1 text-sm font-bold text-white/90">سامانه یکپارچه مدیریت شهری</p>
+              </div>
+            </div>
+            <p className="mb-2 text-sm font-medium text-cyan-100">به فضای مدیریت هوشمند خوش آمدید</p>
+            <h2 className="text-3xl font-black leading-[1.5] max-[650px]:text-2xl">داشبورد مدیریت تاکسیرانی تالش</h2>
+            <p className="mt-2 max-w-xl text-sm leading-7 text-slate-100/85">نمایی یکپارچه از ناوگان، خدمات رانندگان و فرایندهای اداری سازمان</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button type="button" className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5" onClick={() => onNavigate('drivers')}>مدیریت ناوگان</button>
+              <span className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm text-white/90 backdrop-blur">تالش · گیلان</span>
+            </div>
+          </div>
+          <div className="relative min-h-[210px] overflow-hidden max-[760px]:min-h-[130px]">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_35%,#9be7e0aa,transparent_38%),linear-gradient(135deg,#3b8795,#163c5b_65%,#102d50)]" />
+            <div className="absolute -left-12 -top-20 h-72 w-72 rounded-full border border-white/15" />
+            <div className="absolute -left-2 -top-10 h-56 w-56 rounded-full border border-white/15" />
+            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#0a263f]/75 to-transparent" />
+            <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3">
+              <div className="rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur-md">
+                <p className="text-[11px] text-cyan-100">هویت بومی</p><p className="mt-1 text-sm font-extrabold">میراث و طبیعت تالش</p>
+              </div>
+              <div className="text-5xl drop-shadow-lg" aria-hidden="true">🌿</div>
+            </div>
           </div>
         </div>
-        <button type="button" className="btn max-[650px]:hidden" onClick={() => onNavigate('drivers')}>
-          <Plus size={18} />
-          مدیریت مالکان و خودروها
-        </button>
-      </div>
+      </section>
 
       <DashboardStats stats={stats} />
+      <DailyInfoPanel />
 
       {canInspect && (
         <button
