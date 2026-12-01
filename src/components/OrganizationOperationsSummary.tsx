@@ -10,13 +10,7 @@ type Summary = {
   linesWithShortage: number;
 };
 
-const EMPTY: Summary = {
-  openCitizenReports: 0,
-  openLineReports: 0,
-  pendingDriverRequests: 0,
-  activeMissions: 0,
-  linesWithShortage: 0,
-};
+
 
 export default function OrganizationOperationsSummary() {
   const [summary, setSummary] = useState<Summary | null>(null);
