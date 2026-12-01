@@ -45,6 +45,8 @@ try {
   assert.match(migration, /news_provider IN \('irna', 'isna', 'mehr'\)/);
   assert.match(migration, /ON DELETE RESTRICT/);
   assert.match(migration, /message_type = 'official_letter'/);
+  assert.match(migration, /char_length\(letter_body\) <= 20000/);
+  assert.match(migration, /jsonb_array_length\(attachments\) <= 20/);
   assert.match(dispatch, /recipient_driver_id: selectedDriver/);
   assert.match(dispatch, /message_type: 'official_letter'/);
   assert.match(dispatch, /letter\.status === 'صادر شده'/);
