@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.vehicle_assistant_drivers (
   reason text,
   assigned_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   ended_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  end_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (valid_to IS NULL OR valid_to > valid_from),
   CHECK (reason IS NULL OR char_length(trim(reason)) BETWEEN 1 AND 1000)
@@ -38,7 +39,13 @@ CREATE POLICY vehicle_assistant_drivers_staff_read
 DROP POLICY IF EXISTS vehicle_assistant_drivers_driver_read_own ON public.vehicle_assistant_drivers;
 CREATE POLICY vehicle_assistant_drivers_driver_read_own
   ON public.vehicle_assistant_drivers FOR SELECT TO authenticated
-  USING (driver_id = public.current_driver_id());
+  USING (
+    driver_id = public.current_driver_id()
+    OR EXISTS (
+      SELECT 1 FROM public.vehicles v
+      WHERE v.id = vehicle_id AND v.driver_id = public.current_driver_id()
+    )
+  );
 
 CREATE OR REPLACE FUNCTION public.assign_vehicle_assistant_driver(
   p_vehicle_id uuid,
@@ -98,7 +105,10 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.end_vehicle_assistant_driver(p_assignment_id uuid)
+CREATE OR REPLACE FUNCTION public.end_vehicle_assistant_driver(
+  p_assignment_id uuid,
+  p_end_reason text DEFAULT NULL
+)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -106,23 +116,57 @@ SET search_path = ''
 AS $$
 DECLARE
   v_role text;
+  v_primary_driver_id uuid;
+  v_vehicle_id uuid;
   v_updated integer;
+  v_is_authorized_staff boolean := false;
 BEGIN
   v_role := public.current_app_role();
-  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') OR (
-    v_role = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee)
-  ) THEN
-    RAISE EXCEPTION 'Only authorized organization staff may end an assistant driver assignment';
+  v_is_authorized_staff := v_role IN ('manager','admin')
+    OR (v_role = 'expert' AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    ));
+
+  IF p_assignment_id IS NULL THEN
+    RAISE EXCEPTION 'Assignment is required';
   END IF;
+  IF p_end_reason IS NOT NULL AND char_length(trim(p_end_reason)) > 1000 THEN
+    RAISE EXCEPTION 'End reason is too long';
+  END IF;
+
+  -- Lock the active assignment and its vehicle before checking who may end it.
+  SELECT a.vehicle_id, v.driver_id
+    INTO v_vehicle_id, v_primary_driver_id
+  FROM public.vehicle_assistant_drivers a
+  JOIN public.vehicles v ON v.id = a.vehicle_id
+  WHERE a.id = p_assignment_id AND a.valid_to IS NULL
+  FOR UPDATE OF a, v;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Active assistant driver assignment was not found';
+  END IF;
+
+  IF NOT v_is_authorized_staff AND (
+    public.current_driver_id() IS NULL
+    OR public.current_driver_id() <> v_primary_driver_id
+  ) THEN
+    RAISE EXCEPTION 'Only the primary driver of this vehicle or authorized organization staff may end this assignment';
+  END IF;
+
   UPDATE public.vehicle_assistant_drivers
-    SET valid_to = clock_timestamp(), ended_by = auth.uid()
+    SET valid_to = clock_timestamp(),
+        ended_by = auth.uid(),
+        end_reason = NULLIF(trim(p_end_reason), '')
     WHERE id = p_assignment_id AND valid_to IS NULL;
   GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated = 0 THEN RAISE EXCEPTION 'Active assistant driver assignment was not found'; END IF;
+  IF v_updated = 0 THEN
+    RAISE EXCEPTION 'Active assistant driver assignment was not found';
+  END IF;
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.assign_vehicle_assistant_driver(uuid, uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.assign_vehicle_assistant_driver(uuid, uuid, text) TO authenticated;
-REVOKE ALL ON FUNCTION public.end_vehicle_assistant_driver(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.end_vehicle_assistant_driver(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.end_vehicle_assistant_driver(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.end_vehicle_assistant_driver(uuid, text) TO authenticated;
