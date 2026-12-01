@@ -59,8 +59,8 @@ function DailyInfoPanel() {
     <section className="mb-5 grid grid-cols-[.85fr_1.15fr] gap-4 max-[850px]:grid-cols-1" dir="rtl">
       <div className="rounded-2xl border border-sky-100 bg-gradient-to-br from-[#102d50] to-[#1d5970] p-5 text-white shadow-[0_8px_24px_#123b3520]">
         <div className="mb-4 flex items-center justify-between"><span className="text-sm font-extrabold">امروز در تالش</span><Clock3 size={19} className="text-cyan-200" /></div>
-        <p className="text-3xl font-black tabular-nums">{now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</p>
-        <p className="mt-2 text-sm text-cyan-100">{now.toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        <p className="text-3xl font-black tabular-nums">{now.toLocaleTimeString('fa-IR', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' })}</p>
+        <p className="mt-2 text-sm text-cyan-100">{now.toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-white/15 bg-white/10 p-3"><MoonStar size={17} className="mb-2 text-amber-200"/><p className="text-xs font-bold">اوقات شرعی</p><p className="mt-1 text-[10px] leading-5 text-cyan-100">برای نمایش دقیق، سرویس معتبر شهر تالش باید متصل شود.</p></div>
           <div className="rounded-xl border border-white/15 bg-white/10 p-3"><span className="text-lg">📍</span><p className="mt-1 text-xs font-bold">موقعیت</p><p className="mt-1 text-[10px] text-cyan-100">تالش · استان گیلان</p></div>
