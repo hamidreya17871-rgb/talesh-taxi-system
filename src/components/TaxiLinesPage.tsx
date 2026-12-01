@@ -19,6 +19,8 @@ const EMPTY: LineDraft = { code: '', name: '', origin: '', destination: '', oper
 export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void }) {
   const canManage = profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && !profile.is_disciplinary_committee);
   const [lines, setLines] = useState<Line[]>([]);
+  const [assignmentCounts, setAssignmentCounts] = useState<Record<string, { drivers: number; vehicles: number }>>({});
+  const [assignmentError, setAssignmentError] = useState('');
   const [draft, setDraft] = useState(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [stationDraft, setStationDraft] = useState<Record<string, string>>({});
@@ -28,13 +30,32 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    const { data, error: queryError } = await supabase.from('taxi_lines')
-      .select('id,code,name,origin,destination,operating_type,capacity,is_active,notes,taxi_line_stations(id,line_id,name,sequence_no,is_active)')
-      .order('code');
+    const [lineResult, assignmentResult] = await Promise.all([
+      supabase.from('taxi_lines')
+        .select('id,code,name,origin,destination,operating_type,capacity,is_active,notes,taxi_line_stations(id,line_id,name,sequence_no,is_active)')
+        .order('code'),
+      canManage
+        ? supabase.from('taxi_line_assignments').select('line_id,driver_id,vehicle_id').is('valid_to', null)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
     setLoading(false);
-    if (queryError) { setError('اطلاعات خطوط دریافت نشد. ابتدا مهاجرت مدیریت خطوط باید روی پایگاه داده اجرا شود.'); return; }
-    setLines(((data ?? []) as LineRow[]).map(line => ({ ...line, taxi_line_stations: [...(line.taxi_line_stations ?? [])].sort((a, b) => a.sequence_no - b.sequence_no) })));
-  }, []);
+    if (lineResult.error) { setError('اطلاعات خطوط دریافت نشد. ابتدا مهاجرت مدیریت خطوط باید روی پایگاه داده اجرا شود.'); return; }
+    setLines(((lineResult.data ?? []) as LineRow[]).map(line => ({ ...line, taxi_line_stations: [...(line.taxi_line_stations ?? [])].sort((a, b) => a.sequence_no - b.sequence_no) })));
+    if (assignmentResult.error) {
+      setAssignmentError('آمار رانندگان و خودروهای تخصیص‌یافته دریافت نشد. سطح دسترسی یا مهاجرت تخصیص خطوط را بررسی کنید.');
+      setAssignmentCounts({});
+    } else {
+      setAssignmentError('');
+      const counts: Record<string, { drivers: number; vehicles: number }> = {};
+      for (const assignment of assignmentResult.data ?? []) {
+        const current = counts[assignment.line_id] ?? { drivers: 0, vehicles: 0 };
+        current.drivers += 1;
+        current.vehicles += 1;
+        counts[assignment.line_id] = current;
+      }
+      setAssignmentCounts(counts);
+    }
+  }, [canManage]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -84,6 +105,7 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
   return <section className="flex flex-col gap-5">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">خطوط و ایستگاه‌های تاکسی</h2><p className="mt-1 text-sm text-ink-600">تعریف مسیر، ظرفیت و ترتیب ایستگاه‌ها؛ اطلاعات فعال برای رانندگان قابل مشاهده است.</p></div><button type="button" className="btn btn-secondary" onClick={()=>void load()}><RefreshCw size={16}/> تازه‌سازی</button></header>
     {error && <p role="alert" className="panel text-sm text-error-600">{error}</p>}
+    {canManage && assignmentError && <p role="status" className="rounded-lg border border-gold-200 bg-gold-50 p-3 text-xs text-gold-800">{assignmentError}</p>}
     {(canManage || profile.role === 'driver') && <TaxiLineAssignments profile={profile} onNotify={onNotify} />}
     {canManage && <form onSubmit={saveLine} className="panel grid gap-3 md:grid-cols-2">
       <h3 className="font-bold md:col-span-2">{editing ? 'ویرایش خط' : 'تعریف خط جدید'}</h3>
@@ -100,7 +122,22 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
     {!loading && !error && lines.length===0 && <div className="panel text-center text-ink-600">هنوز خطی ثبت نشده است.</div>}
     <div className="grid gap-4 lg:grid-cols-2">{lines.map(line=><article key={line.id} className="panel flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2"><div><h3 className="font-bold">{line.name}</h3><p className="text-xs text-ink-600">کد {line.code} · {line.operating_type}</p><p className="mt-1 text-sm">{line.origin} ← {line.destination}</p></div><span className={line.is_active?'rounded-full bg-green-100 px-3 py-1 text-xs text-green-800':'rounded-full bg-ink-100 px-3 py-1 text-xs'}>{line.is_active?'فعال':'غیرفعال'}</span></div>
-      {line.capacity!==null&&<p className="text-xs text-ink-600">ظرفیت پیش‌بینی‌شده: {line.capacity}</p>}
+      {canManage && (() => {
+        const assigned = assignmentCounts[line.id] ?? { drivers: 0, vehicles: 0 };
+        const shortage = line.capacity === null ? null : Math.max(0, line.capacity - assigned.vehicles);
+        return <div className="rounded-lg border border-ink-100 bg-white p-3">
+          <h4 className="mb-2 text-sm font-bold">وضعیت تأمین ناوگان خط</h4>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <p className="rounded-md bg-ink-50 p-2">رانندگان فعال تخصیص‌یافته: <strong>{assigned.drivers.toLocaleString('fa-IR')}</strong></p>
+            <p className="rounded-md bg-ink-50 p-2">خودروهای فعال تخصیص‌یافته: <strong>{assigned.vehicles.toLocaleString('fa-IR')}</strong></p>
+            <p className="rounded-md bg-ink-50 p-2">ظرفیت هدف: <strong>{line.capacity === null ? 'تعیین نشده' : line.capacity.toLocaleString('fa-IR')}</strong></p>
+            <p className={`rounded-md p-2 ${shortage !== null && shortage > 0 && line.is_active ? 'bg-gold-100 text-gold-800' : 'bg-brand-50 text-brand-800'}`}>
+              کمبود تاکسی: <strong>{shortage === null ? 'نامشخص' : (line.is_active ? shortage : 0).toLocaleString('fa-IR')}</strong>
+            </p>
+          </div>
+          {shortage !== null && shortage > 0 && line.is_active && <p className="mt-2 text-xs font-semibold text-gold-800">این خط برای رسیدن به ظرفیت هدف به {shortage.toLocaleString('fa-IR')} تاکسی دیگر نیاز دارد.</p>}
+        </div>;
+      })()}
       <div className="rounded-lg bg-ink-50 p-3"><h4 className="mb-2 text-sm font-bold">ایستگاه‌ها</h4>{line.taxi_line_stations?.length?line.taxi_line_stations.map(st=><div key={st.id} className="flex items-center justify-between border-t border-ink-200 py-2 first:border-0"><span className="text-sm">{st.sequence_no}. {st.name}</span><button type="button" className="text-xs text-brand-700" disabled={!canManage} onClick={()=>void toggleStation(st)}>{st.is_active?'فعال':'غیرفعال'}</button></div>):<p className="text-xs text-ink-600">ایستگاهی ثبت نشده است.</p>}
       {canManage&&<div className="flex gap-2"><input className="field-input min-w-0 flex-1" placeholder="نام ایستگاه جدید" maxLength={160} value={stationDraft[line.id]??''} onChange={e=>setStationDraft(cur=>({...cur,[line.id]:e.target.value}))}/><button type="button" className="btn" disabled={busy||!(stationDraft[line.id]??'').trim()} onClick={()=>void addStation(line)}><Plus size={15}/></button></div>}</div>
       {canManage&&<div className="flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>editLine(line)}>ویرایش</button><button type="button" className="btn btn-secondary" onClick={()=>void toggleLine(line)}>{line.is_active?'غیرفعال‌سازی':'فعال‌سازی'}</button></div>}
