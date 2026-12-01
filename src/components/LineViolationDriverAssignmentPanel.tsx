@@ -7,7 +7,7 @@ type ReportRow = { id: string; taxi_identifier: string; accused_driver_name: str
 type DriverRow = { id: string; name: string | null; phone: string | null };
 
 export default function LineViolationDriverAssignmentPanel({ profile }: { profile: Profile }) {
-  const canAssign = profile.role === 'manager' || profile.role === 'admin'
+  const canAssign = profile.role === 'manager'
     || (profile.role === 'expert' && profile.is_active && profile.approval_status === 'approved' && !profile.is_disciplinary_committee);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
