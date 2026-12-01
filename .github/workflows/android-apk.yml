@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [release/standalone-railway]
+    branches: [release/standalone-railway, feature/taxi-permit-fixes-20261202]
   pull_request:
     branches: [release/standalone-railway]
   workflow_dispatch:
