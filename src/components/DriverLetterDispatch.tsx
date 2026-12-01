@@ -91,6 +91,7 @@ export default function DriverLetterDispatch({ letter, profile, onNotify }: {
         <Send size={15} /> ارسال نسخه اختصاصی به راننده
       </div>
       <p className="mt-1 text-xs leading-5 text-ink-600">هر ارسال فقط به یک راننده دارای حساب کاربری فعال انجام می‌شود. متن و پیوست‌های نامه رسمی در پنل او قرار می‌گیرد و مشاهده آن ثبت می‌شود.</p>
+      {drivers.length === 0 && !loading && <p className="mt-2 text-xs text-amber-700">راننده‌ای با حساب کاربری فعال و تأییدشده متصل به پرونده رانندگی پیدا نشد؛ ابتدا حساب راننده را فعال و به پرونده او متصل کنید.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <label className="min-w-[220px] flex-1">
           <span className="mb-1 block text-xs text-ink-600">انتخاب راننده</span>
