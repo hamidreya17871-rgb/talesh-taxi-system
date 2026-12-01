@@ -65,9 +65,18 @@ jobs:
                   source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
                   path.write_text(source)
           PY
-          sed -i 's/versionCode 1/versionCode 20261201/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.12.01"/' android/app/build.gradle
-          grep -q 'versionCode 20261201' android/app/build.gradle
+          if ! [[ "${GITHUB_RUN_NUMBER:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ ]]; then
+            echo "GitHub Actions run number and attempt are required for a monotonic Android version." >&2
+            exit 1
+          fi
+          # Keep every new APK upgradeable over prior releases, including workflow reruns.
+          VERSION_CODE=$((20261201 + GITHUB_RUN_NUMBER * 1000 + GITHUB_RUN_ATTEMPT))
+          VERSION_NAME="2026.12.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          test "${VERSION_CODE}" -gt 20261201
+          grep -q "versionCode ${VERSION_CODE}" android/app/build.gradle
+          echo "ANDROID_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
@@ -146,6 +155,7 @@ jobs:
             --key-pass env:ANDROID_KEY_PASSWORD \
             --out "$SIGNED" "$ALIGNED"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$SIGNED"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$SIGNED" | grep -q "versionCode='${ANDROID_VERSION_CODE}'"
           test -s "$SIGNED"
           rm -f "$KEYSTORE" "$ALIGNED"
       - uses: actions/upload-artifact@v4
