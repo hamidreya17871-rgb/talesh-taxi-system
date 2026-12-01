@@ -3,6 +3,7 @@ import { CheckCircle2, FilePlus2, Printer, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import { formatPersianDate } from '@/lib/format';
+import { printLetter as printOfficialLetter } from '@/lib/letterhead';
 
 type Props = {
   profile: Profile;
@@ -16,7 +17,7 @@ type Renewal = {
   id: string; permit_id: string; driver_id: string; letter_number: string | null;
   renewed_permit_number: string; renewed_expires_on: string; subject: string; body: string;
   status: 'draft' | 'pending_manager' | 'sent'; created_at: string;
-  manager_signed_at: string | null; manager_signature_data_url: string | null;
+  manager_signed_at: string | null; manager_signed_name: string | null; manager_signature_data_url: string | null;
   drivers?: { name: string | null } | null;
 };
 
@@ -43,7 +44,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     setLoading(true);
     if (isDriver) {
       const { data, error } = await supabase.from('permit_renewal_letters')
-        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signature_data_url')
+        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url')
         .eq('status', 'sent').order('sent_at', { ascending: false });
       if (error) onNotify('نامه‌های تمدید دریافت نشد؛ اتصال یا دسترسی حساب را بررسی کنید.', 'error');
       setLetters((data ?? []) as Renewal[]);
@@ -125,19 +126,19 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     if (letter.status !== 'sent' || !letter.manager_signature_data_url) {
       onNotify('چاپ فقط برای نامه امضاشده و ابلاغ‌شده مجاز است.', 'error'); return;
     }
-    const escape = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-    const signature = escape(letter.manager_signature_data_url);
-    const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>${escape(letter.subject)}</title>
-<style>@page{size:A4;margin:22mm}body{font-family:Tahoma,Arial,sans-serif;color:#17243a;line-height:2}.head{text-align:center;border-bottom:2px solid #173b70;padding-bottom:14px}.head h2{margin:0}.meta{display:flex;justify-content:space-between;margin:22px 0}.body{white-space:pre-wrap;min-height:180mm}.sign{margin-top:24px;text-align:left}.sign img{width:125px;height:70px;object-fit:contain}.foot{margin-top:28px;border-top:1px solid #aaa;padding-top:8px;font-size:10px}</style></head><body>
-<header class="head"><h2>شهرداری تالش</h2><h3>سازمان حمل‌ونقل و تاکسیرانی</h3></header>
-<div class="meta"><span>شماره: ${escape(letter.letter_number ?? letter.renewed_permit_number)}</span><span>تاریخ صدور: ${escape(letter.manager_signed_at ? formatPersianDate(letter.manager_signed_at.slice(0,10)) : '—')}</span></div>
-<h3>${escape(letter.subject)}</h3><div class="body">${escape(letter.body)}</div>
-<div class="sign"><p>مدیر سازمان</p><img src="${signature}" alt="امضای مدیر سازمان"/></div>
-<div class="foot">این نامه به‌صورت الکترونیکی امضا و به حساب کاربری راننده ابلاغ شده است.</div>
-<script>window.onload=()=>{const i=[...document.images];Promise.all(i.map(x=>x.complete?Promise.resolve():new Promise(r=>{x.onload=r;x.onerror=r}))).then(()=>window.print())}</script></body></html>`;
-    const w = window.open('', '_blank');
-    if (!w) { onNotify('مرورگر اجازه باز کردن پنجره چاپ را نداد.', 'error'); return; }
-    w.document.open(); w.document.write(html); w.document.close();
+    const opened = printOfficialLetter({
+      letterNo: letter.letter_number ?? letter.renewed_permit_number,
+      date: letter.manager_signed_at?.slice(0, 10) ?? today(),
+      subject: letter.subject,
+      body: letter.body,
+      direction: 'outgoing',
+      includeLetterhead: true,
+      paperSize: 'A4',
+      managerApproved: true,
+      managerName: letter.manager_signed_name ?? undefined,
+      managerSignature: letter.manager_signature_data_url,
+    });
+    if (!opened) onNotify('پنجره چاپ باز نشد؛ اجازه بازشدن پنجره جدید را در مرورگر بررسی کنید.', 'error');
   }
 
   if (loading) return <section className="panel p-5 text-sm text-ink-600">در حال بارگذاری نامه‌های تمدید…</section>;
