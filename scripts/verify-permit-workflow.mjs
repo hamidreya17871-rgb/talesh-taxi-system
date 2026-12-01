@@ -18,7 +18,7 @@ const vehicleSection = permit.split('مشخصات خودرو')[1]?.split('یاد
 const vehicleInputLabels = [...vehicleSection.matchAll(/نوع خودرو|ردیف خودرو|شماره پلاک|محل کاربری|محل مأموریت/g)];
 assert.equal(vehicleInputLabels.length, 5, 'Vehicle details form must contain exactly five inputs');
 assert.match(permit, /یادداشت داخلی[\s\S]*توضیحات داخلی/, 'Internal notes must be separated from the five vehicle details');
-assert.match(permit, /identity_number/, 'National identity booklet number must be captured and printed');
+assert.match(permit, /\['تاریخ صدور', row\.issued_on/, 'The permit must display issue date instead of the identity-booklet number');
 assert.match(permit, /محل کاربری/, 'Vehicle field label must match the approved permit template');
 assert.match(permit, /if \(!templateAvailable\)/, 'Printing must stop if the official template is missing');
 assert.match(permit, /const template = new Image\(\)[\s\S]*template\.onload = \(\) => \{ if \(active\) setTemplateAvailable\(true\); \}/, 'Official template availability must be detected before the preview modal renders');
@@ -30,10 +30,11 @@ assert.match(permit, /class="print-help"[\s\S]*ذخیره به‌صورت PDF/, 
 assert.doesNotMatch(permit, /setTimeout\(\(\)=>window\.print\(\)/, 'Do not rely on an automatic print call after page load');
 assert.doesNotMatch(permit, /permit-preview-signatory|\$\{signatory\}/, 'Do not duplicate the signatory already printed on the background template');
 assert.match(migration, /licenses_official_permit_number_uidx/, 'Official permit numbers must be unique');
+assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NULL/, 'Identity booklet number must not be required for new official permits');
 assert.match(migration, /issued_by <> \(SELECT auth\.uid\(\)\)/, 'Permit issuer must not approve their own permit');
 assert.match(migration, /OLD\.issued_by IS NOT DISTINCT FROM \(SELECT auth\.uid\(\)\)/, 'Permit approval must enforce separation of duties in the database');
 assert.match(permit, /row\.issued_by === profile\.user_id/, 'Permit UI must disable self-approval');
-for (const field of ['driver_first_name','driver_last_name','identity_number','driver_national_code','father_name','birth_date','birth_place','vehicle_type','taxi_row_no','vehicle_plate','usage_type','mission_location']) {
+for (const field of ['driver_first_name','driver_last_name','driver_national_code','father_name','birth_date','birth_place','vehicle_type','taxi_row_no','vehicle_plate','usage_type','mission_location']) {
   assert.ok(migration.includes(field), `Migration must persist and validate ${field}`);
 }
 assert.match(migration, /OLD\.status IS DISTINCT FROM 'در حال بررسی'/, 'Driver edits must be limited to pending legacy uploads');
