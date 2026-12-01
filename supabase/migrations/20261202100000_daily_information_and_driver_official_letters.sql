@@ -73,7 +73,7 @@ BEGIN
       AND p.is_active = true
       AND p.approval_status = 'approved'
       AND (
-        p.role IN ('manager', 'admin')
+        p.role = 'manager'
         OR (p.role = 'expert' AND p.is_secretariat_expert = true)
       )
       AND COALESCE(p.is_disciplinary_committee, false) = false
@@ -140,17 +140,6 @@ FOR EACH ROW
 EXECUTE FUNCTION public.prepare_official_driver_letter();
 
 REVOKE EXECUTE ON FUNCTION public.prepare_official_driver_letter() FROM PUBLIC, anon, authenticated;
-
--- Give the system administrator the same read/send capability for official dispatches.
-DROP POLICY IF EXISTS admin_select_driver_messages ON public.driver_messages;
-CREATE POLICY admin_select_driver_messages ON public.driver_messages
-  FOR SELECT TO authenticated
-  USING (public.current_app_role() = 'admin');
-
-DROP POLICY IF EXISTS admin_insert_driver_messages ON public.driver_messages;
-CREATE POLICY admin_insert_driver_messages ON public.driver_messages
-  FOR INSERT TO authenticated
-  WITH CHECK (public.current_app_role() = 'admin' AND sender_id = (SELECT auth.uid()));
 
 -- Existing generic message behavior is preserved. The trigger validates and snapshots
 -- only rows explicitly marked as official_letter.
