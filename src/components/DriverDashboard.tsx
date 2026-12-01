@@ -63,7 +63,7 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
 
-      <PermitRenewalLetters profile={profile} onNotify={() => undefined} />
+      <PermitRenewalLetters profile={profile} />
 
       <div className="panel flex flex-col gap-4">
         <CardHeader icon={FileText} title="پروانه‌ها" tone="brand" />
