@@ -76,6 +76,7 @@ BEGIN
         p.role IN ('manager', 'admin')
         OR (p.role = 'expert' AND p.is_secretariat_expert = true)
       )
+      AND COALESCE(p.is_disciplinary_committee, false) = false
   ) THEN
     RAISE EXCEPTION 'فقط مدیر یا کارشناس مجاز دبیرخانه می‌تواند نامه رسمی ارسال کند';
   END IF;
