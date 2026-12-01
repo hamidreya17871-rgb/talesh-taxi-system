@@ -117,7 +117,7 @@ CREATE POLICY permit_staff_update_legacy_licenses ON public.licenses
   FOR UPDATE TO authenticated
   USING (
     permit_status = 'legacy'
-    AND public.current_app_role() IN ('manager','expert')
+    AND public.current_app_role() IN ('manager','expert','admin')
     AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
@@ -125,7 +125,7 @@ CREATE POLICY permit_staff_update_legacy_licenses ON public.licenses
   )
   WITH CHECK (
     permit_status = 'legacy'
-    AND public.current_app_role() IN ('manager','expert')
+    AND public.current_app_role() IN ('manager','expert','admin')
     AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
@@ -303,7 +303,7 @@ BEGIN
       AND p.approval_status = 'approved'
   ) INTO v_is_admin;
 
-  IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert') AND NEW.permit_status = 'legacy' THEN
+  IF OLD.permit_status = 'legacy' AND v_role IN ('manager','expert','admin') AND NEW.permit_status = 'legacy' THEN
     RETURN NEW;
   ELSIF v_role = 'expert' OR (v_is_admin AND OLD.permit_status IN ('draft','rejected')) THEN
     IF NOT v_is_admin AND NOT EXISTS (
