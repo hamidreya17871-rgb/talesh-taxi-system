@@ -43,6 +43,7 @@ function permitDuration(start: unknown, end: unknown) {
 export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true);
   const canApprove = profile.role === 'manager';
+  const canEditLegacy = profile.role === 'manager' || (profile.role === 'expert' && profile.is_license_expert === true) || (schemaReady && profile.role === 'admin');
   const [rows, setRows] = useState<Row[]>([]);
   const [legacyRows, setLegacyRows] = useState<Row[]>([]);
   const [schemaReady, setSchemaReady] = useState(false);
@@ -280,7 +281,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
 
   function startLegacyEdit(row: Row) {
-    if (!canIssue || row.permit_status !== 'legacy') return;
+    if (!canEditLegacy || row.permit_status !== 'legacy') return;
     setLegacyEditing(row);
     setLegacyDraft({
       kind: String(row.kind ?? ''), number: String(row.number ?? ''), owner: String(row.owner ?? ''),
@@ -291,7 +292,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function saveLegacyEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canIssue || !legacyEditing || legacyEditing.permit_status !== 'legacy') return;
+    if (!canEditLegacy || !legacyEditing || legacyEditing.permit_status !== 'legacy') return;
     setLegacySaving(true);
     const { error } = await supabase.from('licenses').update({
       kind: legacyDraft.kind.trim() || null,
@@ -369,7 +370,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         </section>
       )}
       {canApprove && <section className="panel p-4"><h3 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck size={18}/> کارتابل تأیید مدیر ({waiting.length})</h3>{waiting.length===0?<p className="text-sm text-ink-600">پروانه‌ای در انتظار تأیید نیست.</p>:<div className="grid gap-3 md:grid-cols-2">{waiting.map(row=><article key={row.id} className="rounded-xl border border-gold-200 p-3"><b>{row.owner||'راننده'}</b><p className="mt-1 text-xs text-ink-600">شماره پروانه: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p>{row.rejection_reason && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">علت اصلاح: {String(row.rejection_reason)}</p>}<div className="mt-3 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>void openPreview(row)} type="button"><Printer size={15}/> مشاهده چاپ</button><button className="btn" onClick={()=>void approve(row)} type="button" disabled={row.issued_by === profile.user_id} title={row.issued_by === profile.user_id ? "صادرکننده نمی‌تواند پروانه خودش را تأیید کند" : "تأیید و امضا"}><CheckCircle2 size={15}/> تأیید و امضا</button><button className="btn btn-secondary" onClick={()=>void returnForCorrection(row)} type="button" disabled={row.issued_by === profile.user_id}>بازگشت برای اصلاح</button></div></article>)}</div>}</section>}
-      {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(row)}>جزئیات</button><button type="button" className="btn btn-secondary" onClick={()=>printLegacyRecord(row)}><Printer size={14}/> چاپ سابقه</button>{canIssue && <button type="button" className="btn btn-secondary" onClick={()=>startLegacyEdit(row)}><Pencil size={14}/> ویرایش سابقه</button>}</div></article>)}</div></section>}
+      {legacyRows.length > 0 && <section className="panel p-4"><h3 className="mb-3 font-bold">سوابق قبلی پروانه‌ها و مدارک ({legacyRows.length})</h3><div className="grid gap-3 md:grid-cols-2">{legacyRows.map(row => <article key={row.id} className="rounded-xl border border-ink-200 p-3"><b>{String(row.owner ?? 'راننده')}</b><p className="mt-1 text-sm">{String(row.kind ?? 'پروانه / مدرک')} · شماره: {String(row.number ?? '—')}</p><p className="mt-1 text-xs text-ink-600">صدور: {row.issued_on ? formatPersianDate(String(row.issued_on)) : '—'} · انقضا: {row.expires_on ? formatPersianDate(String(row.expires_on)) : '—'}</p><p className="mt-1 text-xs text-ink-600">وضعیت قبلی: {String(row.status ?? '—')}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(row)}>جزئیات</button><button type="button" className="btn btn-secondary" onClick={()=>printLegacyRecord(row)}><Printer size={14}/> چاپ سابقه</button>{canEditLegacy && <button type="button" className="btn btn-secondary" onClick={()=>startLegacyEdit(row)}><Pencil size={14}/> ویرایش سابقه</button>}</div></article>)}</div></section>}
       {canIssue && <PermitList title="پیش‌نویس‌های قابل ویرایش" rows={editable} onEdit={startEdit} onSubmit={submitForApproval} onPreview={openPreview} />}
       <PermitList title="پروانه‌های تأییدشده" rows={approved} onPreview={openPreview} onEdit={startEdit} onSubmit={submitForApproval} />
       {legacyViewing && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={()=>setLegacyViewing(null)}><div className="w-full max-w-xl rounded-2xl bg-white p-4" onClick={e=>e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><b>جزئیات سابقه قدیمی</b><button type="button" className="btn btn-secondary" onClick={()=>setLegacyViewing(null)}>بستن</button></div><dl className="grid grid-cols-2 gap-3 text-sm">{[['نوع مدرک',legacyViewing.kind],['شماره',legacyViewing.number],['مالک / راننده',legacyViewing.owner],['تاریخ صدور',legacyViewing.issued_on],['تاریخ انقضا',legacyViewing.expires_on],['وضعیت',legacyViewing.status],['توضیحات',legacyViewing.notes]].map(([label,value])=><div key={String(label)} className="rounded-lg bg-ink-50 p-2"><dt className="text-xs text-ink-600">{label}</dt><dd className="mt-1 break-words">{String(value??'—')}</dd></div>)}</dl></div></div>}
