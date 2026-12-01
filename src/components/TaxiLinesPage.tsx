@@ -84,7 +84,7 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
   return <section className="flex flex-col gap-5">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">خطوط و ایستگاه‌های تاکسی</h2><p className="mt-1 text-sm text-ink-600">تعریف مسیر، ظرفیت و ترتیب ایستگاه‌ها؛ اطلاعات فعال برای رانندگان قابل مشاهده است.</p></div><button type="button" className="btn btn-secondary" onClick={()=>void load()}><RefreshCw size={16}/> تازه‌سازی</button></header>
     {error && <p role="alert" className="panel text-sm text-error-600">{error}</p>}
-    <TaxiLineAssignments profile={profile} onNotify={onNotify} />
+    {(canManage || profile.role === 'driver') && <TaxiLineAssignments profile={profile} onNotify={onNotify} />}
     {canManage && <form onSubmit={saveLine} className="panel grid gap-3 md:grid-cols-2">
       <h3 className="font-bold md:col-span-2">{editing ? 'ویرایش خط' : 'تعریف خط جدید'}</h3>
       <input className="field-input" required maxLength={20} placeholder="کد خط" value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value})}/>
