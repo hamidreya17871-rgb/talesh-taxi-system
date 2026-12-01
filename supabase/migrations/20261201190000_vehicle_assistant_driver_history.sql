@@ -173,3 +173,46 @@ REVOKE ALL ON FUNCTION public.assign_vehicle_assistant_driver(uuid, uuid, text) 
 GRANT EXECUTE ON FUNCTION public.assign_vehicle_assistant_driver(uuid, uuid, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.end_vehicle_assistant_driver(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.end_vehicle_assistant_driver(uuid, text) TO authenticated;
+
+
+-- When an assistant driver becomes the primary driver during an ownership transfer,
+-- close that assistant assignment in the same transaction. Do not allow the same
+-- person to remain an assistant on a different vehicle while becoming a primary driver.
+CREATE OR REPLACE FUNCTION public.sync_assistant_driver_on_vehicle_transfer()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_now timestamptz := clock_timestamp();
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.vehicle_assistant_drivers a
+    WHERE a.driver_id = NEW.new_driver_id
+      AND a.vehicle_id <> NEW.vehicle_id
+      AND a.valid_to IS NULL
+  ) THEN
+    RAISE EXCEPTION 'The new primary driver is currently an assistant driver for another vehicle';
+  END IF;
+
+  UPDATE public.vehicle_assistant_drivers
+  SET valid_to = GREATEST(v_now, valid_from + interval '1 microsecond'),
+      ended_by = auth.uid(),
+      end_reason = 'تبدیل به راننده اصلی در انتقال مالکیت'
+  WHERE vehicle_id = NEW.vehicle_id
+    AND driver_id = NEW.new_driver_id
+    AND valid_to IS NULL;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS vehicle_transfer_sync_assistant_driver ON public.vehicle_ownership_transfers;
+CREATE TRIGGER vehicle_transfer_sync_assistant_driver
+  BEFORE INSERT ON public.vehicle_ownership_transfers
+  FOR EACH ROW
+  EXECUTE FUNCTION public.sync_assistant_driver_on_vehicle_transfer();
+
+REVOKE ALL ON FUNCTION public.sync_assistant_driver_on_vehicle_transfer() FROM PUBLIC, anon, authenticated;
