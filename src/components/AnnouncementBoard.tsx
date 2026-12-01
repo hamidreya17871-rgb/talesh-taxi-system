@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { FileText, Megaphone, Paperclip, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
+import { Megaphone, Paperclip, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import { formatMessageDateTime } from '@/lib/messages';
