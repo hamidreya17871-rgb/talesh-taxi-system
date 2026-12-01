@@ -39,6 +39,8 @@ jobs:
         run: node scripts/verify-permit-workflow.mjs
       - name: System administrator authorization regression checks
         run: node scripts/verify-admin-access.mjs
+      - name: Android upgrade-version and Tehran-time regression checks
+        run: node scripts/verify-three-cycle-fixes.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
