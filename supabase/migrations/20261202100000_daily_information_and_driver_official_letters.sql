@@ -46,6 +46,10 @@ CREATE INDEX IF NOT EXISTS driver_messages_official_letter_idx
   ON public.driver_messages (recipient_driver_id, created_at DESC)
   WHERE message_type = 'official_letter';
 
+CREATE UNIQUE INDEX IF NOT EXISTS driver_messages_one_delivery_per_letter_idx
+  ON public.driver_messages (letter_id, recipient_driver_id)
+  WHERE message_type = 'official_letter';
+
 CREATE OR REPLACE FUNCTION public.prepare_official_driver_letter()
 RETURNS trigger
 LANGUAGE plpgsql
