@@ -23,8 +23,10 @@ export default function DriverLetterDispatch({ letter, profile, onNotify }: {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const canSend = profile.role === 'manager' || profile.role === 'admin'
-    || (profile.role === 'expert' && profile.is_secretariat_expert === true);
+  const canSend = profile.is_disciplinary_committee !== true && (
+    profile.role === 'manager' || profile.role === 'admin'
+    || (profile.role === 'expert' && profile.is_secretariat_expert === true)
+  );
   const isReady = letter.direction === 'outgoing' && letter.status === 'صادر شده'
     && Boolean(letter.manager_signed_at) && Boolean(letter.sent_at);
 
