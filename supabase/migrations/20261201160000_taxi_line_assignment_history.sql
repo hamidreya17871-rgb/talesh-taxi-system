@@ -58,6 +58,7 @@ DECLARE
   v_driver_name text;
   v_vehicle_plate text;
   v_vehicle_model text;
+  v_vehicle_driver_id uuid;
   v_line_code text;
   v_line_name text;
   v_assignment_id uuid;
@@ -80,9 +81,13 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Driver record was not found'; END IF;
 
-  SELECT v.plate, v.model INTO v_vehicle_plate, v_vehicle_model
+  SELECT v.plate, v.model, v.driver_id
+    INTO v_vehicle_plate, v_vehicle_model, v_vehicle_driver_id
   FROM public.vehicles AS v WHERE v.id = p_vehicle_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle record was not found'; END IF;
+  IF v_vehicle_driver_id IS DISTINCT FROM p_driver_id THEN
+    RAISE EXCEPTION 'The selected driver is not the current driver of this vehicle; record the ownership transfer first';
+  END IF;
 
   SELECT l.code, l.name INTO v_line_code, v_line_name
   FROM public.taxi_lines AS l WHERE l.id = p_line_id AND l.is_active FOR UPDATE;
@@ -102,14 +107,8 @@ BEGIN
   WHERE (driver_id = p_driver_id OR vehicle_id = p_vehicle_id)
     AND valid_to IS NULL;
 
-  -- Keep the current vehicle-driver link aligned with the assignment history.
-  UPDATE public.vehicles
-  SET driver_id = NULL, driver_name = NULL
-  WHERE driver_id = p_driver_id AND id <> p_vehicle_id;
-
-  UPDATE public.vehicles
-  SET driver_id = p_driver_id, driver_name = v_driver_name
-  WHERE id = p_vehicle_id;
+  -- Vehicle ownership is changed only by record_vehicle_ownership_transfer().
+  -- This RPC records route assignment history without mutating ownership.
 
   INSERT INTO public.taxi_line_assignments
     (driver_id, vehicle_id, line_id, valid_from, reason, driver_name_snapshot, vehicle_plate_snapshot, vehicle_model_snapshot, line_code_snapshot, line_name_snapshot, assigned_by)
