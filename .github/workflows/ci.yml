@@ -31,6 +31,16 @@ jobs:
         run: npm audit --omit=dev --audit-level=moderate
       - name: Check production server syntax
         run: node --check server.mjs
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Start isolated local Supabase database
+        run: supabase start
+      - name: Apply and verify every migration on the isolated database
+        run: |
+          supabase db reset --local --yes
+          supabase migration list --local
       - name: Type check
         run: npm run typecheck
       - name: Lint
