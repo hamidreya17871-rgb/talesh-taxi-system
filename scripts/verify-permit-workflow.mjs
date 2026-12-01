@@ -128,7 +128,8 @@ const taxiAppSource = await readFile(new URL('../src/App.tsx', import.meta.url),
 assert.match(taxiLinesPage, /taxi_line_stations/, 'Taxi line screen must manage ordered stations');
 assert.match(taxiLinesPage, /is_active/, 'Taxi lines and stations must support deactivation without deletion');
 assert.doesNotMatch(taxiLinesPage, /\.from\('taxi_lines'\)\.delete|\.from\('taxi_line_stations'\)\.delete/, 'Route history must not be destructively deleted from the UI');
-assert.match(taxiLinesMigration, /current_app_role\(\) IN \('manager','expert','admin'\)/, 'Taxi line write operations must be staff-only');
+assert.ok(taxiLinesMigration.includes('is_disciplinary_committee'), 'Committee-only staff must not manage taxi lines or stations');
+assert.ok(taxiLinesPage.includes('!profile.is_disciplinary_committee'), 'Committee-only staff must not see taxi line management controls');
 assert.doesNotMatch(taxiLinesMigration, /GRANT INSERT, UPDATE, DELETE/, 'Taxi line tables must not grant destructive deletion');
 assert.match(taxiFleetConfigSource, /key: 'lines', label: 'خطوط و ایستگاه‌ها'/, 'Taxi lines must be discoverable in role navigation');
 assert.match(taxiAppSource, /page === 'lines'.*TaxiLinesPage/s, 'Taxi lines page must be integrated into the application router');
@@ -145,6 +146,8 @@ assert.match(taxiAssignmentMigration, /valid_to = v_now/, 'Moving a driver or ve
 assert.match(taxiAssignmentMigration, /ON DELETE RESTRICT/, 'Referenced driver, vehicle and line records must not erase assignment history');
 assert.match(taxiAssignmentMigration, /GRANT EXECUTE ON FUNCTION public\.assign_vehicle_to_taxi_line/, 'Only the guarded RPC may create line assignments');
 assert.ok(taxiAssignmentMigration.includes('v_vehicle_driver_id IS DISTINCT FROM p_driver_id'), 'Line assignment must reject a driver who is not currently linked to the selected vehicle');
+assert.ok(taxiAssignmentMigration.includes('COALESCE(p.is_disciplinary_committee, false) = true'), 'Committee-only staff must not create line assignments');
+assert.ok(taxiAssignments.includes('!profile.is_disciplinary_committee'), 'Committee-only staff must not see line assignment controls');
 assert.ok(taxiAssignmentMigration.includes('The selected driver is already linked to another vehicle; resolve the ownership record first'), 'Line assignment must reject duplicate primary vehicle links');
 assert.ok(taxiAssignmentMigration.includes('record the ownership transfer first'), 'Driver changes must go through the dedicated ownership transfer workflow');
 assert.doesNotMatch(taxiAssignmentMigration, /UPDATE public\.vehicles\s+SET driver_id = NULL/, 'Line assignment must never silently detach a driver from another vehicle');
