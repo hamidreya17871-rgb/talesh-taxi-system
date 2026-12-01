@@ -428,3 +428,12 @@ assert.match(appointmentBookingComponent, /rpc\('list_driver_appointment_slot_av
 assert.match(appointmentBookingComponent, /Number\(slot\.reserved_count/);
 assert.doesNotMatch(appointmentBookingComponent, /appointments\.filter\(a=>a\.slot_id===slot\.id/);
 console.log('Authoritative appointment capacity availability regression checks passed.');
+
+
+const approvedDriverBookingMigration = await readFile(new URL('../supabase/migrations/20261201290000_require_approved_driver_for_booking.sql', import.meta.url), 'utf8');
+assert.match(approvedDriverBookingMigration, /p\.role = 'driver'/);
+assert.match(approvedDriverBookingMigration, /p\.is_active = true/);
+assert.match(approvedDriverBookingMigration, /p\.approval_status = 'approved'/);
+assert.match(approvedDriverBookingMigration, /FOR UPDATE/);
+assert.match(approvedDriverBookingMigration, /You already have an active appointment request/);
+console.log('Approved-driver appointment booking authorization regression checks passed.');
