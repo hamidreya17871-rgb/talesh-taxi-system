@@ -4,7 +4,7 @@
 
 ALTER TABLE public.driver_messages
   ADD COLUMN IF NOT EXISTS message_type text NOT NULL DEFAULT 'message',
-  ADD COLUMN IF NOT EXISTS letter_id uuid REFERENCES public.letters(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS letter_id uuid REFERENCES public.letters(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS letter_no bigint,
   ADD COLUMN IF NOT EXISTS letter_subject text,
   ADD COLUMN IF NOT EXISTS letter_date date,
