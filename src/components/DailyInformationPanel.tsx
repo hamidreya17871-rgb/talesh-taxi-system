@@ -80,7 +80,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     } catch {
       setNewsError(true);
     }
-  }, []);
+  }, [newsEndpoint]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
