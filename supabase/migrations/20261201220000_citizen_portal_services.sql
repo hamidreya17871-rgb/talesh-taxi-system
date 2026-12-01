@@ -18,7 +18,7 @@ CREATE OR REPLACE FUNCTION public.lookup_citizen_report_status(
   p_tracking_code text,
   p_phone text
 )
-RETURNS TABLE(status text, staff_note text, created_at timestamptz, reviewed_at timestamptz)
+RETURNS TABLE(status text, created_at timestamptz, reviewed_at timestamptz)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -30,7 +30,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT r.status, r.staff_note, r.created_at, r.reviewed_at
+  SELECT r.status, r.created_at, r.reviewed_at
   FROM public.citizen_violation_reports r
   WHERE r.tracking_code = upper(trim(p_tracking_code))
     AND r.phone = trim(p_phone)
