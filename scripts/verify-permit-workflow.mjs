@@ -185,7 +185,7 @@ assert.ok(unifiedDossierSource.includes(".from('vehicles').select('*').eq('drive
 assert.ok(unifiedDossierSource.includes(".from('licenses').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked licenses');
 assert.ok(unifiedDossierSource.includes(".from('documents').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked supporting documents');
 assert.ok(unifiedDossierSource.includes(".from('violations').select('*').eq('driver_id', driverId)"), 'Unified dossier must include linked violation records');
-assert.ok(unifiedDossierSource.includes(".from('archive_documents').select('*, drivers(name), vehicles(plate, model)').eq('driver_id', driverId)"), 'Unified dossier must include archived driver documents');
+assert.ok(unifiedDossierSource.includes(".from('archive_documents').select('*, drivers(name), vehicles(plate, model)')") && unifiedDossierSource.includes('vehicle_id.in.('), 'Unified dossier must include archived documents linked to the driver and associated vehicles');
 assert.ok(unifiedDossierSource.includes(".from('vehicle_ownership_transfers')"), 'Unified dossier must include ownership transfer history');
 assert.ok(unifiedDossierSource.includes('taxi_row_no'), 'Vehicles in the dossier must be ordered by taxi row');
 assert.ok(archivePageSource.includes('<UnifiedDriverDossier'), 'Unified dossier must be integrated into the organization archive');
