@@ -2,6 +2,7 @@ import { AlertTriangle, ClipboardCheck, ShieldCheck } from 'lucide-react';
 import CitizenReportsPanel from '@/components/CitizenReportsPanel';
 import LineInspectorReports from '@/components/LineInspectorReports';
 import InspectionMissionsPanel from '@/components/InspectionMissionsPanel';
+import LineViolationDriverAssignmentPanel from '@/components/LineViolationDriverAssignmentPanel';
 import type { Profile } from '@/lib/staff';
 
 export default function InspectionPage({ profile }: { profile: Profile }) {
@@ -28,6 +29,7 @@ export default function InspectionPage({ profile }: { profile: Profile }) {
       </header>
       <InspectionMissionsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
+      <LineViolationDriverAssignmentPanel profile={profile} />
       <CitizenReportsPanel profile={profile} />
     </section>
   );
