@@ -217,6 +217,7 @@ assert.ok(assistantDriverMigration.includes('assign_vehicle_assistant_driver') &
 assert.ok(assistantDriverMigration.includes('REVOKE ALL ON public.vehicle_assistant_drivers FROM PUBLIC, anon, authenticated'), 'Direct client writes to assistant driver history must remain blocked');
 assert.ok(assistantDriverMigration.includes('is_disciplinary_committee'), 'Committee-only staff must not manage assistant drivers');
 assert.ok(assistantDriverMigration.includes('public.current_driver_id() <> v_primary_driver_id'), 'Only the authenticated primary driver of the assigned vehicle may end cooperation as a driver');
+assert.ok(assistantDriverMigration.includes('v_is_authorized_staff := COALESCE('), 'Assistant-driver termination authorization must fail closed when the role is null');
 assert.ok(assistantDriverMigration.includes('end_reason text') && assistantDriverMigration.includes('end_reason = NULLIF(trim(p_end_reason)'), 'The reason for ending assistant-driver cooperation must be preserved');
 assert.ok(assistantDriverMigration.includes('OR EXISTS (\n      SELECT 1 FROM public.vehicles v'), 'Primary drivers must be allowed to read assistant assignments for their own vehicle');
 assert.ok(primaryDriverPanel.includes('end_vehicle_assistant_driver') && primaryDriverPanel.includes('اعلام پایان همکاری'), 'Primary driver dashboard must provide a cooperation termination action');
