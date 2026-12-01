@@ -197,7 +197,7 @@ const ALL_ROLES: StaffRole[] = ['admin', 'manager', 'expert', 'driver'];
 const DRIVER_ENTITIES: EntityKey[] = ['drivers', 'licenses', 'documents', 'violations'];
 const DRIVER_LABELS: Partial<Record<PageKey, string>> = {
   drivers: 'پروفایل من',
-  messages: 'پیام‌های من',
+  messages: 'پیام‌ها و اطلاعیه‌ها',
 };
 
 export const navItems: NavItem[] = [
@@ -213,7 +213,7 @@ export const navItems: NavItem[] = [
     roles: DRIVER_ENTITIES.includes(key) ? ALL_ROLES : EDITOR_ROLES,
   })),
   { key: 'leave', label: 'مرخصی‌ها', icon: CalendarDays, roles: ALL_ROLES },
-  { key: 'messages', label: 'پیام‌ها', icon: MessageSquare, roles: ALL_ROLES },
+  { key: 'messages', label: 'پیام‌ها و اعلان‌ها', icon: MessageSquare, roles: ALL_ROLES },
   { key: 'secretariat', label: 'دبیرخانه', icon: FileText, roles: EDITOR_ROLES },
   { key: 'archive', label: 'بایگانی مدارک', icon: Archive, roles: EDITOR_ROLES },
   { key: 'users', label: 'کاربران', icon: UserCog, roles: ['admin', 'manager'] },
