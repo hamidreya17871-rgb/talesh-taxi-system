@@ -3,6 +3,7 @@ import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, File
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
 import OrganizationOperationsSummary from '@/components/OrganizationOperationsSummary';
+import OrganizationStaffActivityReport from '@/components/OrganizationStaffActivityReport';
 import Notice from '@/components/Notice';
 import ExpertsPanel from '@/components/ExpertsPanel';
 import StatusBadge from '@/components/StatusBadge';
@@ -100,6 +101,7 @@ export default function Dashboard({ data, isManager, canInspect, canViewOperatio
       <DashboardStats stats={stats} />
 
       {canViewOperations && <OrganizationOperationsSummary />}
+      {canViewOperations && <OrganizationStaffActivityReport />}
 
       {canInspect && (
         <button
