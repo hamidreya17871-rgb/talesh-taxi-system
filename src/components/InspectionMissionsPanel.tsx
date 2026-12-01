@@ -49,7 +49,7 @@ function formatBytes(bytes: number) {
 // datetime-local values have no timezone. Interpret them explicitly as Tehran wall time
 // instead of the device timezone, then send an unambiguous UTC timestamp to Postgres.
 function tehranDateTimeToIso(value: string): string | null {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
   const [, yearText, monthText, dayText, hourText, minuteText] = match;
   const year = Number(yearText);
