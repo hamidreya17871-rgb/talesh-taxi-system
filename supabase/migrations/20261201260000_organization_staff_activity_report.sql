@@ -46,6 +46,13 @@ BEGIN
       AND e.created_at < ((p_end_date + 1)::timestamp AT TIME ZONE 'Asia/Tehran')
 
     UNION ALL
+    SELECT e.actor_id, 'inspection', e.event_at
+    FROM public.line_violation_report_events e
+    WHERE e.actor_id IS NOT NULL
+      AND e.event_at >= (p_start_date::timestamp AT TIME ZONE 'Asia/Tehran')
+      AND e.event_at < ((p_end_date + 1)::timestamp AT TIME ZONE 'Asia/Tehran')
+
+    UNION ALL
     SELECT e.actor_id, 'citizen', e.created_at
     FROM public.citizen_violation_report_events e
     WHERE e.actor_id IS NOT NULL
