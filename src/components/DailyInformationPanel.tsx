@@ -63,9 +63,13 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     return () => { active = false; };
   }, []);
 
+  const newsEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
+    ? 'https://talesh-taxi-system.pages.dev/api/news'
+    : '/api/news';
+
   const loadNews = useCallback(async (selected: Provider) => {
     try {
-      const response = await fetch(`/api/news?provider=${selected}`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`${newsEndpoint}?provider=${selected}`, { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('News feed unavailable');
       const payload = await response.json() as { items?: NewsItem[]; updatedAt?: string };
       if (!Array.isArray(payload.items)) throw new Error('Invalid news response');
