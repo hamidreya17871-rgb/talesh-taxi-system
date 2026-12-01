@@ -40,6 +40,24 @@ function permitDuration(start: unknown, end: unknown) {
   return months.toLocaleString('fa-IR') + ' ماه';
 }
 
+function permitHistorySummary(value: unknown) {
+  if (!Array.isArray(value)) return '';
+  const labels: Record<string, string> = {
+    submitted: 'ارسال برای تأیید',
+    approved: 'تأیید نهایی مدیر',
+    returned_for_correction: 'بازگشت برای اصلاح',
+    correction_started: 'شروع اصلاح توسط صادرکننده',
+  };
+  return value.map(entry => {
+    if (!entry || typeof entry !== 'object') return '';
+    const item = entry as Record<string, unknown>;
+    const action = String(item.action ?? '');
+    const date = typeof item.at === 'string' ? formatPersianDate(item.at.slice(0, 10)) : '';
+    const reason = typeof item.reason === 'string' ? item.reason : '';
+    return [labels[action] ?? action, date, reason].filter(Boolean).join(' · ');
+  }).filter(Boolean).join(' ← ');
+}
+
 export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true);
   const canApprove = profile.role === 'manager';
@@ -382,7 +400,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 }
 
 function PermitList({ title, rows, onEdit, onSubmit, onPreview }: { title: string; rows: Row[]; onEdit: (row: Row)=>void; onSubmit: (row: Row)=>void; onPreview: (row: Row)=>void }) {
-  return <section className="panel p-4"><h3 className="mb-3 font-bold">{title} ({rows.length})</h3>{rows.length===0?<p className="text-sm text-ink-600">موردی ثبت نشده است.</p>:<div className="grid gap-3 md:grid-cols-2">{rows.map(row=><article key={row.id} className="rounded-xl border border-ink-200 p-3"><div className="flex items-center justify-between gap-2"><b>{row.owner||'راننده'}</b><span className="text-xs text-ink-600">{row.permit_status==='approved'?'صادرشده':row.permit_status==='submitted'?'در انتظار مدیر':row.permit_status==='rejected'?'نیازمند اصلاح':'پیش‌نویس'}</span></div><p className="mt-1 text-xs text-ink-600">شماره: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p>{row.rejection_reason && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">علت اصلاح: {String(row.rejection_reason)}</p>}<div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>onPreview(row)}><Printer size={14}/> پیش‌نمایش</button>{['draft','rejected'].includes(row.permit_status)&&<><button type="button" className="btn btn-secondary" onClick={()=>onEdit(row)}><Pencil size={14}/> ویرایش</button><button type="button" className="btn" onClick={()=>onSubmit(row)}><Send size={14}/> ارسال برای مدیر</button></>}</div></article>)}</div>}</section>;
+  return <section className="panel p-4"><h3 className="mb-3 font-bold">{title} ({rows.length})</h3>{rows.length===0?<p className="text-sm text-ink-600">موردی ثبت نشده است.</p>:<div className="grid gap-3 md:grid-cols-2">{rows.map(row=><article key={row.id} className="rounded-xl border border-ink-200 p-3"><div className="flex items-center justify-between gap-2"><b>{row.owner||'راننده'}</b><span className="text-xs text-ink-600">{row.permit_status==='approved'?'صادرشده':row.permit_status==='submitted'?'در انتظار مدیر':row.permit_status==='rejected'?'نیازمند اصلاح':'پیش‌نویس'}</span></div><p className="mt-1 text-xs text-ink-600">شماره: {row.number||'—'} · پلاک: {row.vehicle_plate||'—'}</p>{permitHistorySummary(row.workflow_history) && <p className="mt-2 text-xs text-ink-600">گردش تصمیم: {permitHistorySummary(row.workflow_history)}</p>}{row.rejection_reason && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900">علت اصلاح: {String(row.rejection_reason)}</p>}<div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn btn-secondary" onClick={()=>onPreview(row)}><Printer size={14}/> پیش‌نمایش</button>{['draft','rejected'].includes(row.permit_status)&&<><button type="button" className="btn btn-secondary" onClick={()=>onEdit(row)}><Pencil size={14}/> ویرایش</button><button type="button" className="btn" onClick={()=>onSubmit(row)}><Send size={14}/> ارسال برای مدیر</button></>}</div></article>)}</div>}</section>;
 }
 
 function PermitPreview({ row, templateAvailable, onTemplateLoad, onTemplateError, onClose, onPrint }: { row: Row; templateAvailable: boolean; onTemplateLoad: ()=>void; onTemplateError: ()=>void; onClose: ()=>void; onPrint: ()=>void }) {
