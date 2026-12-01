@@ -197,7 +197,7 @@ BEGIN
     IF NEW.status <> 'sent'
        OR (to_jsonb(NEW) - ARRAY['status','manager_signed_by','manager_signed_name','manager_signed_at','manager_signature_data_url','sent_at','updated_at'])
           IS DISTINCT FROM
-          (to_jsonb(OLD) - ARRAY['status','manager_signed_by','manager_signed_at','manager_signature_data_url','sent_at','updated_at']) THEN
+          (to_jsonb(OLD) - ARRAY['status','manager_signed_by','manager_signed_name','manager_signed_at','manager_signature_data_url','sent_at','updated_at']) THEN
       RAISE EXCEPTION 'مدیر فقط مجاز به امضای نهایی و ارسال نامه بررسی‌شده است؛ متن نامه قابل تغییر نیست';
     END IF;
     SELECT p.signature_data_url, p.full_name INTO v_signature, v_manager_name
