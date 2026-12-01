@@ -357,3 +357,19 @@ assert.match(appointmentComponent, /transition_driver_appointment/);
 assert.match(appointmentDriverDashboard, /DriverAppointmentBooking/);
 assert.match(appointmentSecretariatPage, /DriverAppointmentBooking/);
 console.log('Driver appointment booking and capacity-locking regression checks passed.');
+
+
+const inspectionEvidenceMigration = await readFile(new URL('../supabase/migrations/20261201250000_inspection_mission_evidence.sql', import.meta.url), 'utf8');
+const inspectionMissionsPanel = await readFile(new URL('../src/components/InspectionMissionsPanel.tsx', import.meta.url), 'utf8');
+assert.match(inspectionEvidenceMigration, /inspection_mission_evidence/);
+assert.match(inspectionEvidenceMigration, /public = false/);
+assert.match(inspectionEvidenceMigration, /inspection_mission_evidence_storage_read/);
+assert.match(inspectionEvidenceMigration, /inspection_mission_evidence_storage_insert/);
+assert.match(inspectionEvidenceMigration, /m\.inspector_user_id = \(SELECT auth\.uid\(\)\)/);
+assert.match(inspectionEvidenceMigration, /file_size <= 8388608/);
+assert.match(inspectionEvidenceMigration, /file_size <= 41943040/);
+assert.match(inspectionMissionsPanel, /inspection_mission_evidence/);
+assert.match(inspectionMissionsPanel, /createSignedUrl/);
+assert.match(inspectionMissionsPanel, /افزودن عکس یا فیلم/);
+assert.match(inspectionMissionsPanel, /MAX_EVIDENCE_FILES = 10/);
+console.log('Inspection mission photo/video evidence and private storage regression checks passed.');
