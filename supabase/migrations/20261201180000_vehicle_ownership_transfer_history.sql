@@ -31,7 +31,12 @@ GRANT SELECT ON public.vehicle_ownership_transfers TO authenticated;
 DROP POLICY IF EXISTS vehicle_ownership_transfers_staff_read ON public.vehicle_ownership_transfers;
 CREATE POLICY vehicle_ownership_transfers_staff_read
   ON public.vehicle_ownership_transfers FOR SELECT TO authenticated
-  USING (public.current_app_role() IN ('manager','expert','admin'));
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (public.current_app_role() = 'expert' AND NOT EXISTS (
+      SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee
+    ))
+  );
 
 CREATE OR REPLACE FUNCTION public.record_vehicle_ownership_transfer(
   p_vehicle_id uuid,
@@ -56,7 +61,9 @@ DECLARE
   v_now timestamptz := clock_timestamp();
 BEGIN
   v_role := public.current_app_role();
-  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') THEN
+  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') OR (
+    v_role = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee)
+  ) THEN
     RAISE EXCEPTION 'Only authorized organization staff may record vehicle transfers';
   END IF;
   IF p_vehicle_id IS NULL OR p_new_driver_id IS NULL OR p_effective_on IS NULL THEN
@@ -84,6 +91,12 @@ BEGIN
   IF v_previous_driver_id = p_new_driver_id THEN
     RAISE EXCEPTION 'The selected driver is already linked to this vehicle';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.vehicles v WHERE v.driver_id = p_new_driver_id AND v.id <> p_vehicle_id) THEN
+    RAISE EXCEPTION 'The selected driver is already linked to another vehicle';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.taxi_line_assignments a WHERE a.driver_id = p_new_driver_id AND a.vehicle_id <> p_vehicle_id AND a.valid_to IS NULL) THEN
+    RAISE EXCEPTION 'The selected driver already has an active taxi line assignment';
+  END IF;
 
   IF v_previous_driver_id IS NOT NULL AND v_previous_driver_name IS NULL THEN
     SELECT d.name INTO v_previous_driver_name FROM public.drivers AS d WHERE d.id = v_previous_driver_id;
@@ -92,14 +105,7 @@ BEGIN
   -- Close any route assignment tied to the vehicle or outgoing driver.
   UPDATE public.taxi_line_assignments
   SET valid_to = GREATEST(v_now, valid_from + interval '1 microsecond')
-  WHERE valid_to IS NULL
-    AND (vehicle_id = p_vehicle_id OR (v_previous_driver_id IS NOT NULL AND driver_id = v_previous_driver_id)
-       OR driver_id = p_new_driver_id);
-
-  -- A driver must not remain attached to a different vehicle after transfer.
-  UPDATE public.vehicles
-  SET driver_id = NULL, driver_name = NULL
-  WHERE driver_id = p_new_driver_id AND id <> p_vehicle_id;
+  WHERE vehicle_id = p_vehicle_id AND valid_to IS NULL;
 
   UPDATE public.vehicles
   SET driver_id = p_new_driver_id, driver_name = v_new_driver_name
