@@ -38,6 +38,8 @@ try {
   const driverInbox = await readFile(new URL('../src/components/DriverOfficialLetters.tsx', import.meta.url), 'utf8');
   assert.match(migration, /message_type IN \('message', 'official_letter'\)/);
   assert.match(migration, /p\.is_secretariat_expert = true/);
+  assert.match(migration, /COALESCE\(p\.is_disciplinary_committee, false\) = false/);
+  assert.match(dispatch, /profile\.is_disciplinary_committee !== true/);
   assert.match(migration, /v_letter\.status <> 'صادر شده'/);
   assert.match(migration, /driver_read_delivered_letter_attachments/);
   assert.match(migration, /news_provider IN \('irna', 'isna', 'mehr'\)/);
