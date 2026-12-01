@@ -382,6 +382,7 @@ assert.match(staffActivityMigration, /get_monthly_organization_staff_activity/);
 assert.match(staffActivityMigration, /Only the organization manager may view staff activity reports/);
 assert.match(staffActivityMigration, /letter_workflow_events/);
 assert.match(staffActivityMigration, /inspection_mission_events/);
+assert.match(staffActivityMigration, /line_violation_report_events/);
 assert.match(staffActivityMigration, /citizen_violation_report_events/);
 assert.match(staffActivityMigration, /driver_service_request_events/);
 assert.match(staffActivityMigration, /driver_appointment_events/);
