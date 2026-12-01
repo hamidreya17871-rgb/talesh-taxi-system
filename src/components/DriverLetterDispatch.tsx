@@ -33,17 +33,26 @@ export default function DriverLetterDispatch({ letter, profile, onNotify }: {
   const load = useCallback(async () => {
     if (!canSend || !isReady) return;
     setLoading(true);
-    const [driverResult, deliveryResult] = await Promise.all([
-      supabase.from('drivers').select('id, name').order('name', { ascending: true }),
+    const [profileResult, deliveryResult] = await Promise.all([
+      supabase.from('profiles')
+        .select('driver_id')
+        .eq('role', 'driver')
+        .eq('is_active', true)
+        .eq('approval_status', 'approved')
+        .not('driver_id', 'is', null),
       supabase.from('driver_messages')
         .select('id, recipient_driver_id, created_at, drivers(name)')
         .eq('message_type', 'official_letter')
         .eq('letter_id', letter.id)
         .order('created_at', { ascending: false }),
     ]);
+    const driverIds = [...new Set((profileResult.data ?? []).map(row => row.driver_id).filter((id): id is string => Boolean(id)))];
+    const driverResult = driverIds.length
+      ? await supabase.from('drivers').select('id, name').in('id', driverIds).order('name', { ascending: true })
+      : { data: [], error: null };
     setLoading(false);
-    if (driverResult.error || deliveryResult.error) {
-      onNotify('فهرست رانندگان یا سابقه ارسال نامه دریافت نشد.', 'error');
+    if (profileResult.error || driverResult.error || deliveryResult.error) {
+      onNotify('فهرست رانندگان دارای حساب فعال یا سابقه ارسال نامه دریافت نشد.', 'error');
       return;
     }
     setDrivers((driverResult.data ?? []) as DriverOption[]);
@@ -81,7 +90,7 @@ export default function DriverLetterDispatch({ letter, profile, onNotify }: {
       <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
         <Send size={15} /> ارسال نسخه اختصاصی به راننده
       </div>
-      <p className="mt-1 text-xs leading-5 text-ink-600">هر ارسال فقط به یک راننده انجام می‌شود. متن و پیوست‌های نامه رسمی برای او در پنل راننده قرار می‌گیرد و مشاهده آن ثبت می‌شود.</p>
+      <p className="mt-1 text-xs leading-5 text-ink-600">هر ارسال فقط به یک راننده دارای حساب کاربری فعال انجام می‌شود. متن و پیوست‌های نامه رسمی در پنل او قرار می‌گیرد و مشاهده آن ثبت می‌شود.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <label className="min-w-[220px] flex-1">
           <span className="mb-1 block text-xs text-ink-600">انتخاب راننده</span>
