@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArchiveRestore, Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import ArchiveUploadModal, { type ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
 import VehicleOwnershipTransferPanel from '@/components/VehicleOwnershipTransferPanel';
+import UnifiedDriverDossier from '@/components/UnifiedDriverDossier';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
@@ -187,7 +188,10 @@ export default function ArchivePage({ profile, onNotify }: Props) {
         </div>
       </header>
 
-      {!committeeOnly && <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />}
+      {!committeeOnly && <>
+        <UnifiedDriverDossier drivers={driverOptions} onNotify={onNotify} />
+        <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />
+      </>}
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
