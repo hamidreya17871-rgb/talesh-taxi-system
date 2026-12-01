@@ -118,3 +118,17 @@ assert.match(citizenWorkflow, /citizen_violation_report_events/, 'Citizen report
 assert.match(citizenWorkflow, /v_role = 'manager'/, 'Final citizen report closure must be manager-only');
 assert.match(citizenWorkflow, /Invalid or unauthorized citizen report transition/, 'Invalid citizen report transitions must be rejected');
 console.log('Citizen report workflow regression checks passed.');
+
+
+const taxiLinesPage = await readFile(new URL('../src/components/TaxiLinesPage.tsx', import.meta.url), 'utf8');
+const taxiLinesMigration = await readFile(new URL('../supabase/migrations/20261201150000_taxi_lines_and_stations.sql', import.meta.url), 'utf8');
+const fleetConfig = await readFile(new URL('../src/lib/fleetConfig.ts', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.match(taxiLinesPage, /taxi_line_stations/, 'Taxi line screen must manage ordered stations');
+assert.match(taxiLinesPage, /is_active/, 'Taxi lines and stations must support deactivation without deletion');
+assert.doesNotMatch(taxiLinesPage, /\.from\('taxi_lines'\)\.delete|\.from\('taxi_line_stations'\)\.delete/, 'Route history must not be destructively deleted from the UI');
+assert.match(taxiLinesMigration, /current_app_role\(\) IN \('manager','expert','admin'\)/, 'Taxi line write operations must be staff-only');
+assert.doesNotMatch(taxiLinesMigration, /GRANT INSERT, UPDATE, DELETE/, 'Taxi line tables must not grant destructive deletion');
+assert.match(fleetConfig, /key: 'lines', label: 'خطوط و ایستگاه‌ها'/, 'Taxi lines must be discoverable in role navigation');
+assert.match(appSource, /page === 'lines'.*TaxiLinesPage/s, 'Taxi lines page must be integrated into the application router');
+console.log('Taxi lines and stations regression checks passed.');
