@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS public.permit_renewal_letters (
   expert_reviewed_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   expert_reviewed_at timestamptz,
   manager_signed_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  manager_signed_name text,
   manager_signed_at timestamptz,
   manager_signature_data_url text,
   sent_at timestamptz,
@@ -27,7 +28,7 @@ CREATE TABLE IF NOT EXISTS public.permit_renewal_letters (
   CONSTRAINT permit_renewal_manager_sign_fields_check CHECK (
     (status <> 'sent') OR (
       expert_reviewed_by IS NOT NULL AND expert_reviewed_at IS NOT NULL
-      AND manager_signed_by IS NOT NULL AND manager_signed_at IS NOT NULL
+      AND manager_signed_by IS NOT NULL AND manager_signed_name IS NOT NULL AND manager_signed_at IS NOT NULL
       AND manager_signature_data_url IS NOT NULL AND sent_at IS NOT NULL
     )
   )
@@ -120,6 +121,7 @@ CREATE POLICY permit_renewal_manager_sign ON public.permit_renewal_letters
     status = 'sent'
     AND manager_signed_by = (SELECT auth.uid())
     AND manager_signed_at IS NOT NULL
+    AND manager_signed_name IS NOT NULL
     AND manager_signature_data_url IS NOT NULL
     AND sent_at IS NOT NULL
     AND public.current_app_role() = 'manager'
@@ -134,6 +136,7 @@ AS $$
 DECLARE
   v_role text := public.current_app_role();
   v_signature text;
+  v_manager_name text;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF v_role <> 'expert'
@@ -142,6 +145,7 @@ BEGIN
        OR NEW.expert_reviewed_by IS NOT NULL
        OR NEW.manager_signed_by IS NOT NULL
        OR NEW.manager_signed_at IS NOT NULL
+       OR NEW.manager_signed_name IS NOT NULL
        OR NEW.manager_signature_data_url IS NOT NULL
        OR NEW.sent_at IS NOT NULL
        OR NOT EXISTS (
@@ -172,6 +176,7 @@ BEGIN
        OR NEW.expert_reviewed_at IS DISTINCT FROM OLD.expert_reviewed_at
        OR NEW.manager_signed_by IS NOT NULL
        OR NEW.manager_signed_at IS NOT NULL
+       OR NEW.manager_signed_name IS NOT NULL
        OR NEW.manager_signature_data_url IS NOT NULL
        OR NEW.sent_at IS NOT NULL
        OR NOT EXISTS (
@@ -190,12 +195,12 @@ BEGIN
 
   IF OLD.status = 'pending_manager' AND v_role = 'manager' THEN
     IF NEW.status <> 'sent'
-       OR (to_jsonb(NEW) - ARRAY['status','manager_signed_by','manager_signed_at','manager_signature_data_url','sent_at','updated_at'])
+       OR (to_jsonb(NEW) - ARRAY['status','manager_signed_by','manager_signed_name','manager_signed_at','manager_signature_data_url','sent_at','updated_at'])
           IS DISTINCT FROM
           (to_jsonb(OLD) - ARRAY['status','manager_signed_by','manager_signed_at','manager_signature_data_url','sent_at','updated_at']) THEN
       RAISE EXCEPTION 'مدیر فقط مجاز به امضای نهایی و ارسال نامه بررسی‌شده است؛ متن نامه قابل تغییر نیست';
     END IF;
-    SELECT p.signature_data_url INTO v_signature
+    SELECT p.signature_data_url, p.full_name INTO v_signature, v_manager_name
     FROM public.profiles p
     WHERE p.user_id = (SELECT auth.uid())
       AND p.role = 'manager' AND p.is_active
@@ -204,6 +209,7 @@ BEGIN
       RAISE EXCEPTION 'برای امضای نهایی، امضای معتبر مدیر سازمان باید در پروفایل ثبت شده باشد';
     END IF;
     NEW.manager_signed_by := (SELECT auth.uid());
+    NEW.manager_signed_name := v_manager_name;
     NEW.manager_signed_at := now();
     NEW.manager_signature_data_url := v_signature;
     NEW.sent_at := now();
