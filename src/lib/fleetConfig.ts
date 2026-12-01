@@ -13,6 +13,7 @@ import {
   Settings,
   UserCog,
   UserCircle,
+  MapPinned,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,7 +22,7 @@ import type { StaffRole } from '@/lib/staff';
 export const ENTITY_KEYS = ['drivers', 'vehicles', 'licenses', 'documents', 'reminders', 'violations'] as const;
 
 export type EntityKey = (typeof ENTITY_KEYS)[number];
-export type PageKey = 'dashboard' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | EntityKey;
+export type PageKey = 'dashboard' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | 'lines' | EntityKey;
 
 export type RecordValue = string | number | null;
 export type RecordPayload = Record<string, RecordValue>;
@@ -205,6 +206,7 @@ export const navItems: NavItem[] = [
   { key: 'inspection', label: 'بازرسی سازمان', icon: ShieldCheck, roles: ['admin', 'manager', 'expert'] },
   { key: 'disciplinary', label: 'کارتابل کمیته انضباطی', icon: Gavel, roles: ['admin', 'manager', 'expert'] },
   { key: 'profile', label: 'پروفایل من', icon: UserCircle, roles: ALL_ROLES },
+  { key: 'lines', label: 'خطوط و ایستگاه‌ها', icon: MapPinned, roles: ALL_ROLES },
   
   ...ENTITY_KEYS.map(key => ({
     key,
@@ -230,8 +232,8 @@ export function defaultPageForRole(): PageKey {
   return 'dashboard';
 }
 
-const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'disciplinary', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
-const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'drivers', 'licenses', 'violations', 'leave', 'messages'];
+const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'inspection', 'disciplinary', 'drivers', 'lines', 'leave', 'messages', 'secretariat', 'settings'];
+const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'drivers', 'lines', 'licenses', 'violations', 'leave', 'messages'];
 
 export function mobileNavKeysForRole(role: StaffRole): PageKey[] {
   return role === 'driver' ? DRIVER_MOBILE_NAV_KEYS : STAFF_MOBILE_NAV_KEYS;
