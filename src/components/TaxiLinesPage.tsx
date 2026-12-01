@@ -35,7 +35,7 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
         .select('id,code,name,origin,destination,operating_type,capacity,is_active,notes,taxi_line_stations(id,line_id,name,sequence_no,is_active)')
         .order('code'),
       canManage
-        ? supabase.from('taxi_line_assignments').select('line_id,driver_id,vehicle_id').is('valid_to', null)
+        ? supabase.from('taxi_line_assignments').select('line_id,driver_id,vehicle_id,drivers(status),vehicles(status)').is('valid_to', null)
         : Promise.resolve({ data: [], error: null }),
     ]);
     setLoading(false);
@@ -48,9 +48,11 @@ export default function TaxiLinesPage({ profile, onNotify }: { profile: Profile;
       setAssignmentError('');
       const counts: Record<string, { drivers: number; vehicles: number }> = {};
       for (const assignment of assignmentResult.data ?? []) {
+        const driver = Array.isArray(assignment.drivers) ? assignment.drivers[0] : assignment.drivers;
+        const vehicle = Array.isArray(assignment.vehicles) ? assignment.vehicles[0] : assignment.vehicles;
         const current = counts[assignment.line_id] ?? { drivers: 0, vehicles: 0 };
-        current.drivers += 1;
-        current.vehicles += 1;
+        if (driver?.status === 'فعال') current.drivers += 1;
+        if (vehicle?.status === 'فعال') current.vehicles += 1;
         counts[assignment.line_id] = current;
       }
       setAssignmentCounts(counts);
