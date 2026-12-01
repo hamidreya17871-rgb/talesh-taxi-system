@@ -137,10 +137,7 @@ DECLARE v_role text; v_old text;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   v_role:=public.current_app_role();
-  IF v_role NOT IN ('manager','admin','expert') OR (v_role='expert' AND NOT EXISTS (
-    SELECT 1 FROM public.profiles p WHERE p.user_id=(SELECT auth.uid())
-      AND p.is_active AND p.approval_status='approved' AND NOT COALESCE(p.is_disciplinary_committee,false)
-  )) THEN RAISE EXCEPTION 'Not authorized to process appointments'; END IF;
+  IF v_role NOT IN ('manager','admin') THEN RAISE EXCEPTION 'Only organization management may decide appointments'; END IF;
   IF char_length(btrim(coalesce(p_staff_note,''))) NOT BETWEEN 5 AND 1000 THEN
     RAISE EXCEPTION 'A reasoned staff note is required'; END IF;
   SELECT status INTO v_old FROM public.driver_appointments WHERE id=p_appointment_id FOR UPDATE;
