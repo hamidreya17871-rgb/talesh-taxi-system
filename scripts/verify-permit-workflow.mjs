@@ -247,3 +247,20 @@ assert.ok(taxiLineCoverage.includes('رانندگان فعال تخصیص‌یا
 assert.ok(taxiLineCoverage.includes('کمبود تاکسی') && taxiLineCoverage.includes('ظرفیت هدف'), 'Route management must calculate and display taxi shortage against target capacity');
 assert.ok(taxiLineCoverage.includes('assignmentError'), 'Failure to load assignment coverage must be disclosed rather than displaying misleading zero counts');
 console.log('Taxi line capacity and active fleet shortage regression checks passed.');
+
+
+const driverServiceMigration = await readFile(new URL('../supabase/migrations/20261201200000_driver_service_requests.sql', import.meta.url), 'utf8');
+const driverServicePanel = await readFile(new URL('../src/components/DriverServiceRequests.tsx', import.meta.url), 'utf8');
+const driverServiceDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+const driverServiceSecretariat = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
+assert.ok(driverServiceMigration.includes('CREATE TABLE IF NOT EXISTS public.driver_service_requests'), 'Driver service requests must have a dedicated database table');
+assert.ok(driverServiceMigration.includes('CREATE TABLE IF NOT EXISTS public.driver_service_request_events'), 'Driver service request status changes must be audited');
+assert.ok(driverServiceMigration.includes('public.current_driver_id()') && driverServiceMigration.includes('Only an authenticated linked driver may submit'), 'Only a linked authenticated driver may create a request');
+assert.ok(driverServiceMigration.includes('v_role = \'manager\''), 'Final approval or rejection of driver service requests must be manager-only');
+assert.ok(driverServiceMigration.includes('REVOKE ALL ON public.driver_service_requests FROM PUBLIC, anon, authenticated'), 'Direct client writes to driver service requests must remain blocked');
+assert.ok(driverServiceMigration.includes('COALESCE(p.is_disciplinary_committee,false) = true'), 'Committee-only experts must not process driver service requests');
+assert.ok(driverServicePanel.includes('create_driver_service_request') && driverServicePanel.includes('transition_driver_service_request'), 'Driver and staff service request screens must use guarded RPCs');
+assert.ok(driverServicePanel.includes('تعویض خودرو') && driverServicePanel.includes('نوبت مراجعه') && driverServicePanel.includes('خدمات رفاهی') && driverServicePanel.includes('گواهی'), 'Driver services must cover certificates, vehicle change, appointments and welfare');
+assert.ok(driverServiceDashboard.includes('<DriverServiceRequests profile={profile} />'), 'Drivers must be able to submit and track requests from their dashboard');
+assert.ok(driverServiceSecretariat.includes('<DriverServiceRequests profile={profile} />'), 'Staff must have an inbox for processing driver service requests');
+console.log('Driver service request workflow regression checks passed.');
