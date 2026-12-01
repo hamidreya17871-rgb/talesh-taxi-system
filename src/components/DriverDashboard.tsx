@@ -12,6 +12,7 @@ import LineInspectorReports from '@/components/LineInspectorReports';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import PermitRenewalLetters from '@/components/PermitRenewalLetters';
 import DriverAssistantCooperation from '@/components/DriverAssistantCooperation';
+import DriverServiceRequests from '@/components/DriverServiceRequests';
 
 type Props = {
   data: FleetData;
@@ -63,6 +64,8 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
       </div>
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
+
+      <DriverServiceRequests profile={profile} />
 
       <PermitRenewalLetters profile={profile} />
 
