@@ -65,6 +65,42 @@ CREATE UNIQUE INDEX IF NOT EXISTS licenses_single_replacement_uidx
   ON public.licenses (replaces_license_id)
   WHERE replaces_license_id IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION public.validate_taxi_permit_replacement_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.replaces_license_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.replaces_license_id = NEW.id
+     OR NOT EXISTS (
+       SELECT 1 FROM public.licenses old
+       WHERE old.id = NEW.replaces_license_id
+         AND old.permit_status = 'voided'
+         AND old.driver_id = NEW.driver_id
+         AND old.vehicle_id = NEW.vehicle_id
+         AND NOT EXISTS (
+           SELECT 1 FROM public.licenses prior
+           WHERE prior.replaces_license_id = old.id
+         )
+     ) THEN
+    RAISE EXCEPTION 'پروانه جایگزین باید برای همان راننده و خودرو و فقط به‌جای پروانه باطل‌شده ثبت شود';
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.validate_taxi_permit_replacement_insert() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS validate_taxi_permit_replacement_insert ON public.licenses;
+CREATE TRIGGER validate_taxi_permit_replacement_insert
+  BEFORE INSERT ON public.licenses
+  FOR EACH ROW EXECUTE FUNCTION public.validate_taxi_permit_replacement_insert();
+
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
 
@@ -210,17 +246,6 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
     AND driver_id IS NOT NULL
     AND vehicle_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM public.vehicles v WHERE v.id = vehicle_id AND v.driver_id = driver_id)
-    AND (
-      replaces_license_id IS NULL
-      OR EXISTS (
-        SELECT 1 FROM public.licenses old
-        WHERE old.id = public.licenses.replaces_license_id
-          AND old.permit_status = 'voided'
-          AND old.driver_id = public.licenses.driver_id
-          AND old.vehicle_id = public.licenses.vehicle_id
-          AND NOT EXISTS (SELECT 1 FROM public.licenses prior WHERE prior.replaces_license_id = old.id)
-      )
-    )
     AND issued_by = auth.uid()
     AND status = 'پیش‌نویس'
     AND approved_at IS NULL
@@ -228,7 +253,6 @@ CREATE POLICY permit_expert_insert_licenses ON public.licenses
     AND approval_signature_data_url IS NULL
     AND void_reason IS NULL AND voided_by IS NULL AND voided_at IS NULL
     AND workflow_history = '[]'::jsonb
-    AND void_reason IS NULL AND voided_by IS NULL AND voided_at IS NULL
   );
 
 CREATE POLICY permit_expert_update_drafts ON public.licenses
@@ -325,12 +349,7 @@ CREATE POLICY permit_manager_review_submitted ON public.licenses
   USING (
     public.current_app_role() = 'manager'
     AND issued_by <> (SELECT auth.uid())
-    AND (
-      permit_status = 'submitted'
-      OR (permit_status = 'approved' AND NOT EXISTS (
-        SELECT 1 FROM public.licenses replacement WHERE replacement.replaces_license_id = public.licenses.id
-      ))
-    )
+    AND permit_status IN ('submitted','approved')
   )
   WITH CHECK (
     public.current_app_role() = 'manager'
