@@ -346,6 +346,7 @@ const appointmentDriverDashboard = await readFile(new URL('../src/components/Dri
 const appointmentSecretariatPage = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
 assert.match(appointmentMigration, /book_driver_appointment/);
 assert.match(appointmentMigration, /FOR UPDATE/);
+assert.match(appointmentMigration, /driver_appointments_one_active_per_driver_uidx/);
 assert.match(appointmentMigration, /Only organization management may decide appointments/);
 assert.match(appointmentComponent, /book_driver_appointment/);
 assert.match(appointmentComponent, /transition_driver_appointment/);
