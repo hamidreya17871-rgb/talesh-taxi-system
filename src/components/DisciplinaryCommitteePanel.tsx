@@ -21,6 +21,9 @@ type CommitteeCase = {
   occurred_at: string | null;
   description: string;
   settlement_note: string | null;
+  driver_defense?: string | null;
+  driver_defense_submitted_at?: string | null;
+  accused_driver_id?: string | null;
   created_at: string;
   line_violation_report_evidence?: Evidence[];
 };
@@ -40,7 +43,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       const rows: CommitteeCase[] = [];
       for (let offset = 0; ; offset += 500) {
         const { data, error: queryError } = await supabase.from('line_violation_reports')
-          .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
+          .select('*, driver_defense,driver_defense_submitted_at,accused_driver_id,line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
           .eq('status', 'ارجاع به کمیته انضباطی')
           .order('committee_referred_at', { ascending: true })
           .order('id', { ascending: true })
@@ -130,6 +133,8 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             <strong>گزارش کارشناس بازرسی درباره سازش:</strong>
             <p className="mt-1 whitespace-pre-wrap text-ink-600">{item.settlement_note || 'نتیجه سازش ثبت نشده'}</p>
           </div>
+          {item.driver_defense && <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm"><strong>دفاعیه راننده</strong><p className="mt-1 whitespace-pre-wrap">{item.driver_defense}</p>{item.driver_defense_submitted_at && <p className="mt-1 text-xs text-ink-500">ثبت: {new Date(item.driver_defense_submitted_at).toLocaleString('fa-IR')}</p>}</div>}
+          {!item.accused_driver_id && <p className="rounded-lg bg-gold-50 p-2 text-xs text-ink-600">هویت حساب راننده هنوز به‌صورت رسمی به این پرونده متصل نشده است؛ رأی را با احتیاط و بر اساس مستندات پرونده صادر کنید.</p>}
           <ReportActivity reportId={item.id} />
           <label className="flex flex-col gap-1 text-xs text-ink-600">رأی کمیته
             <select value={decisions[item.id] ?? ''} onChange={e => setDecisions(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
