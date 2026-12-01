@@ -25,7 +25,6 @@ const SIGNED_URL_SECONDS = 300;
 const LOAD_ERROR = 'اطلاعات بایگانی دریافت نشد. لطفاً دوباره تلاش کنید.';
 const FILE_ERROR = 'باز کردن فایل انجام نشد. لطفاً دوباره تلاش کنید.';
 const DELETE_ERROR = 'حذف مدرک انجام نشد. لطفاً دوباره تلاش کنید.';
-const POPUP_BLOCKED = 'پنجره فایل باز نشد. لطفاً اجازه باز شدن پنجره را بدهید.';
 
 type VehicleOwner = { id: string; plate: string | null; model: string | null };
 type DriverOwner = { id: string; name: string | null };
@@ -109,7 +108,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const showOwnerFilter = category === 'driver' || category === 'vehicle' || category === 'ownership_transfer';
 
-  async function openFile(doc: ArchiveDocument, _mode: 'view' | 'print') {
+  async function openFile(doc: ArchiveDocument) {
     setBusyId(doc.id);
     const { data, error } = await supabase.storage.from(ARCHIVE_BUCKET).createSignedUrl(doc.file_path, SIGNED_URL_SECONDS);
     setBusyId(null);
@@ -260,7 +259,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc, 'view')}>
+                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc)}>
                   <ExternalLink size={13} />
                   مشاهده
                 </button>
@@ -268,7 +267,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                   <Download size={13} />
                   ذخیره فایل
                 </button>
-                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc, 'print')}>
+                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc)}>
                   <Printer size={13} />
                   چاپ
                 </button>
