@@ -342,7 +342,7 @@ console.log('Committee defense display and appeal decision/manager approval regr
 
 const appointmentMigration = await readFile(new URL('../supabase/migrations/20261201240000_driver_appointment_booking.sql', import.meta.url), 'utf8');
 const appointmentComponent = await readFile(new URL('../src/components/DriverAppointmentBooking.tsx', import.meta.url), 'utf8');
-const driverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+const appointmentDriverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
 const appointmentSecretariatPage = await readFile(new URL('../src/components/SecretariatPage.tsx', import.meta.url), 'utf8');
 assert.match(appointmentMigration, /book_driver_appointment/);
 assert.match(appointmentMigration, /FOR UPDATE/);
