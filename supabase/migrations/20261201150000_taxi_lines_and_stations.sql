@@ -31,23 +31,23 @@ GRANT SELECT ON public.taxi_lines, public.taxi_line_stations TO authenticated;
 GRANT INSERT, UPDATE ON public.taxi_lines, public.taxi_line_stations TO authenticated;
 DROP POLICY IF EXISTS taxi_lines_read_active ON public.taxi_lines;
 CREATE POLICY taxi_lines_read_active ON public.taxi_lines
-  FOR SELECT TO authenticated USING (is_active OR public.current_app_role() IN ('manager','expert','admin'));
+  FOR SELECT TO authenticated USING (is_active OR (public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))));
 DROP POLICY IF EXISTS taxi_lines_staff_insert ON public.taxi_lines;
 CREATE POLICY taxi_lines_staff_insert ON public.taxi_lines
-  FOR INSERT TO authenticated WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
+  FOR INSERT TO authenticated WITH CHECK ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))));
 DROP POLICY IF EXISTS taxi_lines_staff_update ON public.taxi_lines;
 CREATE POLICY taxi_lines_staff_update ON public.taxi_lines
-  FOR UPDATE TO authenticated USING (public.current_app_role() IN ('manager','expert','admin'))
-  WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
+  FOR UPDATE TO authenticated USING ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))))
+  WITH CHECK ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))));
 DROP POLICY IF EXISTS taxi_line_stations_read ON public.taxi_line_stations;
 CREATE POLICY taxi_line_stations_read ON public.taxi_line_stations
   FOR SELECT TO authenticated USING (
-    EXISTS (SELECT 1 FROM public.taxi_lines l WHERE l.id = line_id AND (l.is_active OR public.current_app_role() IN ('manager','expert','admin')))
+    EXISTS (SELECT 1 FROM public.taxi_lines l WHERE l.id = line_id AND (l.is_active OR (public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true)))))
   );
 DROP POLICY IF EXISTS taxi_line_stations_staff_insert ON public.taxi_line_stations;
 CREATE POLICY taxi_line_stations_staff_insert ON public.taxi_line_stations
-  FOR INSERT TO authenticated WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
+  FOR INSERT TO authenticated WITH CHECK ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))));
 DROP POLICY IF EXISTS taxi_line_stations_staff_update ON public.taxi_line_stations;
 CREATE POLICY taxi_line_stations_staff_update ON public.taxi_line_stations
-  FOR UPDATE TO authenticated USING (public.current_app_role() IN ('manager','expert','admin'))
-  WITH CHECK (public.current_app_role() IN ('manager','expert','admin'));
+  FOR UPDATE TO authenticated USING ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))))
+  WITH CHECK ((public.current_app_role() IN ('manager','admin') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = (SELECT auth.uid()) AND COALESCE(p.is_disciplinary_committee, false) = true))));
