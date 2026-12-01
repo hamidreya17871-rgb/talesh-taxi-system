@@ -64,7 +64,7 @@ DECLARE
   v_now timestamptz := clock_timestamp();
 BEGIN
   v_role := public.current_app_role();
-  IF v_role NOT IN ('manager','expert','admin') THEN
+  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') THEN
     RAISE EXCEPTION 'Only authorized organization staff may assign vehicles to taxi lines';
   END IF;
   IF p_driver_id IS NULL OR p_vehicle_id IS NULL OR p_line_id IS NULL THEN
