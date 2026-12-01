@@ -42,6 +42,7 @@ assert.match(migration, /length\(NEW\.rejection_reason\) > 2000/, 'Correction re
 assert.match(migration, /rejected_by uuid REFERENCES public\.profiles\(user_id\)/, 'Manager correction decisions must snapshot the actor');
 assert.match(migration, /NEW\.rejected_at := now\(\)/, 'Manager correction decisions must snapshot their timestamp');
 assert.match(permit, /rejection_reason: null/, 'A corrected permit must clear the prior return reason before resubmission');
+assert.match(permit, /permit_status: 'submitted', status: 'پیش‌نویس'/, 'A returned permit must restore the draft status before it is resubmitted');
 assert.match(migration, /IF OLD\.permit_status = 'rejected' THEN[\s\S]*?NEW\.rejected_by := NULL;[\s\S]*?NEW\.rejected_at := NULL;/, 'The database trigger must clear reviewer-only decision metadata when an issuer edits a returned permit');
 assert.match(migration, /to_jsonb\(NEW\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'\][\s\S]*?to_jsonb\(OLD\) - ARRAY\['permit_status','status','submitted_at','rejection_reason','rejected_by','rejected_at'\]/, 'The issuer must be able to restore a returned record to draft without changing its other fields');
 assert.doesNotMatch(migration, /NULLIF\(btrim\(identity_number\), ''\) IS NOT NULL/, 'Identity booklet number must not be required for new official permits');
