@@ -44,7 +44,7 @@ BEGIN
   END IF;
 END $$;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -55,7 +55,7 @@ BEGIN
       ADD CONSTRAINT licenses_workflow_history_array_check
       CHECK (jsonb_typeof(workflow_history) = 'array');
   END IF;
-END $;
+END $$;
 
 CREATE INDEX IF NOT EXISTS licenses_permit_status_created_idx
   ON public.licenses (permit_status, created_at DESC);
