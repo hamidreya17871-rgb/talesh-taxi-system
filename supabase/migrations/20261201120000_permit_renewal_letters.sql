@@ -170,6 +170,7 @@ BEGIN
        OR NEW.driver_id IS DISTINCT FROM OLD.driver_id
        OR NEW.status NOT IN ('draft','pending_manager')
        OR NEW.expert_reviewed_by IS DISTINCT FROM OLD.expert_reviewed_by
+       OR NEW.expert_reviewed_at IS DISTINCT FROM OLD.expert_reviewed_at
        OR NEW.manager_signed_by IS NOT NULL
        OR NEW.manager_signed_at IS NOT NULL
        OR NEW.manager_signature_data_url IS NOT NULL
