@@ -107,3 +107,14 @@ assert.match(announcements, /\.delete\(\)\.eq\('id', item\.id\)/, 'Managers must
 assert.match(appSource, /<AnnouncementBoard profile=\{profile\} onNotify=\{showToast\} \/>/, 'Announcements must be accessible in the main inbox and driver view');
 assert.match(fleetConfigSource, /label: 'پیام‌ها و اعلان‌ها'/, 'Navigation must expose messages and announcements');
 console.log('Permit, renewal, organization announcements and archive printing regression checks passed.');
+
+const citizenPanel = await readFile(new URL('../src/components/CitizenReportsPanel.tsx', import.meta.url), 'utf8');
+const citizenWorkflow = await readFile(new URL('../supabase/migrations/20261201140000_citizen_report_audited_workflow.sql', import.meta.url), 'utf8');
+assert.match(citizenPanel, /transition_citizen_violation_report/, 'Citizen report status changes must use the guarded database workflow');
+assert.doesNotMatch(citizenPanel, /\.from\('citizen_violation_reports'\)\.update/, 'Citizen report UI must not update workflow rows directly');
+assert.match(citizenPanel, /شرح اقدام \/ نتیجه بررسی/, 'Staff must provide a recorded reason for each citizen report transition');
+assert.match(citizenWorkflow, /REVOKE UPDATE, DELETE ON public\.citizen_violation_reports FROM authenticated/, 'Direct citizen report updates must be revoked');
+assert.match(citizenWorkflow, /citizen_violation_report_events/, 'Citizen report transitions must create an audit trail');
+assert.match(citizenWorkflow, /v_role = 'manager'/, 'Final citizen report closure must be manager-only');
+assert.match(citizenWorkflow, /Invalid or unauthorized citizen report transition/, 'Invalid citizen report transitions must be rejected');
+console.log('Citizen report workflow regression checks passed.');
