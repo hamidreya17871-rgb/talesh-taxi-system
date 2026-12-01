@@ -29,8 +29,8 @@ jobs:
       # still reports development-toolchain findings without skipping build checks.
       - name: Enforce production dependency security audit
         run: npm audit --omit=dev --audit-level=moderate
-      - name: Check production server syntax
-        run: node --check server.mjs
+      - name: Check production server and news function syntax
+        run: node --check server.mjs && node --check functions/api/news.js
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
@@ -47,6 +47,8 @@ jobs:
         run: npm run lint
       - name: Permit workflow regression checks
         run: node scripts/verify-permit-workflow.mjs
+      - name: Daily information and official driver letter regression checks
+        run: node scripts/verify-daily-information.mjs
       - name: System administrator authorization regression checks
         run: node scripts/verify-admin-access.mjs
       - name: Android upgrade-version and Tehran-time regression checks
