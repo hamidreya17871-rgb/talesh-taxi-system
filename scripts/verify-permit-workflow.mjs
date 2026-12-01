@@ -63,4 +63,26 @@ assert.match(adminMigration, /disciplinary_committee_read_referred/, 'System adm
 assert.match(adminMigration, /disciplinary_committee_issue_verdict/, 'System admin must be allowed to record committee verdicts');
 assert.match(adminMigration, /committee_decided_by = \(SELECT auth\.uid\(\)\)/, 'Committee verdict must preserve the real authenticated actor ID');
 
-console.log('Permit workflow regression checks passed.');
+
+const renewal = await readFile(new URL('../src/components/PermitRenewalLetters.tsx', import.meta.url), 'utf8');
+const renewalMigration = await readFile(new URL('../supabase/migrations/20261201120000_permit_renewal_letters.sql', import.meta.url), 'utf8');
+const driverDashboard = await readFile(new URL('../src/components/DriverDashboard.tsx', import.meta.url), 'utf8');
+const staffMessages = await readFile(new URL('../src/components/MessageComposeModal.tsx', import.meta.url), 'utf8');
+
+assert.match(permit, /const canApprove = profile\.role === 'manager';/, 'Only the organization manager can sign official permits');
+assert.match(migration, /public\.current_app_role\(\) = 'manager'[\s\S]*?permit_status = 'approved'/, 'Database policy must reserve final permit approval for manager role');
+assert.match(migration, /ELSIF v_role = 'manager' THEN[\s\S]*?p\.role = 'manager'/, 'Permit signature trigger must reject system admins and experts');
+assert.match(renewalMigration, /CREATE TABLE IF NOT EXISTS public\.permit_renewal_letters/, 'Renewal letters must be stored separately from legacy documents');
+assert.match(renewalMigration, /ALTER TABLE public\.permit_renewal_letters ENABLE ROW LEVEL SECURITY/, 'Renewal letter table must enforce RLS');
+assert.match(renewalMigration, /public\.current_app_role\(\) = 'expert'/, 'Only assigned experts can create and review renewal letters');
+assert.match(renewalMigration, /OLD\.status = 'pending_manager' AND v_role = 'manager'/, 'Only the organization manager can sign and dispatch renewal letters');
+assert.match(renewalMigration, /NEW\.manager_signature_data_url := v_signature/, 'Manager signature must be snapshotted in the signed letter');
+assert.match(renewalMigration, /NEW\.sent_at := now\(\)/, 'Manager signature must dispatch the letter to the driver');
+assert.match(renewalMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read renewal letters addressed to themselves');
+assert.match(renewal, /status: 'pending_manager'/, 'Expert review must submit a renewal letter to the manager');
+assert.match(renewal, /update\(\{ status: 'sent' \}\)/, 'Manager signing must send the renewal letter');
+assert.match(renewal, /letter\.manager_signature_data_url/, 'Drivers must be able to print the manager-signed letter');
+assert.match(driverDashboard, /<PermitRenewalLetters profile=\{profile\}/, 'Driver dashboard must display signed renewal letters');
+assert.match(staffMessages, /recipient_driver_id/, 'Staff must retain the ability to send a message to a specific driver');
+
+console.log('Permit and renewal workflow regression checks passed.');
