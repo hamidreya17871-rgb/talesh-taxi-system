@@ -281,3 +281,19 @@ assert.ok(inspectionMissionPanel.includes('create_inspection_mission') && inspec
 assert.ok(inspectionMissionPanel.includes('تخصیص مأموریت') && inspectionMissionPanel.includes('شروع مأموریت') && inspectionMissionPanel.includes('ثبت نتیجه و اتمام'), 'Inspection mission UI must support assignment, start and completion');
 assert.ok(inspectionPageSource.includes('<InspectionMissionsPanel profile={profile} />'), 'Inspection missions must be available in the inspection workspace');
 console.log('Inspection mission assignment and audit regression checks passed.');
+
+
+const citizenPortalMigration = await readFile(new URL('../supabase/migrations/20261201220000_citizen_portal_services.sql', import.meta.url), 'utf8');
+const citizenPortalHtml = await readFile(new URL('../public/report.html', import.meta.url), 'utf8');
+const citizenStaffPanel = await readFile(new URL('../src/components/CitizenReportsPanel.tsx', import.meta.url), 'utf8');
+assert.ok(citizenPortalMigration.includes('tracking_code') && citizenPortalMigration.includes('lookup_citizen_report_status'), 'Citizens must receive a tracking code and retrieve their own report status');
+assert.ok(citizenPortalMigration.includes('r.phone = trim(p_phone)'), 'Public report tracking must require both tracking code and registered phone');
+assert.ok(citizenPortalMigration.includes('RETURNS TABLE(status text, created_at timestamptz, reviewed_at timestamptz)'), 'Public tracking must expose only non-sensitive status metadata');
+assert.ok(citizenPortalMigration.includes('public.can_submit_citizen_violation_report(trim(p_phone))'), 'The public report RPC must preserve the existing phone-based rate limit');
+assert.ok(citizenPortalMigration.includes('CREATE TABLE IF NOT EXISTS public.citizen_service_surveys'), 'The citizen portal must store survey responses');
+assert.ok(citizenPortalMigration.includes('CREATE POLICY public_read_published_fare_lists') && citizenPortalMigration.includes("category = 'لیست کرایه' AND status = 'published'"), 'Anonymous visitors may read only published fare-list announcements');
+assert.ok(citizenPortalHtml.includes('submit_citizen_violation_report') && citizenPortalHtml.includes('lookup_citizen_report_status'), 'The public portal must submit and track reports through guarded RPCs');
+assert.ok(citizenPortalHtml.includes('citizen_service_surveys') && citizenPortalHtml.includes('organization_announcements'), 'The public portal must offer surveys and published fare lists');
+assert.ok(citizenPortalHtml.includes('پیشنهاد شهروندی'), 'The public portal must accept citizen suggestions');
+assert.ok(citizenStaffPanel.includes('tracking_code') && citizenStaffPanel.includes('کد پیگیری'), 'Staff must see the citizen tracking code when processing a report');
+console.log('Citizen suggestions, tracking, surveys and public fare list regression checks passed.');
