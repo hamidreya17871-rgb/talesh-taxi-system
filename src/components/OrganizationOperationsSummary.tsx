@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ClipboardList, Flag, Route, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ClipboardList, Flag, Route, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type Summary = {
   openCitizenReports: number;
   openLineReports: number;
   pendingDriverRequests: number;
+  pendingAppointments: number;
   activeMissions: number;
   linesWithShortage: number;
 };
@@ -19,7 +20,7 @@ export default function OrganizationOperationsSummary() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [citizen, lineReports, driverRequests, missions, lines, assignments] = await Promise.all([
+      const [citizen, lineReports, driverRequests, appointments, missions, lines, assignments] = await Promise.all([
         supabase.from('citizen_violation_reports').select('id', { count: 'exact', head: true }).neq('status', 'مختومه'),
         supabase.from('line_violation_reports').select('id', { count: 'exact', head: true }).in('status', [
           'ارسال‌شده','دریافت توسط بازرس سازمان','در حال بررسی',
@@ -27,12 +28,13 @@ export default function OrganizationOperationsSummary() {
           'ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر',
         ]),
         supabase.from('driver_service_requests').select('id', { count: 'exact', head: true }).in('status', ['ثبت‌شده','در حال بررسی']),
+        supabase.from('driver_appointments').select('id', { count: 'exact', head: true }).eq('status', 'در انتظار تأیید'),
         supabase.from('inspection_missions').select('id', { count: 'exact', head: true }).in('status', ['تخصیص‌یافته','در حال انجام']),
         supabase.from('taxi_lines').select('id,capacity,is_active').eq('is_active', true),
         supabase.from('taxi_line_assignments').select('line_id,drivers(status),vehicles(status)').is('valid_to', null),
       ]);
       if (!active) return;
-      const failure = citizen.error || lineReports.error || driverRequests.error || missions.error || lines.error || assignments.error;
+      const failure = citizen.error || lineReports.error || driverRequests.error || appointments.error || missions.error || lines.error || assignments.error;
       if (failure) {
         setError('آمار عملیاتی کامل دریافت نشد؛ مهاجرت‌های مربوط به خطوط، خدمات رانندگان و مأموریت‌های بازرسی باید نصب باشند.');
         setSummary(null);
@@ -53,6 +55,7 @@ export default function OrganizationOperationsSummary() {
         openCitizenReports: citizen.count ?? 0,
         openLineReports: lineReports.count ?? 0,
         pendingDriverRequests: driverRequests.count ?? 0,
+        pendingAppointments: appointments.count ?? 0,
         activeMissions: missions.count ?? 0,
         linesWithShortage,
       });
@@ -68,6 +71,7 @@ export default function OrganizationOperationsSummary() {
     { label: 'شکایت‌های شهروندی باز', value: summary.openCitizenReports, icon: Flag },
     { label: 'پرونده‌های بازرسی باز', value: summary.openLineReports, icon: ShieldCheck },
     { label: 'درخواست‌های رانندگان در انتظار', value: summary.pendingDriverRequests, icon: ClipboardList },
+    { label: 'نوبت‌های مراجعه در انتظار تأیید', value: summary.pendingAppointments, icon: CalendarDays },
     { label: 'مأموریت‌های بازرسی فعال', value: summary.activeMissions, icon: Route },
     { label: 'خطوط دارای کمبود تاکسی', value: summary.linesWithShortage, icon: AlertTriangle },
   ];
