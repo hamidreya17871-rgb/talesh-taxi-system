@@ -62,7 +62,7 @@ jobs:
               path = Path(name)
               source = path.read_text()
               if mirror not in source:
-                  source = source.replace("mavenCentral()", mirror + "\\n        mavenCentral()")
+                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
                   path.write_text(source)
           PY
           sed -i 's/versionCode 1/versionCode 20261201/' android/app/build.gradle
