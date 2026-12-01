@@ -186,6 +186,9 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       expires_on: draft.expires_on,
       status: 'پیش‌نویس',
       permit_status: 'draft',
+      rejection_reason: null,
+      rejected_by: null,
+      rejected_at: null,
       issued_by: profile.user_id,
       father_name: draft.father_name.trim() || null,
       birth_date: draft.birth_date || null,
@@ -214,7 +217,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function submitForApproval(row: Row) {
     if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
-    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', submitted_at: new Date().toISOString() }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
+    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', submitted_at: new Date().toISOString(), rejection_reason: null, rejected_by: null, rejected_at: null }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
     if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
     onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
     await load();
