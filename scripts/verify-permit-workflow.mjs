@@ -150,7 +150,7 @@ console.log('Taxi line assignment history regression checks passed.');
 const archivePageSource = await readFile(new URL('../src/components/ArchivePage.tsx', import.meta.url), 'utf8');
 const archiveUploadSource = await readFile(new URL('../src/components/ArchiveUploadModal.tsx', import.meta.url), 'utf8');
 const archiveTypeSource = await readFile(new URL('../src/lib/archive.ts', import.meta.url), 'utf8');
-const archiveUploadSource = await readFile(new URL('../src/components/ArchiveUploadModal.tsx', import.meta.url), 'utf8');
+
 const archiveRestoreMigration = await readFile(new URL('../supabase/migrations/20261201170000_archive_restore_and_document_types.sql', import.meta.url), 'utf8');
 assert.match(archivePageSource, /restore_archive_document/, 'Archived documents must be restorable through a controlled database function');
 assert.match(archivePageSource, /بایگانی‌شده‌ها/, 'Archive UI must expose a separate view for archived documents');
