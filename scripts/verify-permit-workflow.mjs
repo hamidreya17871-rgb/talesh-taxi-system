@@ -327,3 +327,15 @@ assert.match(driverDashboardCases, /<DriverDisciplinaryCases profile=\{profile\}
 assert.match(accusedAssignment, /assign_line_violation_accused_driver/, 'Inspection staff must explicitly assign accused driver using the guarded RPC');
 assert.match(inspectionWorkspace, /<LineViolationDriverAssignmentPanel profile=\{profile\}/, 'Inspection workspace must expose accused-driver assignment');
 console.log('Driver defense, appeal and explicit accused-driver assignment regression checks passed.');
+
+const committeePanelWithDefense = await readFile(new URL('../src/components/DisciplinaryCommitteePanel.tsx', import.meta.url), 'utf8');
+const appealCommitteePanel = await readFile(new URL('../src/components/DriverAppealCommitteePanel.tsx', import.meta.url), 'utf8');
+const appealManagerPanel = await readFile(new URL('../src/components/DriverAppealManagerApprovalPanel.tsx', import.meta.url), 'utf8');
+const managerApprovalPanel = await readFile(new URL('../src/components/DisciplinaryManagerApprovalPanel.tsx', import.meta.url), 'utf8');
+assert.match(committeePanelWithDefense, /driver_defense/, 'Committee must see the accused driver defense before issuing a verdict');
+assert.match(committeePanelWithDefense, /DriverAppealCommitteePanel profile=\{profile\}/, 'Committee appeal review must be integrated into its workspace');
+assert.match(appealCommitteePanel, /review_line_violation_driver_appeal/, 'Committee appeal review must use its guarded RPC');
+assert.match(appealCommitteePanel, /record_line_violation_appeal_reconsideration/, 'Committee reconsideration must use its guarded RPC');
+assert.match(appealManagerPanel, /approve_line_violation_appeal_reconsideration/, 'Manager approval of reconsidered verdict must use guarded RPC');
+assert.match(managerApprovalPanel, /DriverAppealManagerApprovalPanel profile=\{profile\}/, 'Manager appeal approval must be integrated');
+console.log('Committee defense display and appeal decision/manager approval regression checks passed.');
