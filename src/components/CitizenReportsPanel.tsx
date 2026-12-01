@@ -46,7 +46,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
     setNextStatuses(current => {
       const updated = { ...current };
       for (const row of rows) {
-        const choices = NEXT_STATUSES[row.status] ?? [];
+        const choices = [...(NEXT_STATUSES[row.status] ?? [])];
         if (row.status === 'رسیدگی شد' && profile.role === 'manager') choices.push('مختومه');
         if (!choices.includes(updated[row.id])) updated[row.id] = choices[0] ?? '';
       }
