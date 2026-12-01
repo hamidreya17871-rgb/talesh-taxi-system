@@ -33,6 +33,7 @@ export default function VehicleDossier({ drivers, profile, onNotify }: Props) {
   const [documents, setDocuments] = useState<ArchiveDocument[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [loadWarning, setLoadWarning] = useState('');
 
   const loadVehicles = useCallback(async () => {
     const { data, error } = await supabase.from('vehicles').select('*');
@@ -53,6 +54,7 @@ export default function VehicleDossier({ drivers, profile, onNotify }: Props) {
     }
     setLoading(true);
     setLoadError('');
+    setLoadWarning('');
     try {
       const vehicleResult = await supabase.from('vehicles').select('*').eq('id', vehicleId).maybeSingle();
       if (vehicleResult.error) throw vehicleResult.error;
@@ -66,13 +68,17 @@ export default function VehicleDossier({ drivers, profile, onNotify }: Props) {
         supabase.from('vehicle_ownership_transfers').select('*').eq('vehicle_id', vehicleId).order('effective_on', { ascending: false }).order('created_at', { ascending: false }).limit(100),
         supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)').eq('vehicle_id', vehicleId).is('archived_at', null).order('created_at', { ascending: false }),
       ]);
-      const failed = [driverResult, assignmentResult, transferResult, archiveResult].find(result => result.error);
-      if (failed?.error) throw failed.error;
+      const optionalResults = [
+        ['اطلاعات راننده', driverResult], ['سوابق خطوط', assignmentResult],
+        ['سوابق انتقال مالکیت', transferResult], ['اسناد بایگانی', archiveResult],
+      ] as const;
+      const unavailable = optionalResults.filter(([, result]) => result.error).map(([label]) => label);
       setVehicle(selected);
       setDriver((driverResult.data as Row | null) ?? null);
       setAssignments((assignmentResult.data ?? []) as Row[]);
       setTransfers((transferResult.data ?? []) as Row[]);
       setDocuments((archiveResult.data ?? []) as ArchiveDocument[]);
+      if (unavailable.length) setLoadWarning('برخی بخش‌های پرونده در دسترس نیستند: ' + unavailable.join('، ') + '. مشخصات اصلی خودرو نمایش داده شده است.');
     } catch {
       setLoadError('پرونده خودرو کامل دریافت نشد. دسترسی یا اجرای مهاجرت‌های خطوط، انتقال مالکیت و بایگانی را بررسی کنید.');
       onNotify('دریافت پرونده خودرو کامل نشد.', 'error');
@@ -109,6 +115,7 @@ export default function VehicleDossier({ drivers, profile, onNotify }: Props) {
       {!vehicleId && <p className="text-sm text-ink-600">خودروها بر اساس ردیف تاکسی از کم به زیاد مرتب شده‌اند.</p>}
       {loading && <p className="text-sm text-ink-600">در حال گردآوری پرونده…</p>}
       {loadError && <p role="alert" className="text-sm text-error-600">{loadError}</p>}
+      {loadWarning && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{loadWarning}</p>}
       {vehicleId && !loading && !loadError && vehicle && <>
         <div className="rounded-xl border border-ink-100 p-3">
           <h4 className="mb-3 font-semibold">مشخصات خودرو · {selectedLabel}</h4>
