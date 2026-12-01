@@ -252,6 +252,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
       <DriverServiceRequests profile={profile} />
+      <DriverAppointmentBooking profile={profile} />
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       <AdministrativeWritingAssistant />
