@@ -81,7 +81,7 @@ END $$;
 
 ALTER TABLE public.archive_document_audit_log
   ADD CONSTRAINT archive_document_audit_log_action_check
-  CHECK (action IN ('uploaded','archived','restored')) NOT VALID;
+  CHECK (action IN ('uploaded','archived','restored','permanently_deleted')) NOT VALID;
 ALTER TABLE public.archive_document_audit_log
   VALIDATE CONSTRAINT archive_document_audit_log_action_check;
 
