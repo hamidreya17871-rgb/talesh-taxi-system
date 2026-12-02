@@ -425,11 +425,10 @@ BEGIN
       AND l.permit_status IS DISTINCT FROM 'voided'
   ) THEN RAISE EXCEPTION 'renewed_permit_number_already_exists'; END IF;
 
-  v_new_expiry := (CASE
+  v_new_expiry := ((CASE
     WHEN v_permit.expires_on >= v_approval_date THEN v_permit.expires_on
     ELSE v_approval_date
-  END) + interval '2 years';
-  v_new_expiry := v_new_expiry::date;
+  END) + interval '2 years')::date;
   v_letter_no := 'PT-' || to_char(v_approval_date,'YYYY') || '-' ||
     lpad(nextval('public.permit_renewal_letter_no_seq')::text, 6, '0');
   v_body := replace(replace(v_letter.body, '{{NEW_EXPIRY}}', to_char(v_new_expiry,'YYYY-MM-DD')),
