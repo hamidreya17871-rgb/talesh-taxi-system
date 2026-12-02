@@ -31,6 +31,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=moderate
       - name: Check production server syntax
         run: node --check server.mjs
+      - name: Verify Persian-only news feed
+        run: node scripts/verify-news-feed.mjs
       - name: Type check
         run: npm run typecheck
       - name: Lint
