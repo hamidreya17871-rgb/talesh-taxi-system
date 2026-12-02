@@ -8,6 +8,8 @@ const staffFunction = read('../supabase/functions/manage-staff/index.ts');
 const migration = read('../supabase/migrations/20261201090000_admin_committee_access.sql');
 const outgoing = read('../src/components/OutgoingLetterWorkflowActions.tsx');
 const secretariat = read('../src/components/SecretariatPage.tsx');
+const missions = read('../src/components/InspectionMissionsPanel.tsx');
+const missionMigration = read('../supabase/migrations/20261201210000_inspection_mission_workflow.sql');
 
 assert.match(app, /profile\.role === 'admin'\s*\? roleItems\s*:/, 'admin navigation must include all role workspaces');
 assert.match(app, /profile\.is_disciplinary_committee && profile\.is_secretariat_expert !== true/, 'dual-specialty experts must not be forced into the committee landing page');
@@ -25,3 +27,8 @@ assert.match(migration, /p\.role IN \('manager', 'expert', 'admin'\)/, 'active a
 assert.match(migration, /p\.role IN \('manager', 'expert'\)[\s\S]*COALESCE\(p\.is_disciplinary_committee, false\) = false\s*\) THEN/, 'referral recipients must remain active manager/expert staff');
 
 console.log('System-admin workspace authorization checks passed.');
+
+assert.match(missions, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'system admin must see inspection mission management controls');
+assert.match(missionMigration, /current_app_role\(\) IS DISTINCT FROM 'manager'/, 'legacy manager-only checks must be reconciled');
+assert.match(missionMigration, /COALESCE\(public\.current_app_role\(\),'\'\) NOT IN \('manager','admin'\)/, 'mission creation RPC must authorize active system admins');
+assert.match(missionMigration, /v_role IN \('manager','admin'\)/, 'mission transition RPC must authorize system admins');
