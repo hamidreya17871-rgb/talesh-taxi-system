@@ -28,3 +28,5 @@ assert.match(archiveMigration, /v_role NOT IN \('manager','expert','admin'\)/);
 assert.match(archiveMigration, /archive_documents_driver_category_consistency_check[\s\S]*ownership_transfer/);
 assert.match(archiveMigration, /archive_documents_vehicle_category_consistency_check[\s\S]*ownership_transfer/);
 assert.match(archiveMigration, /archive_documents_transfer_vehicle_required_check/);
+
+assert.match(archiveMigration, /action IN \('uploaded','archived','restored','permanently_deleted'\)/);
