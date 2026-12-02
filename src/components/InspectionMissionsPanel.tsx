@@ -34,6 +34,13 @@ const MAX_VIDEO_SIZE = 40 * 1024 * 1024;
 const MAX_EVIDENCE_FILES = 10;
 const ALLOWED_EVIDENCE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'];
 
+function tehranDateTimeToIso(value: string): string | null {
+  const match = /^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2})$/.exec(value);
+  if (!match) return null;
+  const parsed = new Date(match[1] + 'T' + match[2] + ':00+03:30');
+  return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+}
+
 const STATUS_LABELS: Record<string, string> = {
   'تخصیص‌یافته': 'تخصیص‌یافته',
   'در حال انجام': 'در حال انجام',
@@ -116,6 +123,11 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
   async function assign(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isManager || !inspectorId || !scheduledFor) return;
+    const scheduledAt = tehranDateTimeToIso(scheduledFor);
+    if (!scheduledAt) {
+      setError('زمان مأموریت معتبر نیست؛ تاریخ و ساعت را دوباره انتخاب کنید.');
+      return;
+    }
     setBusy(true);
     setError('');
     const { error: assignError } = await supabase.rpc('create_inspection_mission', {
@@ -123,7 +135,7 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
       p_title: title.trim(),
       p_purpose: purpose.trim(),
       p_location: location.trim(),
-      p_scheduled_for: new Date(scheduledFor).toISOString(),
+      p_scheduled_for: scheduledAt,
     });
     setBusy(false);
     if (assignError) {
