@@ -35,3 +35,6 @@ for (const fn of [
 }
 
 console.log('System navigation and permit workflow invariants passed.');
+
+const formatSource = await (await import('node:fs/promises')).readFile('src/lib/format.ts', 'utf8');
+if (!formatSource.includes("timeZone: 'Asia/Tehran'")) throw new Error('Shared date formatter must use Tehran timezone');
