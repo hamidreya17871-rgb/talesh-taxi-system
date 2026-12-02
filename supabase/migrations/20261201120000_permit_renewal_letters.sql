@@ -89,7 +89,7 @@ CREATE POLICY permit_renewal_expert_insert ON public.permit_renewal_letters
       WHERE l.id = permit_renewal_letters.permit_id
         AND l.driver_id = permit_renewal_letters.driver_id
         AND l.permit_status = 'approved'
-        AND l.expires_on <= CURRENT_DATE
+        AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
     )
   );
 
@@ -158,7 +158,7 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM public.licenses l
          WHERE l.id = NEW.permit_id AND l.driver_id = NEW.driver_id
-           AND l.permit_status = 'approved' AND l.expires_on <= CURRENT_DATE
+           AND l.permit_status = 'approved' AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
            AND NEW.renewed_expires_on > l.expires_on
        ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور می‌تواند برای پروانه منقضی‌شده پیش‌نویس تمدید بسازد';
