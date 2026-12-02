@@ -61,7 +61,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
           .order('created_at', { ascending: false }),
         canCreate ? supabase.from('licenses')
           .select('id,driver_id,owner,number,expires_on,permit_status')
-          .eq('permit_status', 'approved').lte('expires_on', today())
+          .in('permit_status', ['approved', 'legacy']).lte('expires_on', today())
           .order('expires_on', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       ]);
       if (letterResult.error) onNotify('کارتابل نامه‌های تمدید دریافت نشد.', 'error');
