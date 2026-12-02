@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Dashboard from '@/components/Dashboard';
 import EntertainmentPage from '@/components/EntertainmentPage';
+import NewsPage from '@/components/NewsPage';
 import InspectionPage from '@/components/InspectionPage';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
@@ -179,7 +180,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     (!hasSpecialty || specialistKeys.has(item.key))
   );
   const mobileKeys: PageKey[] = items.map(item => item.key);
-  const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
+  const pageLabel = page === 'news' ? 'اخبار' : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
   async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
@@ -276,6 +277,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       );
     }
     if (page === 'entertainment') return <EntertainmentPage />;
+    if (page === 'news') return <NewsPage />;
     if (page === 'dashboard') {
       return profile.role === 'driver' ? (
         <DriverDashboard data={data} profile={profile} onNavigate={setPage} />
@@ -443,7 +445,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </footer>
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
-      <MobileDrawer items={items} page={page} open={drawerOpen} onNavigate={setPage} onClose={() => setDrawerOpen(false)} />
+      <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
       {editor && (
         <RecordFormModal
           entity={editor.entity}
