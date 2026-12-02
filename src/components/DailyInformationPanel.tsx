@@ -35,7 +35,7 @@ const persianTime = (date: Date) => new Intl.DateTimeFormat('fa-IR', {
 }).format(date);
 
 function hasPredominantlyPersian(value: string) {
-  const persian = (value.match(/[\\u0600-\\u06FF]/g) ?? []).length;
+  const persian = (value.match(/[\u0600-\u06FF]/g) ?? []).length;
   const latin = (value.match(/[A-Za-z]/g) ?? []).length;
   return persian > 0 && persian >= latin * 1.5;
 }
