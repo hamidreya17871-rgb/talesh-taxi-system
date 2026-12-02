@@ -49,6 +49,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS permit_renewal_active_permit_uidx
   ON public.permit_renewal_letters (permit_id)
   WHERE status IN ('draft','pending_manager');
 
+CREATE UNIQUE INDEX IF NOT EXISTS permit_renewal_number_uidx
+  ON public.permit_renewal_letters (btrim(renewed_permit_number));
+
 CREATE INDEX IF NOT EXISTS permit_renewal_driver_sent_idx
   ON public.permit_renewal_letters (driver_id, sent_at DESC)
   WHERE status = 'sent';
