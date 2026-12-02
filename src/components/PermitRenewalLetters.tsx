@@ -15,7 +15,7 @@ type Permit = {
 };
 type Renewal = {
   id: string; permit_id: string; driver_id: string; letter_number: string | null; previous_permit_number: string | null; previous_expires_on: string; sent_at: string | null;
-  renewed_permit_number: string; renewed_expires_on: string; subject: string; body: string;
+  renewed_permit_number: string; renewed_expires_on: string | null; subject: string; body: string;
   status: 'draft' | 'pending_manager' | 'sent'; created_at: string;
   manager_signed_at: string | null; manager_signed_name: string | null; manager_signature_data_url: string | null;
   drivers?: { name: string | null }[] | null;
@@ -43,14 +43,14 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     setLoading(true);
     if (isDriver) {
       const { data, error } = await supabase.from('permit_renewal_letters')
-        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,previous_permit_number,previous_expires_on,letter_number,sent_at,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url')
+        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,previous_permit_number,previous_expires_on,sent_at,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url')
         .eq('status', 'sent').order('sent_at', { ascending: false });
       if (error) onNotify('نامه‌های تمدید دریافت نشد؛ اتصال یا دسترسی حساب را بررسی کنید.', 'error');
       setLetters((data ?? []) as Renewal[]);
     } else {
       const [letterResult, permitResult] = await Promise.all([
         supabase.from('permit_renewal_letters')
-          .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url,drivers(name)')
+          .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,previous_permit_number,previous_expires_on,sent_at,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url,drivers(name)')
           .order('created_at', { ascending: false }),
         canCreate ? supabase.from('licenses')
           .select('id,driver_id,owner,number,expires_on,permit_status')
@@ -83,7 +83,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       return;
     }
     setBusy(true);
-    const letterBody = body.replace('با شماره — تا تاریخ —', 'با شماره {{NEW_NUMBER}} تا تاریخ {{NEW_EXPIRY}}').replace(/\\{\\{NEW_NUMBER\\}\\}/g, newNumber.trim());
+    const letterBody = body.replace('با شماره — تا تاریخ —', 'با شماره {{NEW_NUMBER}} تا تاریخ {{NEW_EXPIRY}}').replace(/\{\{NEW_NUMBER\}\}/g, newNumber.trim());
     const { error } = await supabase.rpc('create_permit_renewal_draft', {
       p_permit_id: selected.id, p_new_permit_number: newNumber.trim(),
       p_subject: subject.trim(), p_body: letterBody.trim(),
