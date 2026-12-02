@@ -62,7 +62,7 @@ function permitHistorySummary(value: unknown) {
 
 export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true && profile.is_disciplinary_committee !== true);
-  const canApprove = profile.role === 'manager';
+  const canApprove = profile.role === 'manager' || profile.role === 'admin';
   const [rows, setRows] = useState<Row[]>([]);
   const [legacyRows, setLegacyRows] = useState<Row[]>([]);
   const [schemaReady, setSchemaReady] = useState(false);
