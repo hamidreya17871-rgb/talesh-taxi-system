@@ -337,7 +337,8 @@ BEGIN
 
   IF char_length(btrim(coalesce(p_new_permit_number,''))) NOT BETWEEN 1 AND 100
      OR char_length(btrim(coalesce(p_subject,''))) NOT BETWEEN 1 AND 250
-     OR char_length(btrim(coalesce(p_body,''))) NOT BETWEEN 1 AND 12000 THEN
+     OR char_length(btrim(coalesce(p_body,''))) NOT BETWEEN 1 AND 12000
+     OR position('{{NEW_EXPIRY}}' in coalesce(p_body,'')) = 0 THEN
     RAISE EXCEPTION 'renewal_fields_invalid';
   END IF;
 
@@ -389,7 +390,7 @@ DECLARE
   v_letter public.permit_renewal_letters%ROWTYPE;
   v_permit public.licenses%ROWTYPE;
   v_manager public.profiles%ROWTYPE;
-  v_approval_date date := current_date;
+  v_approval_date date := (now() at time zone 'Asia/Tehran')::date;
   v_new_expiry date;
   v_letter_no text;
   v_body text;
@@ -415,6 +416,14 @@ BEGIN
      OR v_permit.number IS DISTINCT FROM v_letter.previous_permit_number THEN
     RAISE EXCEPTION 'permit_changed_since_renewal_draft';
   END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('talesh-permit-number:' || v_letter.renewed_permit_number));
+  IF EXISTS (
+    SELECT 1 FROM public.licenses l
+    WHERE l.id <> v_permit.id
+      AND l.number = v_letter.renewed_permit_number
+      AND l.permit_status IS DISTINCT FROM 'voided'
+  ) THEN RAISE EXCEPTION 'renewed_permit_number_already_exists'; END IF;
 
   v_new_expiry := (CASE
     WHEN v_permit.expires_on >= v_approval_date THEN v_permit.expires_on
