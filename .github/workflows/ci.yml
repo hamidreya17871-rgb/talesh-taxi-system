@@ -43,6 +43,8 @@ jobs:
         run: node scripts/verify-archive-security.mjs
       - name: Tehran timezone workflow checks
         run: node scripts/verify-tehran-dates.mjs
+      - name: Staff activity CSV export security checks
+        run: node scripts/verify-staff-report-export.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
