@@ -239,15 +239,16 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-DECLARE v_license public.licenses%ROWTYPE;
-DECLARE v_manager public.profiles%ROWTYPE;
+DECLARE
+  v_license public.licenses%ROWTYPE;
+  v_manager public.profiles%ROWTYPE;
 BEGIN
   SELECT * INTO v_manager FROM public.profiles
    WHERE user_id = auth.uid() AND role = 'manager'
      AND is_active AND approval_status = 'approved'
    FOR SHARE;
   IF auth.uid() IS NULL OR NOT FOUND THEN RAISE EXCEPTION 'manager_required'; END IF;
-  IF p_decision NOT IN ('approve','return') THEN RAISE EXCEPTION 'invalid_decision'; END IF;
+  IF p_decision IS NULL OR p_decision NOT IN ('approve','return') THEN RAISE EXCEPTION 'invalid_decision'; END IF;
   IF p_decision = 'return' AND char_length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 2000 THEN
     RAISE EXCEPTION 'return_reason_required';
   END IF;
@@ -383,13 +384,14 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-DECLARE v_letter public.permit_renewal_letters%ROWTYPE;
-DECLARE v_permit public.licenses%ROWTYPE;
-DECLARE v_manager public.profiles%ROWTYPE;
-DECLARE v_approval_date date := current_date;
-DECLARE v_new_expiry date;
-DECLARE v_letter_no text;
-DECLARE v_body text;
+DECLARE
+  v_letter public.permit_renewal_letters%ROWTYPE;
+  v_permit public.licenses%ROWTYPE;
+  v_manager public.profiles%ROWTYPE;
+  v_approval_date date := current_date;
+  v_new_expiry date;
+  v_letter_no text;
+  v_body text;
 BEGIN
   SELECT * INTO v_manager FROM public.profiles
    WHERE user_id = auth.uid() AND role = 'manager'
