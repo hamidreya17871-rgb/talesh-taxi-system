@@ -52,6 +52,17 @@ export default function NewsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const syncSource = (event: Event) => {
+      const next = (event as CustomEvent<string>).detail;
+      if (!FEEDS.some(feed => feed.id === next)) return;
+      setSelectedFeed(next);
+      setActiveFeed(next);
+    };
+    window.addEventListener('talesh-news-source-change', syncSource);
+    return () => window.removeEventListener('talesh-news-source-change', syncSource);
+  }, []);
+
   const loadNews = useCallback(async () => {
     setLoading(true);
     setError('');
