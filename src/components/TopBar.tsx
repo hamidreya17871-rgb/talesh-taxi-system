@@ -1,4 +1,4 @@
-import { Bell, LogOut, Menu, MessageSquare } from 'lucide-react';
+import { Bell, LogOut, Menu, MessageSquare, Zap } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS, type Profile } from '@/lib/staff';
@@ -11,11 +11,12 @@ type TopBarProps = {
   profile: Profile;
   onSignOut: () => void;
   onMenuClick: () => void;
+  onQuickAccessClick: () => void;
   onMessagesClick: () => void;
   onSecretariatClick: () => void;
 };
 
-export default function TopBar({ title, profile, onSignOut, onMenuClick, onMessagesClick, onSecretariatClick }: TopBarProps) {
+export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuickAccessClick, onMessagesClick, onSecretariatClick }: TopBarProps) {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notifications, setNotifications] = useState<StaffNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -82,7 +83,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onMessa
 
   return (
     <header dir="rtl" className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between gap-3 border-b border-ink-200/80 bg-white/95 px-7 shadow-[0_2px_12px_#163c3208] backdrop-blur max-[650px]:h-16 max-[650px]:px-3">
-      <button type="button" className="btn-tiny shrink-0" onClick={onMenuClick} aria-label="باز کردن پنل کناری"><Menu size={20}/><span className="max-[650px]:hidden">پنل</span></button>
+      <div className="flex shrink-0 items-center gap-1.5"><button type="button" className="btn-tiny" onClick={onMenuClick} aria-label="باز کردن منوی اصلی"><Menu size={20}/><span className="max-[650px]:hidden">منوی اصلی</span></button><button type="button" className="btn-tiny" onClick={onQuickAccessClick} aria-label="باز کردن پنل دسترسی سریع"><Zap size={18}/><span className="max-[650px]:hidden">دسترسی سریع</span></button></div>
       <div className="flex min-w-0 items-center gap-3">
         <img src="/talesh-taxi-logo.webp" alt="نشان رسمی تاکسیرانی تالش" className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-sm" />
         <div className="min-w-0">
