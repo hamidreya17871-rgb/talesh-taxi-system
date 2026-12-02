@@ -15,6 +15,7 @@ USING (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid())
         AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
     )
   )
 );
@@ -32,6 +33,7 @@ WITH CHECK (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid())
           AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
       )
     )
   )
@@ -48,6 +50,7 @@ USING (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid())
         AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
     )
   )
 )
@@ -59,6 +62,7 @@ WITH CHECK (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid())
         AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
     )
   )
 );
@@ -76,6 +80,7 @@ USING (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid())
         AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
     )
   )
 );
@@ -94,6 +99,7 @@ WITH CHECK (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid())
           AND COALESCE(p.is_disciplinary_committee, false)
+        AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
       )
     )
   )
@@ -126,8 +132,16 @@ USING (
   status = 'pending'
   AND (SELECT public.current_app_role()) IN ('manager','admin','expert')
   AND (
-    referred_to = (SELECT auth.uid())
-    OR (SELECT public.current_app_role()) IN ('manager','admin')
+    (SELECT public.current_app_role()) IN ('manager','admin')
+    OR (
+      referred_to = (SELECT auth.uid())
+      AND NOT EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND p.is_disciplinary_committee
+          AND p.is_secretariat_expert IS NOT TRUE
+      )
+    )
   )
 )
 WITH CHECK (
@@ -136,8 +150,16 @@ WITH CHECK (
   AND completed_at IS NOT NULL
   AND (SELECT public.current_app_role()) IN ('manager','admin','expert')
   AND (
-    referred_to = (SELECT auth.uid())
-    OR (SELECT public.current_app_role()) IN ('manager','admin')
+    (SELECT public.current_app_role()) IN ('manager','admin')
+    OR (
+      referred_to = (SELECT auth.uid())
+      AND NOT EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND p.is_disciplinary_committee
+          AND p.is_secretariat_expert IS NOT TRUE
+      )
+    )
   )
 );
 
@@ -155,6 +177,7 @@ WITH CHECK (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid())
           AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
       )
     )
   )
@@ -171,6 +194,7 @@ USING (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid())
         AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
     )
   )
 );
@@ -204,6 +228,7 @@ USING (
     AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
     )
   )
 );
@@ -220,6 +245,7 @@ WITH CHECK (
       AND NOT EXISTS (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
       )
     )
   )
@@ -237,6 +263,7 @@ USING (
       AND NOT EXISTS (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
       )
     )
   )
@@ -250,6 +277,7 @@ WITH CHECK (
       AND NOT EXISTS (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
       )
     )
   )
@@ -267,6 +295,7 @@ USING (
       AND NOT EXISTS (
         SELECT 1 FROM public.profiles p
         WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
       )
     )
   )
@@ -307,6 +336,7 @@ USING (
     AND NOT EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
     )
   )
 );
@@ -320,6 +350,7 @@ WITH CHECK (
   AND NOT EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.user_id = (SELECT auth.uid()) AND p.is_disciplinary_committee
+        AND p.is_secretariat_expert IS NOT TRUE
   )
 );
 
@@ -395,7 +426,7 @@ BEGIN
     AND p.role IN ('manager', 'expert', 'admin')
     AND p.is_active = true
     AND p.approval_status = 'approved'
-    AND COALESCE(p.is_disciplinary_committee, false) = false;
+    AND NOT (COALESCE(p.is_disciplinary_committee, false) AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE);
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE = '42501';
@@ -412,7 +443,7 @@ BEGIN
       AND p.role IN ('manager', 'expert')
       AND p.is_active = true
       AND p.approval_status = 'approved'
-      AND COALESCE(p.is_disciplinary_committee, false) = false
+      AND NOT (COALESCE(p.is_disciplinary_committee, false) AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE)
   ) THEN
     RAISE EXCEPTION 'گیرنده ارجاع فعال و تأییدشده نیست.' USING ERRCODE = '23514';
   END IF;
@@ -485,7 +516,7 @@ AS $function$
     WHERE p.role = 'expert'
       AND p.is_active = true
       AND p.approval_status = 'approved'
-      AND COALESCE(p.is_disciplinary_committee, false) = false
+      AND NOT (COALESCE(p.is_disciplinary_committee, false) AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE)
   )
   SELECT
     e.user_id,
