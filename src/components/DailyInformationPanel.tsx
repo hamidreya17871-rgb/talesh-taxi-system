@@ -129,7 +129,10 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         label = selectedBuiltin.label;
         requestUrl += '?provider=' + encodeURIComponent(selected);
       }
-      const response = await fetch(requestUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
+      const response = await fetch(requestUrl, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
       const payload = await response.json() as { items?: NewsItem[]; updatedAt?: string; providerLabel?: string; error?: string };
       if (!response.ok || !Array.isArray(payload.items)) throw new Error(payload.error || 'پاسخ منبع خبر معتبر نیست.');
       setNews(payload.items);
