@@ -35,6 +35,7 @@ import {
   defaultPageForRole,
   navItemsForRole,
   navItems,
+  mobileNavKeysForRole,
   type EntityKey,
   type FleetRecord,
   type PageKey,
@@ -164,25 +165,9 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
-  // Keep the primary navigation focused on the five sections requested by the organization.
-  // Existing role and specialty permissions still determine which of these sections are available.
-  const primaryNavigationKeys = new Set<PageKey>([
-    'dashboard',
-    'profile',
-    'lines',
-    'drivers',
-    'licenses',
-    'inspection',
-    'disciplinary',
-    'secretariat',
-  ]);
-  const items = profile.role === 'admin'
-    ? roleItems
-    : roleItems.filter(item =>
-      primaryNavigationKeys.has(item.key) &&
-      (!hasSpecialty || specialistKeys.has(item.key))
-    );
-  const mobileKeys: PageKey[] = items.map(item => item.key);
+  // Every authorized module remains reachable from the main drawer.
+  const items = roleItems.filter(item => !hasSpecialty || specialistKeys.has(item.key));
+  const mobileKeys: PageKey[] = mobileNavKeysForRole(profile.role).filter(key => items.some(item => item.key === key));
   const pageLabel = page === 'disciplinary' && profile.role === 'admin'
     ? 'کارتابل جامع مدیرکل سامانه'
     : page === 'disciplinary' && profile.role === 'manager'
