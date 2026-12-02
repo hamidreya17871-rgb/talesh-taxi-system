@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Clapperboard, LogOut, Newspaper, UserCircle, X } from 'lucide-react';
-import type { NavItem, PageKey } from '@/lib/fleetConfig';
+import type { PageKey } from '@/lib/fleetConfig';
 import TodayInfoWidget from '@/components/TodayInfoWidget';
 
 type Props = {
