@@ -10,6 +10,7 @@ const SOURCES = [
   { id: 'irna', label: 'خبرگزاری جمهوری اسلامی (ایرنا)', domain: 'irna.ir' },
   { id: 'isna', label: 'خبرگزاری دانشجویان ایران (ایسنا)', domain: 'isna.ir' },
   { id: 'mehr', label: 'خبرگزاری مهر', domain: 'mehrnews.com' },
+  { id: 'talesh', label: 'اخبار گیلان و تالش', domain: 'news.google.com' },
 ];
 
 function getSavedSource() {
@@ -51,6 +52,7 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
   const [newsLoading, setNewsLoading] = useState(false);
   const [newsError, setNewsError] = useState(false);
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<Date | null>(null);
+  const [sourceSaved, setSourceSaved] = useState(false);
 
   const dark = variant === 'dark';
   const card = dark ? 'rounded-2xl border border-white/15 bg-white/10 p-3 text-brand-50' : 'panel p-4';
@@ -92,7 +94,8 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
 
   const loadNews = useCallback(async () => {
     const source = SOURCES.find(item => item.id === sourceId) ?? SOURCES[0];
-    const rssUrl = `https://news.google.com/rss/search?q=site:${source.domain}&hl=fa&gl=IR&ceid=IR:fa`;
+    const query = source.id === 'talesh' ? 'تالش OR گیلان' : `site:${source.domain}`;
+    const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=fa&gl=IR&ceid=IR:fa`;
     setNewsLoading(true);
     setNewsError(false);
     try {
@@ -130,6 +133,8 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
     try {
       window.localStorage.setItem(SOURCE_KEY, selectedSourceId);
       setSourceId(selectedSourceId);
+      setSourceSaved(true);
+      window.setTimeout(() => setSourceSaved(false), 3000);
       window.dispatchEvent(new CustomEvent('talesh-news-source-change', { detail: selectedSourceId }));
     } catch {
       setNewsError(true);
@@ -191,7 +196,7 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
             <RefreshCw size={13} className={newsLoading ? 'animate-spin' : ''} /> تازه‌سازی
           </button>
         </div>
-        <p className={`mt-2 text-[10px] ${muted}`}>منبع فعال: {selectedSource.label}</p>
+        <p role="status" className={`mt-2 text-[10px] ${sourceSaved ? (dark ? 'text-green-200' : 'text-green-700') : muted}`}>{sourceSaved ? 'منبع خبری با موفقیت ذخیره شد.' : `منبع فعال: ${selectedSource.label}`}</p>
         {newsLoading && articles.length === 0 && <p className={`mt-2 text-xs ${muted}`}>در حال دریافت خبر…</p>}
         {newsError && <p className={`mt-2 text-xs leading-6 ${muted}`}>دریافت اخبار موقتاً ممکن نیست؛ دوباره تلاش کنید.</p>}
         {!newsLoading && !newsError && articles.length === 0 && <p className={`mt-2 text-xs ${muted}`}>در انتظار دریافت خبر</p>}
