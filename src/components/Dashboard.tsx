@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 type DashboardProps = {
   data: FleetData;
   isManager: boolean;
+  canManageNews: boolean;
   canInspect: boolean;
   canViewOperations: boolean;
   onNavigate: (page: PageKey) => void;
@@ -48,7 +49,7 @@ function countDueRecords(data: FleetData): number {
   }, 0);
 }
 
-export default function Dashboard({ data, isManager, canInspect, canViewOperations, onNavigate }: DashboardProps) {
+export default function Dashboard({ data, isManager, canManageNews, canInspect, canViewOperations, onNavigate }: DashboardProps) {
   const [leaves, setLeaves] = useState<LeaveRequest[] | null>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [leaveError, setLeaveError] = useState(false);
@@ -99,7 +100,7 @@ export default function Dashboard({ data, isManager, canInspect, canViewOperatio
         </button>
       </div>
 
-      <DailyInformationPanel canManage={isManager} />
+      <DailyInformationPanel canManage={canManageNews} />
 
       <DashboardStats stats={stats} />
 
