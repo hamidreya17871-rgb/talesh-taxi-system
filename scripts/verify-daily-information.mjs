@@ -6,6 +6,8 @@ const originalFetch = globalThis.fetch;
 try {
   globalThis.fetch = async input => {
     const requestUrl = String(input);
+    if (requestUrl.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (requestUrl.includes('/rest/v1/profiles')) return new Response(JSON.stringify([{ role: 'manager', is_active: true, approval_status: 'approved' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (requestUrl.includes('eitaa.com/')) return new Response('<div class="js-widget_message_wrap"><div class="js-widget_message" data-post="42"><div class="js-message_text">خبر آزمایشی ایتا</div><time datetime="2026-12-02T10:00:00Z">امروز</time></div></div>', { status: 200, headers: { 'Content-Type': 'text/html' } });
     return new Response(`<?xml version="1.0"?>
     <rss><channel>
@@ -19,7 +21,7 @@ try {
     </channel></rss>`, { status: 200, headers: { 'Content-Type': 'application/rss+xml' } });
   };
 
-  const response = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna') });
+  const response = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna', { headers: { Authorization: 'Bearer test-token' } }) });
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.provider, 'irna');
@@ -31,17 +33,19 @@ try {
   const invalid = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=arbitrary') });
   assert.equal(invalid.status, 400, 'Unknown providers must be rejected unless a validated custom feed is supplied');
 
-  const eitaa = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=eitaa&channel=test_channel') });
+  const eitaa = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=eitaa&channel=test_channel', { headers: { Authorization: 'Bearer test-token' } }) });
   assert.equal(eitaa.status, 200);
   const eitaaPayload = await eitaa.json();
   assert.equal(eitaaPayload.items.length, 1, 'Public Eitaa channel messages must be parsed');
   assert.equal(eitaaPayload.items[0].title, 'خبر آزمایشی ایتا');
   assert.equal(eitaaPayload.items[0].link, 'https://eitaa.com/test_channel/42');
 
-  const customFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=https%3A%2F%2Fnews.example.com%2Frss.xml') });
+  const customFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=https%3A%2F%2Fnews.example.com%2Frss.xml', { headers: { Authorization: 'Bearer test-token' } }) });
   assert.equal(customFeed.status, 200, 'A validated HTTPS custom RSS feed must be readable');
-  const blockedFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=http%3A%2F%2F127.0.0.1%2Fprivate') });
+  const blockedFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=http%3A%2F%2F127.0.0.1%2Fprivate', { headers: { Authorization: 'Bearer test-token' } }) });
   assert.equal(blockedFeed.status, 502, 'Non-HTTPS and literal private-network feed targets must be rejected');
+  const unauthenticated = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna') });
+  assert.equal(unauthenticated.status, 401, 'News proxy must reject unauthenticated requests');
 
   const panel = await readFile(new URL('../src/components/DailyInformationPanel.tsx', import.meta.url), 'utf8');
   const newsFunction = await readFile(new URL('../functions/api/news.js', import.meta.url), 'utf8');
@@ -55,6 +59,8 @@ try {
   assert.match(panel, /Hashtpar&country=Iran&method=7/);
   assert.match(panel, /talesh-taxi-system\.pages\.dev\/api\/news/);
   assert.match(newsFunction, /Access-Control-Allow-Origin/);
+  assert.match(newsFunction, /requireAuthenticatedUser/);
+  assert.match(newsFunction, /requireNewsManager/);
   assert.match(newsFunction, /onRequestOptions/);
 
   const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
