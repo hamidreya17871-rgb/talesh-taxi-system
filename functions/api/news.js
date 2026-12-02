@@ -3,13 +3,66 @@ const PROVIDERS = {
   isna: { label: 'ایسنا', url: 'https://www.isna.ir/rss', host: 'www.isna.ir' },
   mehr: { label: 'مهر', url: 'https://www.mehrnews.com/rss', host: 'www.mehrnews.com' },
 };
+
+const SUPABASE_URL = 'https://xrhzsafezpwdztjytkob.supabase.co';
+const SUPABASE_PUBLIC_KEY = 'sb_publishable_FNHTbG5T_N3EA3tYDpM3DA_QlONmgXW';
+
+async function requireAuthenticatedUser(request) {
+  const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '').trim();
+  if (!token) {
+    const error = new Error('برای دریافت خبر باید وارد سامانه شوید');
+    error.status = 401;
+    throw error;
+  }
+  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
+    headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) {
+    const error = new Error('نشست کاربری معتبر نیست؛ دوباره وارد سامانه شوید');
+    error.status = 401;
+    throw error;
+  }
+  const user = await response.json();
+  if (!user?.id) {
+    const error = new Error('هویت کاربر تأیید نشد');
+    error.status = 401;
+    throw error;
+  }
+  return { id: user.id, token };
+}
+
+async function requireNewsManager(user) {
+  const query = new URLSearchParams({
+    select: 'role,is_active,approval_status',
+    user_id: 'eq.' + user.id,
+    limit: '1',
+  });
+  const response = await fetch(SUPABASE_URL + '/rest/v1/profiles?' + query.toString(), {
+    headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: 'Bearer ' + user.token, Accept: 'application/json' },
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) {
+    const error = new Error('بررسی سطح دسترسی مدیر انجام نشد');
+    error.status = 503;
+    throw error;
+  }
+  const rows = await response.json();
+  const profile = Array.isArray(rows) ? rows[0] : null;
+  if (!profile || profile.is_active !== true || profile.approval_status !== 'approved' || !['manager', 'admin'].includes(profile.role)) {
+    const error = new Error('افزودن و دریافت منبع خبری سفارشی فقط برای مدیر تأییدشده مجاز است');
+    error.status = 403;
+    throw error;
+  }
+}
+
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Accept',
+  'Access-Control-Allow-Headers': 'Accept, Authorization',
   'Vary': 'Origin',
 };
 function json(data, status = 200, headers = {}) {
@@ -110,6 +163,8 @@ export async function onRequestGet({ request }) {
     if (!['irna', 'isna', 'mehr'].includes(providerId) && !url.searchParams.has('feedUrl') && platform !== 'eitaa') {
       return json({ error: 'منبع خبر نامعتبر است' }, 400);
     }
+    const user = await requireAuthenticatedUser(request);
+    if (url.searchParams.has('feedUrl') || platform === 'eitaa') await requireNewsManager(user);
     if (platform === 'eitaa') {
       const channel = (url.searchParams.get('channel') || '').trim().replace(/^@/, '');
       if (!/^[A-Za-z0-9_]{3,64}$/.test(channel)) return json({ error: 'شناسه کانال عمومی ایتا معتبر نیست' }, 400);
@@ -138,7 +193,7 @@ export async function onRequestGet({ request }) {
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'دریافت خبر از منبع انتخاب‌شده موقتاً ممکن نیست';
-    return json({ error: message }, 502);
+    return json({ error: message }, Number.isInteger(error?.status) ? error.status : 502);
   }
 }
 export async function onRequestOptions() {
