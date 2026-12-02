@@ -347,6 +347,9 @@ BEGIN
      AND expires_on IS NOT NULL AND driver_id IS NOT NULL
    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'approved_permit_required'; END IF;
+  IF v_permit.expires_on > (now() AT TIME ZONE 'Asia/Tehran')::date THEN
+    RAISE EXCEPTION 'permit_not_expired';
+  END IF;
 
   INSERT INTO public.permit_renewal_letters (
     permit_id, driver_id, previous_permit_number, previous_expires_on,
