@@ -76,7 +76,8 @@ export default function MobileDrawer({ items, page, open, onNavigate, onClose }:
             aria-current={page === 'news' ? 'page' : undefined}
             className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition ${page === 'news' ? 'bg-white/15 font-bold text-white' : 'text-brand-100 hover:bg-white/10'}`}>
             <Newspaper size={18} /> اخبار روز
-          </nav>
+          </button>
+        </nav>
       </aside>
     </div>
   );
