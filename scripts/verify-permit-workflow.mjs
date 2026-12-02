@@ -183,7 +183,7 @@ assert.ok(archivePageSource.includes('searchText'), 'Archive UI must support sea
 assert.ok(archiveUploadSource.includes('document_type: documentType'), 'Each uploaded document must store its classification');
 assert.ok(archiveUploadSource.includes('image/webp'), 'Archive upload must accept WebP images');
 assert.ok(archiveTypeSource.includes('ARCHIVE_DOCUMENT_TYPE_LABELS'), 'Archive document types must have Persian labels');
-assert.ok(archiveRestoreMigration.includes("action IN ('uploaded','archived','restored')"), 'Archive audit log must distinguish restoration from upload');
+assert.ok(archiveRestoreMigration.includes("action IN ('uploaded','archived','restored','permanently_deleted')"), 'Archive audit log must distinguish restoration from upload');
 assert.ok(archiveRestoreMigration.includes("ELSIF TG_OP = 'DELETE'"), 'Shared audit trigger must retain the permanent letter deletion branch');
 assert.ok(archiveRestoreMigration.includes("v_action := 'permanently_deleted'"), 'Permanent letter deletion must retain its distinct audit action');
 assert.ok(archiveRestoreMigration.includes('IF TG_OP = \'DELETE\' THEN\n    RETURN OLD;'), 'Shared audit trigger must return OLD for DELETE operations');
