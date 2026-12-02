@@ -1,6 +1,6 @@
 -- System administrators can administer Secretariat drafts, referrals, templates,
 -- attachments and operational settings. Legal review/signature/dispatch transitions
--- remain restricted by guard_outgoing_letter_workflow to experts and managers.
+-- remain governed by guard_outgoing_letter_workflow (expert/manager plus active system-admin override).
 
 -- Letters: admin can read and manage drafts; the workflow trigger remains the
 -- authority for expert review and manager signature/dispatch transitions.
@@ -392,9 +392,9 @@ USING (
   )
 );
 
--- Only the organization manager can legally sign, dispatch, close or permanently
--- delete signed letters. The database workflow trigger enforces this independently
--- from the UI.
+-- The organization manager and active system administrator may sign/dispatch under
+-- the explicit database workflow guard. Permanent deletion of signed letters remains
+-- manager-only under prevent_signed_letter_delete and prevent_admin_record_hard_delete.
 CREATE OR REPLACE FUNCTION public.create_letter_referral(
   p_letter_id uuid,
   p_referred_to uuid,
