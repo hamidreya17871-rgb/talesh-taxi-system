@@ -77,7 +77,7 @@ AS $$
 DECLARE
   v_id uuid;
 BEGIN
-  IF auth.uid() IS NULL OR public.current_app_role() IS DISTINCT FROM 'manager' THEN
+  IF auth.uid() IS NULL OR COALESCE(public.current_app_role(),'') NOT IN ('manager','admin') THEN
     RAISE EXCEPTION 'Only the organization manager may assign inspection missions';
   END IF;
   IF p_inspector_user_id IS NULL
@@ -146,14 +146,14 @@ BEGIN
 
   IF v_old_status = 'تخصیص‌یافته'
      AND p_new_status = 'در حال انجام'
-     AND (auth.uid() = v_inspector OR v_role = 'manager') THEN
+     AND (auth.uid() = v_inspector OR v_role IN ('manager','admin')) THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, started_at = COALESCE(started_at, now()),
         result_note = trim(p_note), updated_at = now()
     WHERE id = p_mission_id;
   ELSIF v_old_status = 'در حال انجام'
      AND p_new_status = 'انجام شد'
-     AND (auth.uid() = v_inspector OR v_role = 'manager')
+     AND (auth.uid() = v_inspector OR v_role IN ('manager','admin'))
      AND char_length(trim(p_note)) >= 10 THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, completed_at = now(),
@@ -161,7 +161,7 @@ BEGIN
     WHERE id = p_mission_id;
   ELSIF v_old_status IN ('تخصیص‌یافته','در حال انجام')
      AND p_new_status = 'لغو شد'
-     AND v_role = 'manager' THEN
+     AND v_role IN ('manager','admin') THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, result_note = trim(p_note), updated_at = now()
     WHERE id = p_mission_id;
