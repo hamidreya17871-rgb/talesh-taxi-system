@@ -89,6 +89,10 @@ assert.match(permit, /const canApprove = profile\.role === 'manager';/, 'Only th
 assert.match(migration, /public\.current_app_role\(\) = 'manager'[\s\S]*?permit_status = 'approved'/, 'Database policy must reserve final permit approval for manager role');
 assert.match(migration, /ELSIF v_role = 'manager' THEN[\s\S]*?p\.role = 'manager'/, 'Permit signature trigger must reject system admins and experts');
 assert.match(renewalMigration, /CREATE TABLE IF NOT EXISTS public\.permit_renewal_letters/, 'Renewal letters must be stored separately from legacy documents');
+assert.match(renewalMigration, /permit_status IN \\('approved','legacy'\\)/, 'Existing legacy permits must remain eligible for renewal');
+assert.match(renewalMigration, /SET number = NEW\\.renewed_permit_number,[\\s\\S]*permit_status = 'approved'/, 'A renewed legacy permit must transition to the approved state');
+assert.match(renewal, /\\.in\\('permit_status', \\[\\s*'approved', 'legacy'\\s*\\]\\)/, 'The renewal queue must include legacy permits');
+
 assert.match(renewalMigration, /ALTER TABLE public\.permit_renewal_letters ENABLE ROW LEVEL SECURITY/, 'Renewal letter table must enforce RLS');
 assert.match(renewalMigration, /public\.current_app_role\(\) = 'expert'/, 'Only assigned experts can create and review renewal letters');
 assert.match(renewalMigration, /OLD\.status = 'pending_manager' AND v_role = 'manager'/, 'Only the organization manager can sign and dispatch renewal letters');
