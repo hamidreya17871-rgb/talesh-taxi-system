@@ -11,7 +11,18 @@ export function formatNumber(value: RecordValue): string {
 
 export function formatPersianDate(isoDate: string | null | undefined): string {
   if (!isoDate) return '—';
-  const jalali = isoToJalali(isoDate);
+  // Keep date-only values stable; render timestamps on the Tehran calendar.
+  let dateValue = isoDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    const instant = new Date(isoDate);
+    if (!Number.isFinite(instant.getTime())) return '—';
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(instant);
+    const part = (type: string) => parts.find(item => item.type === type)?.value ?? '01';
+    dateValue = part('year') + '-' + part('month') + '-' + part('day');
+  }
+  const jalali = isoToJalali(dateValue);
   return jalali ? formatJalaliDate(jalali) : '—';
 }
 
