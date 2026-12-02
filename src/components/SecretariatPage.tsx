@@ -313,6 +313,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                         {letter.direction === 'incoming' ? 'ورودی' : 'خروجی'}
                       </span>
                       <span className="text-xs text-ink-600">شماره {letter.letter_no}</span>
+                      {letter.driver_id && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">نامه اختصاصی راننده</span>}
                     </div>
                     <h3 className="mt-1.5 font-bold">{letter.subject || 'بدون موضوع'}</h3>
                     <p className="mt-1 text-sm text-ink-600">
