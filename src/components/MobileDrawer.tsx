@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { Newspaper, X } from 'lucide-react';
 import type { NavItem, PageKey } from '@/lib/fleetConfig';
 
 type Props = {
@@ -72,7 +72,11 @@ export default function MobileDrawer({ items, page, open, onNavigate, onClose }:
               </button>
             );
           })}
-        </nav>
+          <button type="button" onClick={() => { onNavigate('news'); onClose(); }}
+            aria-current={page === 'news' ? 'page' : undefined}
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition ${page === 'news' ? 'bg-white/15 font-bold text-white' : 'text-brand-100 hover:bg-white/10'}`}>
+            <Newspaper size={18} /> اخبار روز
+          </nav>
       </aside>
     </div>
   );
