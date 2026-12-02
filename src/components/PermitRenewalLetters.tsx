@@ -83,7 +83,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       return;
     }
     setBusy(true);
-    const letterBody = body.replace('با شماره — تا تاریخ —', 'با شماره {{NEW_NUMBER}} تا تاریخ {{NEW_EXPIRY}}').replaceAll('{{NEW_NUMBER}}', newNumber.trim());
+    const letterBody = body.replace('با شماره — تا تاریخ —', 'با شماره {{NEW_NUMBER}} تا تاریخ {{NEW_EXPIRY}}').replace(/\\{\\{NEW_NUMBER\\}\\}/g, newNumber.trim());
     const { error } = await supabase.rpc('create_permit_renewal_draft', {
       p_permit_id: selected.id, p_new_permit_number: newNumber.trim(),
       p_subject: subject.trim(), p_body: letterBody.trim(),
