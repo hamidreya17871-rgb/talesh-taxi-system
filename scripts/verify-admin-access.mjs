@@ -14,7 +14,6 @@ const missionEvidenceMigration = read('../supabase/migrations/20261201250000_ins
 const missionEvidenceHardening = read('../supabase/migrations/20261201270000_tighten_inspection_evidence_access.sql');
 
 assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'All authorized modules must remain reachable for managers and admins');
-assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'all authorized manager modules must remain reachable');
 assert.match(app, /mobileNavKeysForRole\(profile\.role\)/, 'mobile navigation must remain compact without hiding modules from the main drawer');
 assert.match(app, /profile\.is_disciplinary_committee && profile\.is_secretariat_expert !== true/, 'dual-specialty experts must not be forced into the committee landing page');
 assert.match(secretariat, /const isCommitteeOnly = profile\.role === 'expert' && Boolean\(profile\.is_disciplinary_committee\) && profile\.is_secretariat_expert !== true/, 'committee-only experts must remain in the committee workspace');
