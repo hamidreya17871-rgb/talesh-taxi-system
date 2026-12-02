@@ -17,6 +17,6 @@ assert.match(assignments, /toLocaleString\('fa-IR', \{ timeZone: 'Asia\/Tehran' 
 assert.match(permit, /timeZone: 'Asia\/Tehran'/, 'Permit birth-date validation must use Tehran calendar day');
 
 assert.ok(format.includes("if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate))"), 'Date-only database values must remain unchanged');
-assert.match(format, /timeZone: 'Asia\\/Tehran'/, 'Timestamp rendering must use Tehran calendar date');
+assert.match(format, /timeZone: 'Asia\/Tehran'/, 'Timestamp rendering must use Tehran calendar date');
 
 console.log('Tehran timezone workflow checks passed.');
