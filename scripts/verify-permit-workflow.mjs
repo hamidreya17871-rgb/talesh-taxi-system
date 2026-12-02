@@ -289,7 +289,7 @@ const inspectionMissionPanel = await readFile(new URL('../src/components/Inspect
 const inspectionPageSource = await readFile(new URL('../src/components/InspectionPage.tsx', import.meta.url), 'utf8');
 assert.ok(inspectionMissionMigration.includes('CREATE TABLE IF NOT EXISTS public.inspection_missions'), 'Field inspection missions must have a dedicated table');
 assert.ok(inspectionMissionMigration.includes('CREATE TABLE IF NOT EXISTS public.inspection_mission_events'), 'Inspection mission status changes must be audited');
-assert.ok(inspectionMissionMigration.includes("public.current_app_role() IS DISTINCT FROM 'manager'"), 'Only the organization manager may assign inspection missions');
+assert.ok(inspectionMissionMigration.includes("COALESCE(public.current_app_role(),'') NOT IN ('manager','admin')"), 'Only the organization manager or active system admin may assign inspection missions');
 assert.ok(inspectionMissionMigration.includes("COALESCE(p.is_organization_inspector,false) = true") && inspectionMissionMigration.includes("COALESCE(p.is_disciplinary_committee,false) = false"), 'Missions may only be assigned to approved organization inspectors outside the disciplinary committee');
 assert.ok(inspectionMissionMigration.includes('auth.uid() = v_inspector'), 'Only the assigned inspector or manager may update an inspection mission');
 assert.ok(inspectionMissionMigration.includes("p_new_status = 'انجام شد'") && inspectionMissionMigration.includes('char_length(trim(p_note)) >= 10'), 'Mission completion must include a substantive field result');
