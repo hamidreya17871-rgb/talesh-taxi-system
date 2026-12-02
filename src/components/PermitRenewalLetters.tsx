@@ -126,7 +126,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       letterNo: letter.letter_number ?? letter.renewed_permit_number,
       date: letter.manager_signed_at?.slice(0, 10) ?? today(),
       subject: letter.subject,
-      body: letter.body.replace(/\\d{4}-\\d{2}-\\d{2}/g, value => formatPersianDate(value)),
+      body: letter.body.replace(/[0-9]{4}-[0-9]{2}-[0-9]{2}/g, value => formatPersianDate(value)),
       direction: 'outgoing',
       includeLetterhead: true,
       paperSize: 'A4',
@@ -162,7 +162,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{letter.subject}</b><span className="rounded-full bg-ink-100 px-2 py-1 text-xs">{letter.status==='draft'?'پیش‌نویس':letter.status==='pending_manager'?'در انتظار امضای مدیر':'ابلاغ‌شده'}</span></div>
         {!isDriver && <p className="mt-2 text-sm text-ink-600">گیرنده: {letter.drivers?.[0]?.name ?? 'راننده'} · شماره تمدیدی: {letter.renewed_permit_number}</p>}
         <p className="mt-2 text-xs text-ink-600">{letter.renewed_expires_on ? `اعتبار جدید تا: ${formatPersianDate(letter.renewed_expires_on)}` : `اعتبار فعلی تا: ${formatPersianDate(letter.previous_expires_on)}`}</p>
-        <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body.replace(/\\d{4}-\\d{2}-\\d{2}/g, value => formatPersianDate(value))}</p>
+        <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body.replace(/[0-9]{4}-[0-9]{2}-[0-9]{2}/g, value => formatPersianDate(value))}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {canCreate && letter.status==='draft' && <button className="btn" type="button" disabled={busy} onClick={()=>void review(letter)}><Send size={14}/> تأیید کارشناسی و ارسال به مدیر</button>}
           {canSign && letter.status==='pending_manager' && <button className="btn" type="button" disabled={busy} onClick={()=>void signAndSend(letter)}><CheckCircle2 size={14}/> امضای نهایی و ابلاغ به راننده</button>}
