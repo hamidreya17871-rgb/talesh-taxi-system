@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
+const appUi = await read('../src/App.tsx');
 const permitUi = await read('../src/components/TaxiPermitPage.tsx');
 const missionUi = await read('../src/components/InspectionMissionsPanel.tsx');
 const secretariatUi = await read('../src/components/SecretariatPage.tsx');
@@ -11,6 +12,12 @@ const citizenWorkflow = await read('../supabase/migrations/20261201140000_citize
 const permitWorkflow = await read('../supabase/migrations/20261130120000_official_taxi_permit_workflow.sql');
 const attachmentPolicy = await read('../supabase/migrations/20261118064002_restrict_committee_letter_attachments.sql');
 
+// A committee designation is exclusive: overlapping specialty flags must not
+// silently expose workspaces whose database policies deny committee access.
+assert.match(appUi, /profile\.is_disciplinary_committee === true \? 'disciplinary'/, 'Committee members must land in the committee workspace');
+assert.match(appUi, /profile\.is_organization_inspector === true && profile\.is_disciplinary_committee !== true/, 'Committee members must not see the inspection workspace');
+assert.match(appUi, /profile\.is_license_expert && !profile\.is_disciplinary_committee/, 'Committee members must not see the permit workspace');
+assert.match(appUi, /profile\.is_secretariat_expert && !profile\.is_disciplinary_committee/, 'Committee members must not see the Secretariat or archive workspace');
 // Taxi-permit experts who also sit on the disciplinary committee must not see
 // controls that the database RLS intentionally denies.
 assert.match(permitUi, /profile\.is_license_expert === true && profile\.is_disciplinary_committee !== true/, 'Committee members must not see permit issuance controls');
