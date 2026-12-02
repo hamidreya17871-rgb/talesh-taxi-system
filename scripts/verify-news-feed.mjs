@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict';
 import { onRequestGet } from '../functions/api/news.js';
+import { readFile } from 'node:fs/promises';
+
+const [newsMigration, dashboard, app] = await Promise.all([
+  readFile('supabase/migrations/20261203160000_news_sources_and_channel_management.sql', 'utf8'),
+  readFile('src/components/Dashboard.tsx', 'utf8'),
+  readFile('src/App.tsx', 'utf8'),
+]);
+assert.ok(newsMigration.includes("CREATE POLICY daily_information_sources_insert_system_admin"), 'News source writes must use system-admin-only policy');
+assert.ok(newsMigration.includes("public.current_app_role() = 'admin'"), 'News source management must match the live system-admin permission');
+assert.ok(!newsMigration.includes("CREATE POLICY daily_information_sources_insert_manager"), 'Manager role must not gain source-management access');
+assert.ok(dashboard.includes("DailyInformationPanel canManage={canManageNews}"), 'Dashboard must use the explicit news permission');
+assert.ok(app.includes("canManageNews={profile.role === 'admin'}"), 'Only the system admin should see source-management controls');
 
 const originalFetch = globalThis.fetch;
 try {
