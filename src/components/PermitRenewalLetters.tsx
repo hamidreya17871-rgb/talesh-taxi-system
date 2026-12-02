@@ -67,7 +67,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       if (letterResult.error) onNotify('کارتابل نامه‌های تمدید دریافت نشد.', 'error');
       if (permitResult.error) onNotify('فهرست پروانه‌های منقضی دریافت نشد.', 'error');
       setLetters((letterResult.data ?? []) as Renewal[]);
-      const existing = new Set((letterResult.data ?? []).filter(item => item.status !== 'sent').map(item => item.permit_id));
+      const existing = new Set((letterResult.data ?? []).filter(item => ['draft', 'pending_manager'].includes(item.status)).map(item => item.permit_id));
       setPermits(((permitResult.data ?? []) as Permit[]).filter(p => !existing.has(p.id)));
     }
     setLoading(false);
