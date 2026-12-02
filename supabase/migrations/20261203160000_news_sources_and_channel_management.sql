@@ -30,6 +30,13 @@ REVOKE ALL ON public.daily_information_sources FROM anon, PUBLIC;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_information_sources TO authenticated;
 
 DROP POLICY IF EXISTS daily_information_sources_read_enabled ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_insert_manager ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_update_manager ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_delete_manager ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_insert_system_admin ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_update_system_admin ON public.daily_information_sources;
+DROP POLICY IF EXISTS daily_information_sources_delete_system_admin ON public.daily_information_sources;
+
 CREATE POLICY daily_information_sources_read_enabled
 ON public.daily_information_sources FOR SELECT TO authenticated
 USING (
@@ -37,62 +44,47 @@ USING (
   OR public.current_app_role() IN ('manager', 'admin')
 );
 
-DROP POLICY IF EXISTS daily_information_sources_insert_manager ON public.daily_information_sources;
-CREATE POLICY daily_information_sources_insert_manager
+CREATE POLICY daily_information_sources_insert_system_admin
 ON public.daily_information_sources FOR INSERT TO authenticated
 WITH CHECK (
-  public.current_app_role() IN ('manager', 'admin')
+  public.current_app_role() = 'admin'
   AND created_by = (SELECT auth.uid())
 );
 
-DROP POLICY IF EXISTS daily_information_sources_update_manager ON public.daily_information_sources;
-CREATE POLICY daily_information_sources_update_manager
+CREATE POLICY daily_information_sources_update_system_admin
 ON public.daily_information_sources FOR UPDATE TO authenticated
-USING (public.current_app_role() IN ('manager', 'admin'))
-WITH CHECK (public.current_app_role() IN ('manager', 'admin'));
+USING (public.current_app_role() = 'admin')
+WITH CHECK (public.current_app_role() = 'admin');
 
-DROP POLICY IF EXISTS daily_information_sources_delete_manager ON public.daily_information_sources;
-CREATE POLICY daily_information_sources_delete_manager
+CREATE POLICY daily_information_sources_delete_system_admin
 ON public.daily_information_sources FOR DELETE TO authenticated
-USING (public.current_app_role() IN ('manager', 'admin'));
+USING (public.current_app_role() = 'admin');
 
--- Ensure the settings table exists even when an older production database has not
--- yet received the earlier daily-information migration.
-CREATE TABLE IF NOT EXISTS public.daily_information_settings (
-  id text PRIMARY KEY DEFAULT 'default' CHECK (id = 'default'),
-  news_provider text NOT NULL DEFAULT 'irna'
-    CHECK (news_provider IN ('irna', 'isna', 'mehr')),
-  updated_by uuid REFERENCES public.profiles(user_id) ON DELETE SET NULL,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-ALTER TABLE public.daily_information_settings
-  ADD COLUMN IF NOT EXISTS news_source_id uuid
-  REFERENCES public.daily_information_sources(id) ON DELETE SET NULL;
-
-ALTER TABLE public.daily_information_settings ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.daily_information_settings FROM anon, PUBLIC;
-GRANT SELECT, INSERT, UPDATE ON public.daily_information_settings TO authenticated;
-
+-- Settings are readable by all signed-in users, but only the system admin
+-- can change the selected provider or source.
 DROP POLICY IF EXISTS daily_information_read_authenticated ON public.daily_information_settings;
-CREATE POLICY daily_information_read_authenticated
+DROP POLICY IF EXISTS daily_information_settings_read_authenticated ON public.daily_information_settings;
+CREATE POLICY daily_information_settings_read_authenticated
 ON public.daily_information_settings FOR SELECT TO authenticated
 USING (true);
 
 DROP POLICY IF EXISTS daily_information_manage_admin ON public.daily_information_settings;
-CREATE POLICY daily_information_manage_admin
+DROP POLICY IF EXISTS daily_information_update_admin ON public.daily_information_settings;
+DROP POLICY IF EXISTS daily_information_insert_system_admin ON public.daily_information_settings;
+DROP POLICY IF EXISTS daily_information_update_system_admin ON public.daily_information_settings;
+
+CREATE POLICY daily_information_insert_system_admin
 ON public.daily_information_settings FOR INSERT TO authenticated
 WITH CHECK (
-  public.current_app_role() IN ('manager', 'admin')
+  public.current_app_role() = 'admin'
   AND updated_by = (SELECT auth.uid())
 );
 
-DROP POLICY IF EXISTS daily_information_update_admin ON public.daily_information_settings;
-CREATE POLICY daily_information_update_admin
+CREATE POLICY daily_information_update_system_admin
 ON public.daily_information_settings FOR UPDATE TO authenticated
-USING (public.current_app_role() IN ('manager', 'admin'))
+USING (public.current_app_role() = 'admin')
 WITH CHECK (
-  public.current_app_role() IN ('manager', 'admin')
+  public.current_app_role() = 'admin'
   AND updated_by = (SELECT auth.uid())
 );
 
