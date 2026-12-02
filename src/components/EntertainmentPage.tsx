@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { ExternalLink, Newspaper, Radio, Tv } from 'lucide-react';
+
+type Section = 'tv' | 'newspapers' | 'news';
+
+const sections: { id: Section; label: string; icon: typeof Tv }[] = [
+  { id: 'tv', label: 'تماشای تلویزیون', icon: Tv },
+  { id: 'newspapers', label: 'روزنامه‌ها', icon: Newspaper },
+  { id: 'news', label: 'اخبار', icon: Radio },
+];
+
+const newspapers = [
+  { name: 'ایران', detail: 'روزنامه سراسری ایران', url: 'https://irannewspaper.ir' },
+  { name: 'همشهری', detail: 'روزنامه همشهری', url: 'https://www.hamshahrionline.ir' },
+  { name: 'اطلاعات', detail: 'روزنامه اطلاعات', url: 'https://www.ettelaat.com' },
+  { name: 'کیهان', detail: 'روزنامه کیهان', url: 'https://www.kayhan.ir' },
+  { name: 'شرق', detail: 'روزنامه شرق', url: 'https://www.sharghdaily.com' },
+  { name: 'اعتماد', detail: 'روزنامه اعتماد', url: 'https://www.etemadonline.com' },
+  { name: 'دنیای اقتصاد', detail: 'روزنامه و رسانه اقتصادی', url: 'https://www.donya-e-eqtesad.com' },
+  { name: 'جام‌جم', detail: 'روزنامه جام‌جم', url: 'https://jamejamonline.ir' },
+  { name: 'مگیران', detail: 'فهرست و مطالب روزنامه‌های کشور', url: 'https://www.magiran.com/newspaperlist' },
+];
+
+const newsSources = [
+  { name: 'ایرنا', detail: 'خبرگزاری جمهوری اسلامی', url: 'https://www.irna.ir' },
+  { name: 'ایسنا', detail: 'خبرگزاری دانشجویان ایران', url: 'https://www.isna.ir' },
+  { name: 'مهر', detail: 'خبرگزاری مهر', url: 'https://www.mehrnews.com' },
+  { name: 'تسنیم', detail: 'خبرگزاری تسنیم', url: 'https://www.tasnimnews.com/fa' },
+  { name: 'فارس', detail: 'خبرگزاری فارس', url: 'https://www.farsnews.ir' },
+  { name: 'باشگاه خبرنگاران جوان', detail: 'اخبار و گزارش‌ها', url: 'https://www.yjc.ir' },
+  { name: 'خبرآنلاین', detail: 'پایگاه خبری خبرآنلاین', url: 'https://www.khabaronline.ir' },
+  { name: 'تابناک', detail: 'پایگاه خبری تابناک', url: 'https://www.tabnak.ir' },
+];
+
+export default function EntertainmentPage() {
+  const [active, setActive] = useState<Section>('tv');
+
+  return (
+    <section dir="rtl" className="flex flex-col gap-5">
+      <header className="rounded-2xl border border-brand-100 bg-gradient-to-l from-brand-800 to-brand-600 p-5 text-white shadow-sm">
+        <p className="mb-2 text-sm text-brand-100">بخش عمومی سامانه</p>
+        <h2 className="text-2xl font-extrabold">سرگرمی</h2>
+        <p className="mt-2 text-sm leading-7 text-brand-100">تماشای شبکه‌های تلویزیونی، مطالعه روزنامه‌ها و دنبال‌کردن تازه‌ترین خبرها در یک بخش.</p>
+      </header>
+
+      <nav className="flex flex-wrap gap-2 rounded-xl border border-ink-200 bg-white p-2" aria-label="بخش‌های سرگرمی">
+        {sections.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setActive(id)}
+            aria-pressed={active === id}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm transition ${active === id ? 'bg-brand-700 font-bold text-white' : 'text-ink-700 hover:bg-brand-50'}`}
+          >
+            <Icon size={18} />
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {active === 'tv' && (
+        <section className="panel flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="flex items-center gap-2 font-bold"><Tv size={20} /> تلوبیون؛ پخش زنده شبکه‌ها</h3>
+              <p className="mt-1 text-sm text-ink-600">برای انتخاب شبکه‌های سراسری، استانی و تخصصی از سرویس رسمی تلوبیون استفاده کنید.</p>
+            </div>
+            <a className="btn btn-secondary" href="https://telewebion.com" target="_blank" rel="noopener noreferrer">
+              بازکردن تلوبیون <ExternalLink size={15} />
+            </a>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-ink-200 bg-black">
+            <iframe
+              title="تلوبیون - پخش زنده شبکه‌های تلویزیونی"
+              src="https://telewebion.com"
+              className="h-[min(72vh,760px)] min-h-[420px] w-full bg-white"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </div>
+          <p className="text-xs leading-6 text-ink-500">اگر تلوبیون به‌دلیل محدودیت مرورگر یا تنظیمات امنیتی سایت داخل این کادر نمایش داده نشد، دکمه «بازکردن تلوبیون» را بزنید. فهرست شبکه‌ها و امکان پخش زنده در خود سرویس تلوبیون ارائه می‌شود.</p>
+        </section>
+      )}
+
+      {active === 'newspapers' && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h3 className="font-bold">روزنامه‌ها</h3>
+            <p className="mt-1 text-sm text-ink-600">برای مطالعه نسخه آنلاین و مطالب هر روزنامه، آن را انتخاب کنید.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {newspapers.map(item => (
+              <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer" className="panel flex items-center justify-between gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+                <span className="min-w-0">
+                  <span className="block font-bold">{item.name}</span>
+                  <span className="mt-1 block text-xs text-ink-600">{item.detail}</span>
+                </span>
+                <ExternalLink size={17} className="shrink-0 text-brand-700" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {active === 'news' && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h3 className="font-bold">خبرگزاری‌ها و اخبار روز</h3>
+            <p className="mt-1 text-sm text-ink-600">با انتخاب هر منبع، تازه‌ترین خبرهای منتشرشده در وب‌سایت آن رسانه باز می‌شود.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {newsSources.map(item => (
+              <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer" className="panel flex items-center justify-between gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+                <span className="min-w-0">
+                  <span className="block font-bold">{item.name}</span>
+                  <span className="mt-1 block text-xs text-ink-600">{item.detail}</span>
+                </span>
+                <ExternalLink size={17} className="shrink-0 text-brand-700" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </section>
+  );
+}
