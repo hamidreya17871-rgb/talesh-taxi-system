@@ -17,7 +17,18 @@ DROP POLICY IF EXISTS staff_read_citizen_violation_report_events ON public.citiz
 CREATE POLICY staff_read_citizen_violation_report_events
   ON public.citizen_violation_report_events
   FOR SELECT TO authenticated
-  USING (public.current_app_role() IN ('manager','expert'));
+  USING (
+    public.current_app_role() = 'manager'
+    OR EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = (SELECT auth.uid())
+        AND p.role = 'expert'
+        AND p.is_active = true
+        AND p.approval_status = 'approved'
+        AND COALESCE(p.is_organization_inspector, false) = true
+        AND COALESCE(p.is_disciplinary_committee, false) = false
+    )
+  );
 
 REVOKE UPDATE, DELETE ON public.citizen_violation_reports FROM authenticated;
 
