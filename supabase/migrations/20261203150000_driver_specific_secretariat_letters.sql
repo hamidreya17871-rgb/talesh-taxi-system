@@ -112,7 +112,7 @@ BEGIN
      AND NEW.driver_id IS NOT NULL
      AND NEW.manager_signed_at IS NOT NULL
      AND NEW.sent_at IS NOT NULL
-     AND NEW.status IN ('صادر شده', 'در انتظار پاسخ', 'مختومه')
+     AND NEW.status = 'صادر شده'
      AND (
        OLD.status IS DISTINCT FROM NEW.status
        OR OLD.sent_at IS DISTINCT FROM NEW.sent_at
