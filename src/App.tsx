@@ -36,6 +36,7 @@ import {
   defaultPageForRole,
   navItemsForRole,
   navItems,
+  mobileNavKeysForRole,
   type EntityKey,
   type FleetRecord,
   type PageKey,
@@ -168,7 +169,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   ]);
   // Keep every authorized module reachable; role and specialty rules remain the access boundary.
   const items = roleItems.filter(item => !hasSpecialty || specialistKeys.has(item.key));
-  const mobileKeys: PageKey[] = items.map(item => item.key);
+  const mobileKeys: PageKey[] = mobileNavKeysForRole(profile.role).filter(key => items.some(item => item.key === key));
   const pageLabel = page === 'entertainment' ? 'سرگرمی' : page === 'news' ? 'اخبار روز' : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
