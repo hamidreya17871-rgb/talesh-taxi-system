@@ -41,6 +41,8 @@ jobs:
         run: npm run lint
       - name: Permit workflow regression checks
         run: node scripts/verify-permit-workflow.mjs
+      - name: Verify Persian-only news feed
+        run: node scripts/verify-news-feed.mjs
       - name: System administrator authorization regression checks
         run: node scripts/verify-admin-access.mjs
       - name: Archive and taxi-line privileged-function checks
