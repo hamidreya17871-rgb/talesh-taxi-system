@@ -13,6 +13,15 @@ ALTER TABLE public.archive_documents
 ALTER TABLE public.archive_documents
   VALIDATE CONSTRAINT archive_documents_document_type_check;
 
+-- The UI supports ownership-transfer files; align the database category constraint.
+ALTER TABLE public.archive_documents
+  DROP CONSTRAINT IF EXISTS archive_documents_category_check;
+ALTER TABLE public.archive_documents
+  ADD CONSTRAINT archive_documents_category_check
+  CHECK (category IN ('driver','vehicle','inspection','committee','other','ownership_transfer')) NOT VALID;
+ALTER TABLE public.archive_documents
+  VALIDATE CONSTRAINT archive_documents_category_check;
+
 UPDATE storage.buckets
 SET file_size_limit = 20971520,
     allowed_mime_types = ARRAY[
@@ -109,7 +118,7 @@ DECLARE
   v_committee_only boolean;
 BEGIN
   v_role := public.current_app_role();
-  IF v_role IS NULL OR v_role NOT IN ('manager','expert') THEN
+  IF v_role IS NULL OR v_role NOT IN ('manager','expert','admin') THEN
     RAISE EXCEPTION 'Only authorized archive staff may restore documents';
   END IF;
 
@@ -142,3 +151,159 @@ $$;
 
 REVOKE ALL ON FUNCTION public.restore_archive_document(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.restore_archive_document(uuid) TO authenticated;
+
+-- Align archive table permissions with the actual soft-archive UI and role model.
+-- Committee-only experts may access only committee documents; managers/admins and
+-- non-committee experts retain the broader archive workspace.
+GRANT UPDATE (archived_at, archived_by) ON public.archive_documents TO authenticated;
+
+DROP POLICY IF EXISTS staff_select_archive_documents ON public.archive_documents;
+CREATE POLICY staff_select_archive_documents ON public.archive_documents
+  FOR SELECT TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_insert_archive_documents ON public.archive_documents;
+CREATE POLICY staff_insert_archive_documents ON public.archive_documents
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    uploaded_by = (SELECT auth.uid())
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR category = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_update_archive_documents ON public.archive_documents;
+CREATE POLICY staff_update_archive_documents ON public.archive_documents
+  FOR UPDATE TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  )
+  WITH CHECK (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_delete_archive_documents ON public.archive_documents;
+CREATE POLICY staff_delete_archive_documents ON public.archive_documents
+  FOR DELETE TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  );
+
+-- Storage paths are category-prefixed (e.g. committee/<uuid>.pdf), so enforce
+-- the same committee-only boundary on the underlying objects, not only on UI rows.
+DROP POLICY IF EXISTS staff_read_archive_files ON storage.objects;
+CREATE POLICY staff_read_archive_files ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'archive-documents'
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR (storage.foldername(name))[1] = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_upload_archive_files ON storage.objects;
+CREATE POLICY staff_upload_archive_files ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'archive-documents'
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR (storage.foldername(name))[1] = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_delete_archive_files ON storage.objects;
+CREATE POLICY staff_delete_archive_files ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'archive-documents'
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR (storage.foldername(name))[1] = 'committee'
+        )
+      )
+    )
+  );
