@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
+
+type Article = { title: string; link: string; description?: string; pubDate?: string; author?: string };
+
+const FEEDS = [
+  { label: 'اخبار ایران', url: 'https://news.google.com/rss?hl=fa&gl=IR&ceid=IR:fa' },
+  { label: 'اخبار گیلان و تالش', url: 'https://news.google.com/rss/search?q=%D8%AA%D8%A7%D9%84%D8%B4+OR+%DA%AF%DB%8C%D9%84%D8%A7%D9%86&hl=fa&gl=IR&ceid=IR:fa' },
+];
+
+function cleanText(value = '') {
+  return value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+
+export default function NewsPage() {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [activeFeed, setActiveFeed] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadNews = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(FEEDS[activeFeed].url)}`);
+      if (!response.ok) throw new Error('news-feed-unavailable');
+      const data = await response.json() as { status?: string; items?: Article[] };
+      if (data.status !== 'ok' || !Array.isArray(data.items)) throw new Error('news-feed-invalid');
+      setArticles(data.items.slice(0, 25));
+    } catch {
+      setArticles([]);
+      setError('در حال حاضر دریافت خودکار خبرها ممکن نیست. اتصال اینترنت را بررسی کنید یا از منابع خبری پایین صفحه استفاده کنید.');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeFeed]);
+
+  useEffect(() => { void loadNews(); }, [loadNews]);
+
+  return (
+    <section dir="rtl" className="flex flex-col gap-5">
+      <header className="rounded-2xl border border-brand-100 bg-gradient-to-l from-brand-800 to-brand-600 p-5 text-white shadow-sm">
+        <p className="mb-2 text-sm text-brand-100">بخش عمومی سامانه</p>
+        <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Newspaper size={25} /> اخبار روز</h2>
+        <p className="mt-2 text-sm leading-7 text-brand-100">تیترهای تازه از منابع خبری ایران و خبرهای مرتبط با گیلان و تالش.</p>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap gap-2 rounded-xl border border-ink-200 bg-white p-2">
+          {FEEDS.map((feed, index) => (
+            <button key={feed.label} type="button" onClick={() => setActiveFeed(index)} aria-pressed={activeFeed === index}
+              className={`rounded-lg px-4 py-2 text-sm ${activeFeed === index ? 'bg-brand-700 font-bold text-white' : 'text-ink-700 hover:bg-brand-50'}`}>
+              {feed.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn btn-secondary" onClick={() => void loadNews()} disabled={loading}>
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> تازه‌سازی
+        </button>
+      </div>
+
+      {loading && <div className="panel py-10 text-center text-sm text-ink-600">در حال دریافت تازه‌ترین خبرها…</div>}
+      {!loading && error && <div className="panel border-amber-200 bg-amber-50 py-5 text-sm leading-7 text-ink-700">{error}</div>}
+      {!loading && articles.length > 0 && (
+        <div className="grid gap-3">
+          {articles.map((article, index) => (
+            <article key={article.link || index} className="panel flex flex-col gap-2">
+              <h3 className="font-bold leading-7">{cleanText(article.title)}</h3>
+              {article.description && <p className="text-sm leading-7 text-ink-600">{cleanText(article.description).slice(0, 260)}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-2">
+                <span className="text-xs text-ink-500">{article.pubDate ? new Date(article.pubDate).toLocaleString('fa-IR') : 'خبر تازه'}</span>
+                <a className="inline-flex items-center gap-1 text-sm font-bold text-brand-700" href={article.link} target="_blank" rel="noopener noreferrer">
+                  ادامه خبر <ExternalLink size={14} />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <section className="panel">
+        <h3 className="mb-3 font-bold">منابع خبری</h3>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {[
+            ['ایرنا', 'https://www.irna.ir'], ['ایسنا', 'https://www.isna.ir'], ['مهر', 'https://www.mehrnews.com'],
+            ['تسنیم', 'https://www.tasnimnews.com/fa'], ['فارس', 'https://www.farsnews.ir'], ['خبرآنلاین', 'https://www.khabaronline.ir'],
+          ].map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 hover:underline">{name}</a>)}
+        </div>
+      </section>
+      <p className="text-xs leading-6 text-ink-500">تیترها از خوراک خبری Google News دریافت می‌شوند و برای مطالعه متن کامل، به وب‌سایت ناشر خبر منتقل می‌شوید.</p>
+    </section>
+  );
+}
