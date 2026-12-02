@@ -12,6 +12,7 @@ assert.match(permit, /className="permit-issue-label">تاریخ صدور/, 'Perm
 assert.match(permit, /class="issue-label">تاریخ صدور/, 'Printed permit must visibly replace the identity-booklet label with issue date');
 assert.doesNotMatch(letterhead, /اسحاق قربانی/, 'Printed letter must not invent a manager identity when no signed profile name is supplied');
 assert.match(app, /profile\.is_license_expert === true/);
+assert.match(permit, /const canApprove = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin approval controls must match the database manager-role mapping');
 assert.match(permit, /fields\.slice\(9,14\)/, 'Permit preview must render exactly five vehicle values');
 assert.match(permit, /values\.slice\(9,14\)/, 'Permit print must render exactly five vehicle values');
 const vehicleSection = permit.split('مشخصات خودرو')[1]?.split('یادداشت داخلی')[0] ?? '';
@@ -109,7 +110,7 @@ const driverDashboard = await readFile(new URL('../src/components/DriverDashboar
 
 const staffMessages = await readFile(new URL('../src/components/MessageComposeModal.tsx', import.meta.url), 'utf8');
 
-assert.match(permit, /const canApprove = profile\.role === 'manager';/, 'Only the organization manager can sign official permits');
+assert.match(permit, /const canApprove = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'Organization manager and system admin may sign official permits according to the database role mapping');
 assert.match(migration, /public\.current_app_role\(\) = 'manager'[\s\S]*?permit_status = 'approved'/, 'Database policy must reserve final permit approval for manager role');
 assert.match(migration, /ELSIF v_role = 'manager' THEN[\s\S]*?p\.role = 'manager'/, 'Permit signature trigger must reject system admins and experts');
 assert.match(renewalMigration, /CREATE TABLE IF NOT EXISTS public\.permit_renewal_letters/, 'Renewal letters must be stored separately from legacy documents');
