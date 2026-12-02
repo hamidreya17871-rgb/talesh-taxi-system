@@ -12,6 +12,7 @@ import ObjectionReviewModal from '@/components/ObjectionReviewModal';
 import LoginPage from '@/components/LoginPage';
 import MobileNav from '@/components/MobileNav';
 import MobileDrawer from '@/components/MobileDrawer';
+import MainMenuDrawer from '@/components/MainMenuDrawer';
 import RecordFormModal from '@/components/RecordFormModal';
 import RecordsPage from '@/components/RecordsPage';
 import RegistrationsPage from '@/components/RegistrationsPage';
@@ -142,6 +143,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mainMenuOpen, setMainMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
@@ -435,7 +437,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       <Sidebar items={items} page={page} onNavigate={setPage} />
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
         <IOSInstallGuide />
-        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => setDrawerOpen(true)} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
+        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => setMainMenuOpen(true)} onQuickAccessClick={() => setDrawerOpen(true)} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
         <div className="mx-auto w-full max-w-[1560px] flex-1 p-7 max-[1000px]:p-[18px] max-[650px]:px-3 max-[650px]:pb-[85px] max-[650px]:pt-[15px]">
           {renderPage()}
         </div>
@@ -444,7 +446,8 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </footer>
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
-      <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
+      <MobileDrawer page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
+      <MainMenuDrawer items={items} page={page} open={mainMenuOpen} onNavigate={setPage} onClose={() => setMainMenuOpen(false)} />
       {editor && (
         <RecordFormModal
           entity={editor.entity}
