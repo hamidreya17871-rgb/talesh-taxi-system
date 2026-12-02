@@ -121,9 +121,6 @@ USING (
 -- Referral creation and completion: admin can administer the queue, while
 -- experts can complete only referrals assigned to themselves.
 DROP POLICY IF EXISTS letter_referrals_manager_read_all ON public.letter_referrals;
-CREATE POLICY letter_referrals_manager_read_all
-ON public.letter_referrals FOR SELECT TO authenticated
-USING ((SELECT public.current_app_role()) IN ('manager','admin'));
 
 DROP POLICY IF EXISTS letter_referrals_recipient_complete ON public.letter_referrals;
 CREATE POLICY letter_referrals_recipient_complete
