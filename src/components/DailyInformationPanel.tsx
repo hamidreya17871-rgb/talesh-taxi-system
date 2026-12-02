@@ -37,7 +37,13 @@ const persianTime = (date: Date) => new Intl.DateTimeFormat('fa-IR', {
 function safeHttpsUrl(value: string) {
   try {
     const url = new URL(value.trim());
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return null;
+    if (!host.includes('.') || host === 'localhost' || host.endsWith('.localhost') ||
+      host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.test') ||
+      host.endsWith('.invalid') || host.endsWith('.example') ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(':') || /^\d+$/.test(host)) return null;
+    return url.href;
   } catch { return null; }
 }
 
