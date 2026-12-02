@@ -6,7 +6,7 @@ type Article = { title: string; link: string; description?: string; publishedAt?
 type Settings = { news_provider?: string; news_source_id?: string | null };
 
 function hasPredominantlyPersian(value = '') {
-  const persian = (value.match(/[\\u0600-\\u06FF]/g) ?? []).length;
+  const persian = (value.match(/[\u0600-\u06FF]/g) ?? []).length;
   const latin = (value.match(/[A-Za-z]/g) ?? []).length;
   return persian > 0 && persian >= latin * 1.5;
 }
