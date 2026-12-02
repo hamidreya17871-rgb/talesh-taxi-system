@@ -156,7 +156,6 @@ export async function onRequestGet({ request }) {
   const platform = url.searchParams.get('platform') || 'rss';
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request(url.href);
-  if (cache) { const cached = await cache.match(cacheKey); if (cached) return cached; }
   try {
     let items = [];
     let label = '';
@@ -165,6 +164,7 @@ export async function onRequestGet({ request }) {
     }
     const user = await requireAuthenticatedUser(request);
     if (url.searchParams.has('feedUrl') || platform === 'eitaa') await requireNewsManager(user);
+    if (cache) { const cached = await cache.match(cacheKey); if (cached) return cached; }
     if (platform === 'eitaa') {
       const channel = (url.searchParams.get('channel') || '').trim().replace(/^@/, '');
       if (!/^[A-Za-z0-9_]{3,64}$/.test(channel)) return json({ error: 'شناسه کانال عمومی ایتا معتبر نیست' }, 400);
