@@ -66,6 +66,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [legacyRows, setLegacyRows] = useState<Row[]>([]);
   const [schemaReady, setSchemaReady] = useState(false);
+  const [schemaMessage, setSchemaMessage] = useState('');
   const canEditLegacy = profile.role === 'manager' || (profile.role === 'expert' && profile.is_license_expert === true && profile.is_disciplinary_committee !== true) || (schemaReady && profile.role === 'admin');
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -86,12 +87,13 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     setLoading(true);
     const [permitResult, schemaResult, driverResult, vehicleResult, photoResult] = await Promise.all([
       supabase.from('licenses').select('*').order('created_at', { ascending: false }),
-      supabase.from('licenses').select('id,permit_status').limit(1),
+      supabase.from('licenses').select('id,permit_status,driver_first_name,driver_last_name,identity_number,driver_national_code,father_name,birth_date,birth_place,vehicle_id,vehicle_type,taxi_row_no,vehicle_plate,usage_type,mission_location,issued_by,submitted_at,rejection_reason,rejected_by,rejected_at,void_reason,voided_by,voided_at,replaces_license_id,workflow_history,approved_by,approved_at,approval_signature_data_url').limit(1),
       supabase.from('drivers').select('id,name,national_code,phone,address').order('name'),
       supabase.from('vehicles').select('id,driver_id,plate,model,taxi_row_no').order('taxi_row_no'),
       supabase.from('profile_photos').select('driver_id,storage_path').not('driver_id', 'is', null),
     ]);
     setSchemaReady(!schemaResult.error);
+    setSchemaMessage(schemaResult.error ? 'ستون‌های گردش‌کار صدور پروانه در پایگاه داده نسخه اصلی نصب نشده‌اند. تا زمان نصب و بررسی مهاجرت رسمی، ثبت پروانه جدید متوقف می‌ماند.' : '');
     if (permitResult.error || driverResult.error || vehicleResult.error) {
       onNotify('اطلاعات پروانه‌ها دریافت نشد؛ پس از اعمال تغییرات پایگاه داده دوباره تلاش کنید.', 'error');
       setLoading(false);
@@ -417,7 +419,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
         {canIssue && <button type="button" className="btn" onClick={startNew} disabled={!schemaReady}><FilePlus2 size={16}/> صدور پروانه جدید</button>}
       </header>
       <PermitRenewalLetters profile={profile} onNotify={onNotify} />
-      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">ساختار جدید پایگاه داده هنوز نصب نشده است. سوابق قبلی در پایین صفحه نمایش داده می‌شوند؛ پس از پشتیبان‌گیری و بررسی مهاجرت، صدور فعال خواهد شد.</p></section>}
+      {!schemaReady && <section className="panel border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><b>صدور پروانه جدید موقتاً غیرفعال است.</b><p className="mt-1">{schemaMessage || 'ساختار جدید پایگاه داده هنوز نصب نشده است.'} سوابق قبلی در پایین صفحه حفظ می‌شوند و تا زمان تکمیل مهاجرت امن، هیچ پروانه جدیدی ثبت نمی‌شود.</p><p className="mt-2">وضعیت دسترسی حساب: {canIssue ? 'نقش شما مجاز به صدور است؛ مانع فعلی ساختار پایگاه داده است.' : 'نقش حساب شما مجوز صدور پروانه ندارد.'}</p><button type="button" className="btn btn-secondary mt-3" onClick={() => void load()}>بررسی مجدد ساختار پایگاه داده</button></section>}
       <section className="panel border border-sky-200 p-4 text-sm"><b>پیش‌نمایش آزمایشی قالب</b><p className="mt-1 text-ink-600">فقط اطلاعات ساختگی؛ بدون ذخیره در سامانه.</p><div className="mt-3"><button type="button" className="btn btn-secondary" onClick={openSamplePreview}><Printer size={15}/> باز کردن پیش‌نمایش آزمایشی</button></div></section>
       {canIssue && schemaReady && (
         <section className="panel p-4">
