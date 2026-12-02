@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Clapperboard, LogOut, Newspaper, UserCircle, X } from 'lucide-react';
+import { CalendarDays, LogOut, Newspaper, UserCircle, X } from 'lucide-react';
 import type { NavItem, PageKey } from '@/lib/fleetConfig';
 
 type Props = {
