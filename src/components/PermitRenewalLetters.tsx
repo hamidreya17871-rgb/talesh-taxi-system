@@ -21,7 +21,13 @@ type Renewal = {
   drivers?: { name: string | null }[] | null;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + '-' + values.month + '-' + values.day;
+};
 const noopNotify = () => undefined;
 const initialBody = (driver: string, permitNo: string, newNo: string, expiry: string) =>
   `با سلام؛\n\nبا توجه به پایان اعتبار پروانه فعالیت شماره ${permitNo} متعلق به آقای/خانم ${driver}، تمدید پروانه با شماره ${newNo} تا تاریخ ${expiry} مورد بررسی قرار گرفت. این نامه پس از تأیید کارشناسی و امضای نهایی مدیر سازمان صادر و به حساب راننده ابلاغ می‌شود.\n\nبا احترام\nسازمان حمل‌ونقل و تاکسیرانی شهرداری تالش`;
@@ -55,6 +61,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
         canCreate ? supabase.from('licenses')
           .select('id,driver_id,owner,number,expires_on,permit_status')
           .eq('permit_status', 'approved').not('expires_on', 'is', null)
+          .lte('expires_on', today())
           .order('expires_on', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       ]);
       if (letterResult.error) onNotify('کارتابل نامه‌های تمدید دریافت نشد.', 'error');
