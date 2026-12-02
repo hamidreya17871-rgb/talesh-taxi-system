@@ -14,7 +14,7 @@ export function formatPersianDate(isoDate: string | null | undefined): string {
   // PostgreSQL DATE values are date-only and must not shift; timestamps must be
   // rendered on the organization's Tehran calendar, regardless of device timezone.
   let dateValue = isoDate;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
     const instant = new Date(isoDate);
     if (!Number.isFinite(instant.getTime())) return '—';
     const parts = new Intl.DateTimeFormat('en-CA', {
