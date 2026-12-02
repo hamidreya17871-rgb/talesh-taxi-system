@@ -271,7 +271,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF OLD.status IS DISTINCT FROM 'sent' AND NEW.status = 'sent' THEN
     IF NEW.manager_signed_by IS DISTINCT FROM (SELECT auth.uid())
@@ -309,7 +309,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.notify_driver_of_signed_permit_renewal() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS notify_driver_of_signed_permit_renewal ON public.permit_renewal_letters;
