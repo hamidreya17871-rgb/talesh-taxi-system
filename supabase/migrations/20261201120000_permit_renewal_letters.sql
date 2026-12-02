@@ -33,6 +33,21 @@ CREATE TABLE IF NOT EXISTS public.permit_renewal_letters (
     )
   )
 );
+ 
+ALTER TABLE public.permit_renewal_letters
+  ADD COLUMN IF NOT EXISTS previous_permit_number text,
+  ADD COLUMN IF NOT EXISTS previous_expires_on date;
+
+UPDATE public.permit_renewal_letters r
+SET previous_permit_number = l.number,
+    previous_expires_on = l.expires_on
+FROM public.licenses l
+WHERE l.id = r.permit_id
+  AND (r.previous_permit_number IS NULL OR r.previous_expires_on IS NULL);
+
+CREATE UNIQUE INDEX IF NOT EXISTS permit_renewal_active_permit_uidx
+  ON public.permit_renewal_letters (permit_id)
+  WHERE status IN ('draft','pending_manager');
 
 CREATE INDEX IF NOT EXISTS permit_renewal_driver_sent_idx
   ON public.permit_renewal_letters (driver_id, sent_at DESC)
@@ -163,6 +178,13 @@ BEGIN
        ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور می‌تواند برای پروانه منقضی‌شده پیش‌نویس تمدید بسازد';
     END IF;
+    SELECT l.number, l.expires_on
+      INTO NEW.previous_permit_number, NEW.previous_expires_on
+    FROM public.licenses l
+    WHERE l.id = NEW.permit_id AND l.driver_id = NEW.driver_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'پروانه پایه برای ثبت تمدید پیدا نشد';
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -174,6 +196,8 @@ BEGIN
        OR NEW.status NOT IN ('draft','pending_manager')
        OR NEW.expert_reviewed_by IS DISTINCT FROM OLD.expert_reviewed_by
        OR NEW.expert_reviewed_at IS DISTINCT FROM OLD.expert_reviewed_at
+       OR NEW.previous_permit_number IS DISTINCT FROM OLD.previous_permit_number
+       OR NEW.previous_expires_on IS DISTINCT FROM OLD.previous_expires_on
        OR NEW.manager_signed_by IS NOT NULL
        OR NEW.manager_signed_at IS NOT NULL
        OR NEW.manager_signed_name IS NOT NULL
@@ -194,6 +218,18 @@ BEGIN
   END IF;
 
   IF OLD.status = 'pending_manager' AND v_role = 'manager' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.licenses l
+      WHERE l.id = OLD.permit_id
+        AND l.driver_id = OLD.driver_id
+        AND l.permit_status = 'approved'
+        AND l.number IS NOT DISTINCT FROM OLD.previous_permit_number
+        AND l.expires_on = OLD.previous_expires_on
+        AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
+        AND OLD.renewed_expires_on > l.expires_on
+    ) THEN
+      RAISE EXCEPTION 'پروانه از زمان تهیه پیش‌نویس تغییر کرده است؛ نامه را دوباره بررسی کنید';
+    END IF;
     IF NEW.status <> 'sent'
        OR (to_jsonb(NEW) - ARRAY['status','manager_signed_by','manager_signed_name','manager_signed_at','manager_signature_data_url','sent_at','updated_at'])
           IS DISTINCT FROM
@@ -233,11 +269,36 @@ CREATE TRIGGER guard_permit_renewal_letter
 CREATE OR REPLACE FUNCTION public.notify_driver_of_signed_permit_renewal()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
 BEGIN
   IF OLD.status IS DISTINCT FROM 'sent' AND NEW.status = 'sent' THEN
+    IF NEW.manager_signed_by IS DISTINCT FROM (SELECT auth.uid())
+       OR public.current_app_role() IS DISTINCT FROM 'manager' THEN
+      RAISE EXCEPTION 'فقط مدیر سازمان می‌تواند تمدید را نهایی کند';
+    END IF;
+
+    -- Update the canonical permit record and notify the driver atomically.
+    UPDATE public.licenses
+    SET number = NEW.renewed_permit_number,
+        issued_on = (now() AT TIME ZONE 'Asia/Tehran')::date,
+        expires_on = NEW.renewed_expires_on,
+        approved_by = NEW.manager_signed_by,
+        approved_at = NEW.manager_signed_at,
+        approval_signature_data_url = NEW.manager_signature_data_url
+    WHERE id = NEW.permit_id
+      AND driver_id = NEW.driver_id
+      AND permit_status = 'approved'
+      AND number IS NOT DISTINCT FROM NEW.previous_permit_number
+      AND expires_on = NEW.previous_expires_on
+      AND expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
+      AND NEW.renewed_expires_on > expires_on;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'به‌روزرسانی پروانه انجام نشد؛ وضعیت پروانه تغییر کرده است';
+    END IF;
+
     INSERT INTO public.driver_messages (sender_id, recipient_driver_id, body)
     VALUES (
       NEW.manager_signed_by,
@@ -248,7 +309,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.notify_driver_of_signed_permit_renewal() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS notify_driver_of_signed_permit_renewal ON public.permit_renewal_letters;
