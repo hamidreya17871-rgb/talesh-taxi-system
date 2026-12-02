@@ -101,7 +101,7 @@ assert.match(renewalMigration, /UPDATE public\.licenses[\s\S]*SET number = NEW\.
 assert.match(renewalMigration, /OLD\.previous_permit_number[\s\S]*OLD\.previous_expires_on/, 'Signing must reject a stale draft if the permit changed after draft creation');
 assert.match(renewalMigration, /CREATE OR REPLACE FUNCTION public\.notify_driver_of_signed_permit_renewal\(\)[\s\S]*SECURITY DEFINER[\s\S]*SET search_path = ''/, 'The internal renewal trigger must use a fixed empty search path');
 assert.match(renewalMigration, /REVOKE ALL ON FUNCTION public\.notify_driver_of_signed_permit_renewal\(\) FROM PUBLIC, anon, authenticated/, 'The internal renewal trigger must not be callable as an RPC');
-assert.match(renewal, /filter\(item => item\.status !== 'sent'\)/, 'A permit must become eligible for a future renewal after its previous letter was sent');
+assert.match(renewal, /filter\(item => \['draft', 'pending_manager'\]\.includes\(item\.status\)\)/, 'Only active draft and pending letters should block a future renewal');
 
 assert.match(renewalMigration, /manager_signed_name text/, 'The signing manager identity must be snapshotted for the official letterhead');
 assert.match(renewalMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read renewal letters addressed to themselves');
