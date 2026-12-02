@@ -26,6 +26,10 @@ function cleanText(value = '') {
   return value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 }
 
+function hasPersianText(value = '') {
+  return /[\u0600-\u06FF]/.test(value);
+}
+
 function formatTime(value?: string) {
   if (!value) return '—';
   return value.split(' ')[0].slice(0, 5);
@@ -112,8 +116,9 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
         if (!fallback.ok) throw new Error('rss-fallback-unavailable');
         rows = parseRss(await fallback.text());
       }
-      if (!rows.length) throw new Error('empty-news-feed');
-      setArticles(rows);
+      rows = rows.filter(article => hasPersianText(cleanText(article.title)));
+      if (!rows.length) throw new Error('no-persian-news');
+      setArticles(rows.slice(0, 5));
       setNewsUpdatedAt(new Date());
     } catch {
       setArticles([]);
