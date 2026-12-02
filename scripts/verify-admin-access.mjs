@@ -11,6 +11,7 @@ const secretariat = read('../src/components/SecretariatPage.tsx');
 const missions = read('../src/components/InspectionMissionsPanel.tsx');
 const missionMigration = read('../supabase/migrations/20261201210000_inspection_mission_workflow.sql');
 const missionEvidenceMigration = read('../supabase/migrations/20261201250000_inspection_mission_evidence.sql');
+const missionEvidenceHardening = read('../supabase/migrations/20261201270000_tighten_inspection_evidence_access.sql');
 
 assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'All authorized modules must remain reachable for managers and admins');
 assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'all authorized manager modules must remain reachable');
@@ -30,6 +31,8 @@ assert.match(migration, /p\.role IN \('manager', 'expert', 'admin'\)/, 'active a
 assert.match(migration, /p\.role IN \('manager', 'expert'\)[\s\S]*COALESCE\(p\.is_disciplinary_committee, false\) = false\s*\) THEN/, 'referral recipients must remain active manager/expert staff');
 
 assert.equal((missionEvidenceMigration.match(/current_app_role\(\) IN \('manager','admin'\)/g) ?? []).length, 5, 'admin must have matching RLS and storage access to mission evidence');
+assert.equal((missionEvidenceHardening.match(/current_app_role\\(\\) IN \\('manager','admin'\\)/g) ?? []).length, 5, 'evidence hardening must preserve manager/admin RLS and storage reads');
+assert.equal((missionEvidenceHardening.match(/v_role IN \\('manager','admin'\\)/g) ?? []).length, 3, 'evidence hardening mission transitions must preserve admin manager authority');
 console.log('System-admin workspace authorization checks passed.');
 
 assert.match(missions, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'system admin must see inspection mission management controls');
