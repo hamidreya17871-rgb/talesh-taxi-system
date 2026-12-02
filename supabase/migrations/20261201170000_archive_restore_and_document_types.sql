@@ -22,6 +22,41 @@ ALTER TABLE public.archive_documents
 ALTER TABLE public.archive_documents
   VALIDATE CONSTRAINT archive_documents_category_check;
 
+-- Ownership-transfer records may reference both a vehicle and (optionally) a driver.
+-- Relax the original mutually-exclusive category checks without weakening ordinary
+-- driver/vehicle document requirements.
+DO $
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname
+    FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'public.archive_documents'::regclass
+      AND contype = 'c'
+      AND (
+        pg_catalog.pg_get_constraintdef(oid) ILIKE '%driver_id IS NULL%'
+        OR pg_catalog.pg_get_constraintdef(oid) ILIKE '%vehicle_id IS NULL%'
+      )
+  LOOP
+    EXECUTE format('ALTER TABLE public.archive_documents DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $;
+
+ALTER TABLE public.archive_documents
+  ADD CONSTRAINT archive_documents_driver_category_consistency_check
+    CHECK (driver_id IS NULL OR category IN ('driver','ownership_transfer')) NOT VALID,
+  ADD CONSTRAINT archive_documents_vehicle_category_consistency_check
+    CHECK (vehicle_id IS NULL OR category IN ('vehicle','ownership_transfer')) NOT VALID,
+  ADD CONSTRAINT archive_documents_transfer_vehicle_required_check
+    CHECK (category <> 'ownership_transfer' OR vehicle_id IS NOT NULL) NOT VALID;
+
+ALTER TABLE public.archive_documents
+  VALIDATE CONSTRAINT archive_documents_driver_category_consistency_check;
+ALTER TABLE public.archive_documents
+  VALIDATE CONSTRAINT archive_documents_vehicle_category_consistency_check;
+ALTER TABLE public.archive_documents
+  VALIDATE CONSTRAINT archive_documents_transfer_vehicle_required_check;
+
 UPDATE storage.buckets
 SET file_size_limit = 20971520,
     allowed_mime_types = ARRAY[
