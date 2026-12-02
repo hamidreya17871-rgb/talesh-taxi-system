@@ -110,18 +110,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         const source = sources.find(item => item.id === String(selected).slice(7) && item.is_enabled);
         if (!source) throw new Error('منبع انتخاب‌شده حذف شده یا غیرفعال است.');
         label = source.name;
-        const params = new URLSearchParams();
-        if (source.platform === 'eitaa') {
-          const channel = source.channel_url ? eitaaChannelName(source.channel_url) : null;
-          if (!channel) throw new Error('نشانی کانال ایتا معتبر نیست.');
-          params.set('platform', 'eitaa');
-          params.set('channel', channel);
-        } else {
-          const feedUrl = source.feed_url ? safeHttpsUrl(source.feed_url) : null;
-          if (!feedUrl) throw new Error('نشانی RSS این منبع معتبر نیست.');
-          params.set('platform', 'rss');
-          params.set('feedUrl', feedUrl);
-        }
+        const params = new URLSearchParams({ sourceId: source.id });
         requestUrl += '?' + params.toString();
       } else {
         const selectedBuiltin = PROVIDERS.find(item => item.id === selected);
