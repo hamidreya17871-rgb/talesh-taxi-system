@@ -19,6 +19,7 @@ import LeavePage from '@/components/LeavePage';
 import DriverMessagesPage from '@/components/DriverMessagesPage';
 import StaffMessagesPage from '@/components/StaffMessagesPage';
 import AnnouncementBoard from '@/components/AnnouncementBoard';
+import NewsPage from '@/components/NewsPage';
 import SecretariatPage from '@/components/SecretariatPage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
@@ -168,7 +169,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   // Every authorized module remains reachable from the main drawer.
   const items = roleItems.filter(item => !hasSpecialty || specialistKeys.has(item.key));
   const mobileKeys: PageKey[] = mobileNavKeysForRole(profile.role).filter(key => items.some(item => item.key === key));
-  const pageLabel = page === 'disciplinary' && profile.role === 'admin'
+  const pageLabel = page === 'news' ? 'اخبار روز' : page === 'disciplinary' && profile.role === 'admin'
     ? 'کارتابل جامع مدیرکل سامانه'
     : page === 'disciplinary' && profile.role === 'manager'
       ? 'کارتابل تأیید و دستور مدیر سازمان'
@@ -268,6 +269,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </div>
       );
     }
+    if (page === 'news') return <NewsPage />;
     if (page === 'dashboard') {
       return profile.role === 'driver' ? (
         <DriverDashboard data={data} profile={profile} onNavigate={setPage} />
