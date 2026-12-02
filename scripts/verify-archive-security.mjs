@@ -16,3 +16,11 @@ assert.match(assignments, /REVOKE ALL ON FUNCTION public\.assign_vehicle_to_taxi
 assert.match(assignments, /GRANT EXECUTE ON FUNCTION public\.assign_vehicle_to_taxi_line\(uuid, uuid, uuid, text\) TO authenticated/);
 
 console.log('Archive and taxi-line privileged-function checks passed.');
+
+const archiveMigration = await readFile('supabase/migrations/20261201170000_archive_restore_and_document_types.sql', 'utf8');
+assert.match(archiveMigration, /archive_documents_category_check[\s\S]*ownership_transfer/);
+assert.match(archiveMigration, /GRANT UPDATE \(archived_at, archived_by\) ON public\.archive_documents/);
+assert.match(archiveMigration, /current_app_role\(\) IN \('manager','admin'\)/);
+assert.match(archiveMigration, /OR category = 'committee'/);
+assert.match(archiveMigration, /storage\.foldername\(name\)\)\[1\] = 'committee'/);
+assert.match(archiveMigration, /v_role NOT IN \('manager','expert','admin'\)/);
