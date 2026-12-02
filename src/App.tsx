@@ -141,7 +141,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee && profile.is_secretariat_expert !== true ? 'disciplinary' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee === true ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders' | 'announcements'>('messages');
@@ -152,16 +152,16 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { toast, showToast } = useToast();
 
   const roleItems = navItemsForRole(profile.role).filter(item =>
-    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
+    (item.key !== 'inspection' || profile.role !== 'expert' || (profile.is_organization_inspector === true && profile.is_disciplinary_committee !== true)) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
     'dashboard', 'profile', 'leave', 'messages', 'lines',
-    ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
-    ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
-    ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+    ...(profile.is_organization_inspector && !profile.is_disciplinary_committee ? ['inspection' as PageKey] : []),
+    ...(profile.is_license_expert && !profile.is_disciplinary_committee ? ['licenses' as PageKey] : []),
+    ...(profile.is_secretariat_expert && !profile.is_disciplinary_committee ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
   // Keep the primary navigation focused on the five sections requested by the organization.
