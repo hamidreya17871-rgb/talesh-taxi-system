@@ -103,7 +103,7 @@ CREATE POLICY permit_renewal_expert_insert ON public.permit_renewal_letters
       SELECT 1 FROM public.licenses l
       WHERE l.id = permit_renewal_letters.permit_id
         AND l.driver_id = permit_renewal_letters.driver_id
-        AND l.permit_status = 'approved'
+        AND l.permit_status IN ('approved','legacy')
         AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
     )
   );
@@ -173,7 +173,7 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM public.licenses l
          WHERE l.id = NEW.permit_id AND l.driver_id = NEW.driver_id
-           AND l.permit_status = 'approved' AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
+           AND l.permit_status IN ('approved','legacy') AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
            AND NEW.renewed_expires_on > l.expires_on
        ) THEN
       RAISE EXCEPTION 'فقط کارشناس صدور می‌تواند برای پروانه منقضی‌شده پیش‌نویس تمدید بسازد';
@@ -222,7 +222,7 @@ BEGIN
       SELECT 1 FROM public.licenses l
       WHERE l.id = OLD.permit_id
         AND l.driver_id = OLD.driver_id
-        AND l.permit_status = 'approved'
+        AND l.permit_status IN ('approved','legacy')
         AND l.number IS NOT DISTINCT FROM OLD.previous_permit_number
         AND l.expires_on = OLD.previous_expires_on
         AND l.expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
@@ -282,6 +282,7 @@ BEGIN
     -- Update the canonical permit record and notify the driver atomically.
     UPDATE public.licenses
     SET number = NEW.renewed_permit_number,
+        permit_status = 'approved',
         issued_on = (now() AT TIME ZONE 'Asia/Tehran')::date,
         expires_on = NEW.renewed_expires_on,
         approved_by = NEW.manager_signed_by,
@@ -289,7 +290,7 @@ BEGIN
         approval_signature_data_url = NEW.manager_signature_data_url
     WHERE id = NEW.permit_id
       AND driver_id = NEW.driver_id
-      AND permit_status = 'approved'
+      AND permit_status IN ('approved','legacy')
       AND number IS NOT DISTINCT FROM NEW.previous_permit_number
       AND expires_on = NEW.previous_expires_on
       AND expires_on <= (now() AT TIME ZONE 'Asia/Tehran')::date
