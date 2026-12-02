@@ -45,7 +45,7 @@ DROP POLICY IF EXISTS inspection_mission_evidence_read_assigned ON public.inspec
 CREATE POLICY inspection_mission_evidence_read_assigned
   ON public.inspection_mission_evidence FOR SELECT TO authenticated
   USING (
-    public.current_app_role() = 'manager'
+    public.current_app_role() IN ('manager','admin')
     OR EXISTS (
       SELECT 1 FROM public.inspection_missions m
       WHERE m.id = mission_id
@@ -68,7 +68,7 @@ CREATE POLICY inspection_mission_evidence_storage_read
   USING (
     bucket_id = 'inspection-mission-evidence'
     AND (
-      public.current_app_role() = 'manager'
+      public.current_app_role() IN ('manager','admin')
       OR EXISTS (
         SELECT 1 FROM public.inspection_missions m
         WHERE m.id::text = split_part(name, '/', 1)
@@ -96,7 +96,7 @@ CREATE POLICY inspection_mission_evidence_storage_insert
       WHERE m.id::text = split_part(name, '/', 1)
         AND m.status IN ('تخصیص‌یافته','در حال انجام')
         AND (
-          public.current_app_role() = 'manager'
+          public.current_app_role() IN ('manager','admin')
           OR (
             m.inspector_user_id = (SELECT auth.uid())
             AND EXISTS (
@@ -160,14 +160,14 @@ BEGIN
 
   IF v_old_status = 'تخصیص‌یافته'
      AND p_new_status = 'در حال انجام'
-     AND (v_role = 'manager' OR (auth.uid() = v_inspector AND v_is_active_inspector)) THEN
+     AND (v_role IN ('manager','admin') OR (auth.uid() = v_inspector AND v_is_active_inspector)) THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, started_at = COALESCE(started_at, now()),
         result_note = trim(p_note), updated_at = now()
     WHERE id = p_mission_id;
   ELSIF v_old_status = 'در حال انجام'
      AND p_new_status = 'انجام شد'
-     AND (v_role = 'manager' OR (auth.uid() = v_inspector AND v_is_active_inspector))
+     AND (v_role IN ('manager','admin') OR (auth.uid() = v_inspector AND v_is_active_inspector))
      AND char_length(trim(p_note)) >= 10 THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, completed_at = now(),
@@ -175,7 +175,7 @@ BEGIN
     WHERE id = p_mission_id;
   ELSIF v_old_status IN ('تخصیص‌یافته','در حال انجام')
      AND p_new_status = 'لغو شد'
-     AND v_role = 'manager' THEN
+     AND v_role IN ('manager','admin') THEN
     UPDATE public.inspection_missions
     SET status = p_new_status, result_note = trim(p_note), updated_at = now()
     WHERE id = p_mission_id;
