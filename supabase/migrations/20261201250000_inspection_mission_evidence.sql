@@ -27,7 +27,7 @@ DROP POLICY IF EXISTS inspection_mission_evidence_read_assigned ON public.inspec
 CREATE POLICY inspection_mission_evidence_read_assigned
   ON public.inspection_mission_evidence FOR SELECT TO authenticated
   USING (
-    public.current_app_role() = 'manager'
+    public.current_app_role() IN ('manager','admin')
     OR EXISTS (
       SELECT 1 FROM public.inspection_missions m
       WHERE m.id = mission_id AND m.inspector_user_id = (SELECT auth.uid())
@@ -56,7 +56,7 @@ CREATE POLICY inspection_mission_evidence_insert_assigned
                 AND COALESCE(p.is_disciplinary_committee, false) = false
             )
           )
-          OR public.current_app_role() = 'manager'
+          OR public.current_app_role() IN ('manager','admin')
         )
     )
     AND file_path LIKE mission_id::text || '/%'
@@ -97,7 +97,7 @@ CREATE POLICY inspection_mission_evidence_storage_read
                 AND COALESCE(p.is_disciplinary_committee, false) = false
             )
           )
-          OR public.current_app_role() = 'manager'
+          OR public.current_app_role() IN ('manager','admin')
         )
     )
   );
@@ -113,7 +113,7 @@ CREATE POLICY inspection_mission_evidence_storage_insert
         AND m.status IN ('تخصیص‌یافته','در حال انجام')
         AND (
           m.inspector_user_id = (SELECT auth.uid())
-          OR public.current_app_role() = 'manager'
+          OR public.current_app_role() IN ('manager','admin')
         )
     )
   );
@@ -146,7 +146,7 @@ CREATE POLICY inspection_mission_evidence_storage_delete_orphan
                 AND COALESCE(p.is_disciplinary_committee, false) = false
             )
           )
-          OR public.current_app_role() = 'manager'
+          OR public.current_app_role() IN ('manager','admin')
         )
     )
   );
