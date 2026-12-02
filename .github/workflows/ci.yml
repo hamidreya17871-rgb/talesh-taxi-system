@@ -27,6 +27,8 @@ jobs:
           node -e "const a=require('./npm-audit.json'); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==='string'?x:x.title)})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,packages:rows},null,2))"
       - name: Enforce full dependency security audit
         run: npm audit --audit-level=high
+      - name: Verify dependency lock integrity
+        run: node scripts/verify-dependency-security.mjs
       # Block releases on vulnerable runtime dependencies. The full audit above
       # still reports development-toolchain findings without skipping build checks.
       - name: Enforce production dependency security audit
