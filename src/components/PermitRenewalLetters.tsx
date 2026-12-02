@@ -145,7 +145,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
   return <section className="panel flex flex-col gap-4 p-4" dir="rtl">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h3 className="font-bold">{isDriver ? 'نامه‌های تمدید ابلاغ‌شده' : 'تمدید پروانه‌های منقضی‌شده'}</h3>
-      <p className="mt-1 text-xs text-ink-600">{isDriver ? 'نامه‌های امضاشده را مشاهده و چاپ کنید.' : 'بررسی کارشناسی جدا از امضای نهایی مدیر سازمان است.'}</p></div>
+      <p className="mt-1 text-xs text-ink-600">{isDriver ? 'نامه‌های امضاشده را مشاهده و چاپ کنید.' : 'بررسی کارشناسی جدا از امضای نهایی مدیر سازمان است. توجه: صدور این نامه به‌تنهایی تاریخ اعتبار رکورد پروانه را تغییر نمی‌دهد.'}</p></div>
       <button type="button" className="btn btn-secondary" onClick={() => void load()}>به‌روزرسانی</button>
     </header>
     {canCreate && <div className="rounded-xl border border-ink-200 p-3">
