@@ -95,13 +95,13 @@ assert.match(renewalMigration, /OLD\.status = 'pending_manager' AND v_role = 'ma
 assert.match(renewalMigration, /NEW\.manager_signature_data_url := v_signature/, 'Manager signature must be snapshotted in the signed letter');
 assert.match(renewalMigration, /NEW\.sent_at := now\(\)/, 'Manager signature must dispatch the letter to the driver');
 assert.match(renewalMigration, /INSERT INTO public\.driver_messages \(sender_id, recipient_driver_id, body\)/, 'Signing must create an inbox notification for the addressed driver');
-assert.match(renewalMigration, /ADD COLUMN IF NOT EXISTS previous_permit_number text[\\s\\S]*ADD COLUMN IF NOT EXISTS previous_expires_on date/, 'Renewal letters must snapshot the original permit number and expiry');
-assert.match(renewalMigration, /CREATE UNIQUE INDEX IF NOT EXISTS permit_renewal_active_permit_uidx[\\s\\S]*status IN \\('draft','pending_manager'\\)/, 'Only one active renewal draft may exist per permit');
-assert.match(renewalMigration, /UPDATE public\\.licenses[\\s\\S]*SET number = NEW\\.renewed_permit_number[\\s\\S]*expires_on = NEW\\.renewed_expires_on/, 'Signing must atomically update the canonical permit record');
-assert.match(renewalMigration, /OLD\\.previous_permit_number[\\s\\S]*OLD\\.previous_expires_on/, 'Signing must reject a stale draft if the permit changed after draft creation');
-assert.match(renewalMigration, /CREATE OR REPLACE FUNCTION public\\.notify_driver_of_signed_permit_renewal\\(\\)[\\s\\S]*SECURITY DEFINER[\\s\\S]*SET search_path = ''/, 'The internal renewal trigger must use a fixed empty search path');
-assert.match(renewalMigration, /REVOKE ALL ON FUNCTION public\\.notify_driver_of_signed_permit_renewal\\(\\) FROM PUBLIC, anon, authenticated/, 'The internal renewal trigger must not be callable as an RPC');
-assert.match(renewal, /filter\\(item => item\\.status !== 'sent'\\)/, 'A permit must become eligible for a future renewal after its previous letter was sent');
+assert.match(renewalMigration, /ADD COLUMN IF NOT EXISTS previous_permit_number text[\s\S]*ADD COLUMN IF NOT EXISTS previous_expires_on date/, 'Renewal letters must snapshot the original permit number and expiry');
+assert.match(renewalMigration, /CREATE UNIQUE INDEX IF NOT EXISTS permit_renewal_active_permit_uidx[\s\S]*status IN \('draft','pending_manager'\)/, 'Only one active renewal draft may exist per permit');
+assert.match(renewalMigration, /UPDATE public\.licenses[\s\S]*SET number = NEW\.renewed_permit_number[\s\S]*expires_on = NEW\.renewed_expires_on/, 'Signing must atomically update the canonical permit record');
+assert.match(renewalMigration, /OLD\.previous_permit_number[\s\S]*OLD\.previous_expires_on/, 'Signing must reject a stale draft if the permit changed after draft creation');
+assert.match(renewalMigration, /CREATE OR REPLACE FUNCTION public\.notify_driver_of_signed_permit_renewal\(\)[\s\S]*SECURITY DEFINER[\s\S]*SET search_path = ''/, 'The internal renewal trigger must use a fixed empty search path');
+assert.match(renewalMigration, /REVOKE ALL ON FUNCTION public\.notify_driver_of_signed_permit_renewal\(\) FROM PUBLIC, anon, authenticated/, 'The internal renewal trigger must not be callable as an RPC');
+assert.match(renewal, /filter\(item => item\.status !== 'sent'\)/, 'A permit must become eligible for a future renewal after its previous letter was sent');
 
 assert.match(renewalMigration, /manager_signed_name text/, 'The signing manager identity must be snapshotted for the official letterhead');
 assert.match(renewalMigration, /driver_id = public\.current_driver_id\(\)/, 'Drivers must only read renewal letters addressed to themselves');
