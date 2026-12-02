@@ -4,10 +4,14 @@ import { onRequestGet } from '../functions/api/news.js';
 
 const originalFetch = globalThis.fetch;
 try {
-  globalThis.fetch = async input => {
+  globalThis.fetch = async (input, init = {}) => {
     const requestUrl = String(input);
-    if (requestUrl.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: '00000000-0000-4000-8000-000000000001' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (requestUrl.includes('/rest/v1/profiles')) return new Response(JSON.stringify([{ role: 'manager', is_active: true, approval_status: 'approved' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const authorization = init.headers?.Authorization ?? '';
+    if (requestUrl.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: authorization.includes('driver-token') ? '00000000-0000-4000-8000-000000000002' : '00000000-0000-4000-8000-000000000001' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (requestUrl.includes('/rest/v1/profiles')) {
+      const isDriver = requestUrl.includes('00000000-0000-4000-8000-000000000002');
+      return new Response(JSON.stringify([{ role: isDriver ? 'driver' : 'manager', is_active: true, approval_status: 'approved' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     if (requestUrl.includes('eitaa.com/')) return new Response('<div class="js-widget_message_wrap"><div class="js-widget_message" data-post="42"><div class="js-message_text">خبر آزمایشی ایتا</div><time datetime="2026-12-02T10:00:00Z">امروز</time></div></div>', { status: 200, headers: { 'Content-Type': 'text/html' } });
     return new Response(`<?xml version="1.0"?>
     <rss><channel>
@@ -44,6 +48,8 @@ try {
   assert.equal(customFeed.status, 200, 'A validated HTTPS custom RSS feed must be readable');
   const blockedFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=http%3A%2F%2F127.0.0.1%2Fprivate', { headers: { Authorization: 'Bearer test-token' } }) });
   assert.equal(blockedFeed.status, 502, 'Non-HTTPS and literal private-network feed targets must be rejected');
+  const driverCustomFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=https%3A%2F%2Fnews.example.com%2Frss.xml', { headers: { Authorization: 'Bearer driver-token' } }) });
+  assert.equal(driverCustomFeed.status, 403, 'Ordinary drivers must not use the custom-feed proxy');
   const unauthenticated = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna') });
   assert.equal(unauthenticated.status, 401, 'News proxy must reject unauthenticated requests');
 
@@ -61,6 +67,7 @@ try {
   assert.match(newsFunction, /Access-Control-Allow-Origin/);
   assert.match(newsFunction, /requireAuthenticatedUser/);
   assert.match(newsFunction, /requireNewsManager/);
+  assert.match(newsFunction, /if \(cache\)[\s\S]*?const cached = await cache\.match\(cacheKey\)/);
   assert.match(newsFunction, /onRequestOptions/);
 
   const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
