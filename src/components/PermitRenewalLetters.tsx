@@ -126,7 +126,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       letterNo: letter.letter_number ?? letter.renewed_permit_number,
       date: letter.manager_signed_at?.slice(0, 10) ?? today(),
       subject: letter.subject,
-      body: letter.body,
+      body: letter.body.replace(/\\d{4}-\\d{2}-\\d{2}/g, value => formatPersianDate(value)),
       direction: 'outgoing',
       includeLetterhead: true,
       paperSize: 'A4',
@@ -146,7 +146,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     </header>
     {canCreate && <div className="rounded-xl border border-ink-200 p-3">
       <h4 className="mb-3 flex items-center gap-2 font-bold"><FilePlus2 size={17}/> ثبت تمدید و تهیه نامه</h4>
-      {permits.length === 0 ? <p className="text-sm text-ink-600">پروانه منقضی‌نشده یا تمدید ثبت‌نشده‌ای وجود ندارد.</p> : <>
+      {permits.length === 0 ? <p className="text-sm text-ink-600">پروانه‌ای برای تمدیدِ جدید وجود ندارد یا همه پرونده‌ها درخواست باز دارند.</p> : <>
         <label className="field-wrap"><span>انتخاب پروانه معتبر یا منقضی</span><select className="field-input" value={selectedPermit} onChange={e=>choosePermit(e.target.value)}><option value="">انتخاب پرونده</option>{permits.map(p=><option key={p.id} value={p.id}>{p.owner ?? 'راننده'} · {p.number ?? 'بدون شماره'} · انقضا {formatPersianDate(p.expires_on)}</option>)}</select></label>
         {selected && <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="field-wrap"><span>شماره پروانه تمدیدی</span><input className="field-input" value={newNumber} onChange={e=>setNewNumber(e.target.value)} /></label>
@@ -162,7 +162,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{letter.subject}</b><span className="rounded-full bg-ink-100 px-2 py-1 text-xs">{letter.status==='draft'?'پیش‌نویس':letter.status==='pending_manager'?'در انتظار امضای مدیر':'ابلاغ‌شده'}</span></div>
         {!isDriver && <p className="mt-2 text-sm text-ink-600">گیرنده: {letter.drivers?.[0]?.name ?? 'راننده'} · شماره تمدیدی: {letter.renewed_permit_number}</p>}
         <p className="mt-2 text-xs text-ink-600">{letter.renewed_expires_on ? `اعتبار جدید تا: ${formatPersianDate(letter.renewed_expires_on)}` : `اعتبار فعلی تا: ${formatPersianDate(letter.previous_expires_on)}`}</p>
-        <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body}</p>
+        <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body.replace(/\\d{4}-\\d{2}-\\d{2}/g, value => formatPersianDate(value))}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {canCreate && letter.status==='draft' && <button className="btn" type="button" disabled={busy} onClick={()=>void review(letter)}><Send size={14}/> تأیید کارشناسی و ارسال به مدیر</button>}
           {canSign && letter.status==='pending_manager' && <button className="btn" type="button" disabled={busy} onClick={()=>void signAndSend(letter)}><CheckCircle2 size={14}/> امضای نهایی و ابلاغ به راننده</button>}
