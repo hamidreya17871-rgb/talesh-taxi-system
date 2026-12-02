@@ -258,7 +258,7 @@ BEGIN
 
   SELECT * INTO v_license FROM public.licenses WHERE id = p_license_id FOR UPDATE;
   IF NOT FOUND OR v_license.permit_status <> 'submitted'
-     OR v_license.issued_by = auth.uid() THEN
+     OR v_license.issued_by IS NULL OR v_license.issued_by = auth.uid() THEN
     RAISE EXCEPTION 'permit_not_decidable';
   END IF;
 
