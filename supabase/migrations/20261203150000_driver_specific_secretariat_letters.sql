@@ -101,5 +101,39 @@ CREATE POLICY driver_read_own_issued_letter_files ON storage.objects
     )
   );
 
+CREATE OR REPLACE FUNCTION public.notify_driver_of_issued_secretariat_letter()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.direction = 'outgoing'
+     AND NEW.driver_id IS NOT NULL
+     AND NEW.manager_signed_at IS NOT NULL
+     AND NEW.sent_at IS NOT NULL
+     AND NEW.status IN ('صادر شده', 'در انتظار پاسخ', 'مختومه')
+     AND (
+       OLD.status IS DISTINCT FROM NEW.status
+       OR OLD.sent_at IS DISTINCT FROM NEW.sent_at
+     ) THEN
+    INSERT INTO public.driver_messages (sender_id, recipient_driver_id, body)
+    VALUES (
+      auth.uid(),
+      NEW.driver_id,
+      'نامه رسمی شماره ' || NEW.letter_no::text || ' با موضوع «' ||
+      left(NEW.subject, 180) || '» در کارتابل نامه‌های رسمی شما قرار گرفت.'
+    );
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS notify_driver_on_secretariat_letter_dispatch ON public.letters;
+CREATE TRIGGER notify_driver_on_secretariat_letter_dispatch
+AFTER UPDATE OF status, sent_at ON public.letters
+FOR EACH ROW
+EXECUTE FUNCTION public.notify_driver_of_issued_secretariat_letter();
+
 COMMENT ON COLUMN public.letters.driver_id IS
   'Optional individual driver recipient for official outgoing Secretariat correspondence.';
