@@ -30,6 +30,7 @@ CREATE POLICY organization_inspector_read_reports
       WHERE p.user_id = auth.uid() AND p.role = 'expert'
         AND p.is_active AND p.approval_status = 'approved'
         AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
     )
   );
 
@@ -45,6 +46,7 @@ CREATE POLICY organization_inspector_update_reports
         WHERE p.user_id = auth.uid() AND p.role = 'expert'
           AND p.is_active AND p.approval_status = 'approved'
           AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
       )
     )
   )
@@ -57,6 +59,7 @@ CREATE POLICY organization_inspector_update_reports
         WHERE p.user_id = auth.uid() AND p.role = 'expert'
           AND p.is_active AND p.approval_status = 'approved'
           AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
       )
     )
     AND committee_decision IS NULL
@@ -79,6 +82,7 @@ CREATE POLICY staff_read_citizen_violation_reports
       WHERE p.user_id = auth.uid() AND p.role = 'expert'
         AND p.is_active AND p.approval_status = 'approved'
         AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
     )
   );
 
@@ -92,6 +96,7 @@ CREATE POLICY staff_update_citizen_violation_reports
       WHERE p.user_id = auth.uid() AND p.role = 'expert'
         AND p.is_active AND p.approval_status = 'approved'
         AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
     )
   )
   WITH CHECK (
@@ -101,5 +106,6 @@ CREATE POLICY staff_update_citizen_violation_reports
       WHERE p.user_id = auth.uid() AND p.role = 'expert'
         AND p.is_active AND p.approval_status = 'approved'
         AND p.is_organization_inspector
+        AND COALESCE(p.is_disciplinary_committee, false) = false
     )
   );
