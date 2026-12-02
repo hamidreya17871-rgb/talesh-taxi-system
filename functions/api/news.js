@@ -32,28 +32,44 @@ async function requireAuthenticatedUser(request) {
   return { id: user.id, token };
 }
 
-async function requireNewsManager(user) {
+async function loadEnabledNewsSource(user, sourceId) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sourceId)) {
+    const error = new Error('شناسه منبع خبری معتبر نیست');
+    error.status = 400;
+    throw error;
+  }
   const query = new URLSearchParams({
-    select: 'role,is_active,approval_status',
-    user_id: 'eq.' + user.id,
+    select: 'id,name,platform,feed_url,channel_url',
+    id: 'eq.' + sourceId,
+    is_enabled: 'eq.true',
     limit: '1',
   });
-  const response = await fetch(SUPABASE_URL + '/rest/v1/profiles?' + query.toString(), {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/daily_information_sources?' + query.toString(), {
     headers: { apikey: SUPABASE_PUBLIC_KEY, Authorization: 'Bearer ' + user.token, Accept: 'application/json' },
     signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) {
-    const error = new Error('بررسی سطح دسترسی مدیر انجام نشد');
+    const error = new Error('خواندن منبع خبری از پایگاه داده انجام نشد');
     error.status = 503;
     throw error;
   }
   const rows = await response.json();
-  const profile = Array.isArray(rows) ? rows[0] : null;
-  if (!profile || profile.is_active !== true || profile.approval_status !== 'approved' || !['manager', 'admin'].includes(profile.role)) {
-    const error = new Error('افزودن و دریافت منبع خبری سفارشی فقط برای مدیر تأییدشده مجاز است');
-    error.status = 403;
+  const source = Array.isArray(rows) ? rows[0] : null;
+  if (!source) {
+    const error = new Error('منبع خبری وجود ندارد یا غیرفعال شده است');
+    error.status = 404;
     throw error;
   }
+  return source;
+}
+
+function eitaaChannelName(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || !['eitaa.com', 'www.eitaa.com'].includes(url.hostname.toLowerCase())) return null;
+    const channel = url.pathname.split('/').filter(Boolean)[0]?.replace(/^@/, '') ?? '';
+    return /^[A-Za-z0-9_]{3,64}$/.test(channel) ? channel : null;
+  } catch { return null; }
 }
 
 const JSON_HEADERS = {
@@ -153,31 +169,35 @@ function parseEitaaItems(html, channel) {
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const providerId = url.searchParams.get('provider') || 'irna';
-  const platform = url.searchParams.get('platform') || 'rss';
+  const sourceId = url.searchParams.get('sourceId') || '';
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request(url.href);
   try {
     let items = [];
     let label = '';
-    if (!['irna', 'isna', 'mehr'].includes(providerId) && !url.searchParams.has('feedUrl') && platform !== 'eitaa') {
-      return json({ error: 'منبع خبر نامعتبر است' }, 400);
+    const isBuiltin = ['irna', 'isna', 'mehr'].includes(providerId);
+    if (!isBuiltin && !sourceId) return json({ error: 'منبع خبر نامعتبر است' }, 400);
+    if (url.searchParams.has('feedUrl') || url.searchParams.has('channel') || url.searchParams.has('platform')) {
+      return json({ error: 'برای منابع سفارشی فقط شناسه منبع ثبت‌شده پذیرفته می‌شود' }, 400);
     }
     const user = await requireAuthenticatedUser(request);
-    if (url.searchParams.has('feedUrl') || platform === 'eitaa') await requireNewsManager(user);
+    const source = sourceId ? await loadEnabledNewsSource(user, sourceId) : null;
     if (cache) { const cached = await cache.match(cacheKey); if (cached) return cached; }
-    if (platform === 'eitaa') {
-      const channel = (url.searchParams.get('channel') || '').trim().replace(/^@/, '');
-      if (!/^[A-Za-z0-9_]{3,64}$/.test(channel)) return json({ error: 'شناسه کانال عمومی ایتا معتبر نیست' }, 400);
+    if (source?.platform === 'eitaa') {
+      const channel = eitaaChannelName(source.channel_url || '');
+      if (!channel) throw new Error('نشانی کانال عمومی ایتا معتبر نیست');
       const pageUrl = 'https://eitaa.com/' + encodeURIComponent(channel);
       const html = await fetchPublicText(pageUrl, 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8');
       items = parseEitaaItems(html, channel);
-      label = 'کانال ایتا: ' + channel;
-    } else if (url.searchParams.has('feedUrl')) {
-      const feedUrl = url.searchParams.get('feedUrl') || '';
+      label = source.name || 'کانال ایتا';
+    } else if (source && ['rss', 'soroush'].includes(source.platform)) {
+      const feedUrl = String(source.feed_url || '');
       const feed = new URL(feedUrl);
       const xml = await fetchPublicText(feed.href, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
       items = parseItems(xml, feed.href);
-      label = 'منبع RSS';
+      label = source.name || 'منبع RSS';
+    } else if (source) {
+      return json({ error: 'نوع منبع خبری پشتیبانی نمی‌شود' }, 400);
     } else {
       const provider = PROVIDERS[providerId];
       if (!provider) return json({ error: 'منبع خبر نامعتبر است' }, 400);
