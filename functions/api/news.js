@@ -206,7 +206,7 @@ export async function onRequestGet({ request }) {
       label = provider.label;
     }
     items = items.filter(item => {
-      const persian = (item.title.match(/[\\u0600-\\u06FF]/g) || []).length;
+      const persian = (item.title.match(/[\u0600-\u06FF]/g) || []).length;
       const latin = (item.title.match(/[A-Za-z]/g) || []).length;
       return persian > 0 && persian >= latin * 1.5;
     });
