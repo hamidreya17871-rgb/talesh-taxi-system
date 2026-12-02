@@ -13,7 +13,7 @@ assert.ok(migration.includes("AND (SELECT public.current_app_role()) IN ('manage
 assert.ok(migration.includes('CREATE POLICY staff_delete_letter_files'), 'Unsigned letter uploads and failed receipts must be cleanable from Storage');
 assert.ok(migration.includes("l.manager_signed_at IS NULL"), 'Signed letter attachments must remain protected from deletion');
 
-assert.ok(actions.includes("profile.role === 'expert' && !profile.is_disciplinary_committee"), 'Only non-committee experts may perform expert review');
+assert.ok(actions.includes("profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true)"), 'Only non-committee experts may perform expert review');
 assert.ok(actions.includes("const canManagerSign = profile.role === 'manager'"), 'Only the organization manager may sign outgoing letters');
 assert.ok(actions.includes("const canDispatch = profile.role === 'manager'"), 'Only the organization manager may dispatch signed letters');
 assert.ok(secretariat.includes("showArchived && profile.role === 'manager'"), 'Permanent letter deletion must remain manager-only');
