@@ -4,7 +4,10 @@ import { onRequestGet } from '../functions/api/news.js';
 
 const originalFetch = globalThis.fetch;
 try {
-  globalThis.fetch = async () => new Response(`<?xml version="1.0"?>
+  globalThis.fetch = async input => {
+    const requestUrl = String(input);
+    if (requestUrl.includes('eitaa.com/')) return new Response('<div class="js-widget_message_wrap"><div class="js-widget_message" data-post="42"><div class="js-message_text">خبر آزمایشی ایتا</div><time datetime="2026-12-02T10:00:00Z">امروز</time></div></div>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    return new Response(`<?xml version="1.0"?>
     <rss><channel>
       <item>
         <title><![CDATA[خبر آزمایشی تالش]]></title>
@@ -14,6 +17,7 @@ try {
       </item>
       <item><title>پیوند خارج از دامنه</title><link>https://evil.example/fake</link></item>
     </channel></rss>`, { status: 200, headers: { 'Content-Type': 'application/rss+xml' } });
+  };
 
   const response = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=irna') });
   assert.equal(response.status, 200);
@@ -25,12 +29,28 @@ try {
   assert.equal(payload.items[0].link, 'https://www.irna.ir/news/12345/test');
 
   const invalid = await onRequestGet({ request: new Request('https://talesh.example/api/news?provider=arbitrary') });
-  assert.equal(invalid.status, 400, 'Unknown providers must be rejected; arbitrary feed URLs are not accepted');
+  assert.equal(invalid.status, 400, 'Unknown providers must be rejected unless a validated custom feed is supplied');
+
+  const eitaa = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=eitaa&channel=test_channel') });
+  assert.equal(eitaa.status, 200);
+  const eitaaPayload = await eitaa.json();
+  assert.equal(eitaaPayload.items.length, 1, 'Public Eitaa channel messages must be parsed');
+  assert.equal(eitaaPayload.items[0].title, 'خبر آزمایشی ایتا');
+  assert.equal(eitaaPayload.items[0].link, 'https://eitaa.com/test_channel/42');
+
+  const customFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=https%3A%2F%2Fnews.example.com%2Frss.xml') });
+  assert.equal(customFeed.status, 200, 'A validated HTTPS custom RSS feed must be readable');
+  const blockedFeed = await onRequestGet({ request: new Request('https://talesh.example/api/news?platform=rss&feedUrl=http%3A%2F%2F127.0.0.1%2Fprivate') });
+  assert.equal(blockedFeed.status, 502, 'Non-HTTPS and literal private-network feed targets must be rejected');
 
   const panel = await readFile(new URL('../src/components/DailyInformationPanel.tsx', import.meta.url), 'utf8');
   const newsFunction = await readFile(new URL('../functions/api/news.js', import.meta.url), 'utf8');
   assert.match(panel, /setInterval\(\(\) => void loadNews\(provider\), 60_000\)/);
   assert.match(panel, /daily_information_settings/);
+  assert.match(panel, /daily_information_sources/);
+  assert.match(panel, /افزودن کانال/);
+  assert.match(panel, /سروش‌پلاس/);
+  assert.match(panel, /platform=eitaa|params\.set\('platform', 'eitaa'\)/);
   assert.match(panel, /Asia\/Tehran/);
   assert.match(panel, /Hashtpar&country=Iran&method=7/);
   assert.match(panel, /talesh-taxi-system\.pages\.dev\/api\/news/);
@@ -38,6 +58,11 @@ try {
   assert.match(newsFunction, /onRequestOptions/);
 
   const migration = await readFile(new URL('../supabase/migrations/20261202100000_daily_information_and_driver_official_letters.sql', import.meta.url), 'utf8');
+  const sourceMigration = await readFile(new URL('../supabase/migrations/20261202130000_news_sources_and_channel_management.sql', import.meta.url), 'utf8');
+  assert.match(sourceMigration, /daily_information_sources/);
+  assert.match(sourceMigration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(sourceMigration, /daily_information_sources_insert_manager/);
+  assert.match(sourceMigration, /news_source_id uuid/);
   const dispatch = await readFile(new URL('../src/components/DriverLetterDispatch.tsx', import.meta.url), 'utf8');
   const driverInbox = await readFile(new URL('../src/components/DriverOfficialLetters.tsx', import.meta.url), 'utf8');
   assert.match(migration, /message_type IN \('message', 'official_letter'\)/);
