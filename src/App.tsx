@@ -166,21 +166,8 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
-  // Keep the primary navigation focused on the five sections requested by the organization.
-  // Existing role and specialty permissions still determine which of these sections are available.
-  const primaryNavigationKeys = new Set<PageKey>([
-    'dashboard',
-    'profile',
-    'drivers',
-    'licenses',
-    'inspection',
-    'disciplinary',
-    'secretariat',
-  ]);
-  const items = roleItems.filter(item =>
-    primaryNavigationKeys.has(item.key) &&
-    (!hasSpecialty || specialistKeys.has(item.key))
-  );
+  // Keep every authorized module reachable; role and specialty rules remain the access boundary.
+  const items = roleItems.filter(item => !hasSpecialty || specialistKeys.has(item.key));
   const mobileKeys: PageKey[] = items.map(item => item.key);
   const pageLabel = page === 'entertainment' ? 'سرگرمی' : page === 'news' ? 'اخبار روز' : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
