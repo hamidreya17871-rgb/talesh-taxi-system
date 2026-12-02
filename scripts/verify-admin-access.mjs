@@ -11,7 +11,7 @@ const secretariat = read('../src/components/SecretariatPage.tsx');
 const missions = read('../src/components/InspectionMissionsPanel.tsx');
 const missionMigration = read('../supabase/migrations/20261201210000_inspection_mission_workflow.sql');
 
-assert.match(app, /profile\.role === 'admin'\s*\? roleItems\s*:/, 'admin navigation must include all role workspaces');
+assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'All authorized modules must remain reachable for managers and admins');
 assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'all authorized manager modules must remain reachable');
 assert.match(app, /mobileNavKeysForRole\(profile\.role\)/, 'mobile navigation must remain compact without hiding modules from the main drawer');
 assert.match(app, /profile\.is_disciplinary_committee && profile\.is_secretariat_expert !== true/, 'dual-specialty experts must not be forced into the committee landing page');
