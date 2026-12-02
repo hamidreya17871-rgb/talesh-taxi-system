@@ -118,7 +118,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   }
 
   const canExpertReview =
-    profile.role === 'expert' && !profile.is_disciplinary_committee &&
+    profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true) &&
     ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس'].includes(letter.status);
   const canManagerSign = profile.role === 'manager' && letter.status === 'در انتظار تأیید مدیر';
   const canDispatch = profile.role === 'manager' && letter.status === 'امضا شده';
