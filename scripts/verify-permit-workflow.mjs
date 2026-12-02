@@ -12,6 +12,7 @@ assert.match(permit, /className="permit-issue-label">تاریخ صدور/, 'Perm
 assert.match(permit, /class="issue-label">تاریخ صدور/, 'Printed permit must visibly replace the identity-booklet label with issue date');
 assert.doesNotMatch(letterhead, /اسحاق قربانی/, 'Printed letter must not invent a manager identity when no signed profile name is supplied');
 assert.match(app, /profile\.is_license_expert === true/);
+assert.match(permit, /const canApprove = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin approval controls must match the database manager-role mapping');
 assert.match(permit, /fields\.slice\(9,14\)/, 'Permit preview must render exactly five vehicle values');
 assert.match(permit, /values\.slice\(9,14\)/, 'Permit print must render exactly five vehicle values');
 const vehicleSection = permit.split('مشخصات خودرو')[1]?.split('یادداشت داخلی')[0] ?? '';
