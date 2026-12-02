@@ -41,6 +41,8 @@ jobs:
         run: node scripts/verify-admin-access.mjs
       - name: Archive and taxi-line privileged-function checks
         run: node scripts/verify-archive-security.mjs
+      - name: Tehran timezone workflow checks
+        run: node scripts/verify-tehran-dates.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
