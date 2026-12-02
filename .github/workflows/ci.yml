@@ -55,6 +55,8 @@ jobs:
         run: node scripts/verify-daily-information.mjs
       - name: System administrator authorization regression checks
         run: node scripts/verify-admin-access.mjs
+      - name: Multi-identity role matrix regression checks
+        run: node scripts/verify-role-matrix.mjs
       - name: Android upgrade-version and Tehran-time regression checks
         run: node scripts/verify-three-cycle-fixes.mjs
       - name: Production build
