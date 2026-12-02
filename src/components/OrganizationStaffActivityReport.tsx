@@ -35,7 +35,7 @@ function tehranToday() {
 function csvCell(value: string | number) {
   const raw = String(value ?? '');
   // Prevent spreadsheet formula execution when staff-controlled names begin with formula markers.
-  const safe = /^[\\t\\r\\n ]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  const safe = /^[\t\r\n ]*[=+\-@]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
