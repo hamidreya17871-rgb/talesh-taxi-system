@@ -33,7 +33,10 @@ function tehranToday() {
 }
 
 function csvCell(value: string | number) {
-  return '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const raw = String(value ?? '');
+  // Prevent spreadsheet formula execution when staff-controlled names begin with formula markers.
+  const safe = /^[\\t\\r\\n ]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+  return '"' + safe.replace(/"/g, '""') + '"';
 }
 
 function formatDateTime(value: string | null) {
