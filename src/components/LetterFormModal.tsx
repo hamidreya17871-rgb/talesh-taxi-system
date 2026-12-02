@@ -34,6 +34,7 @@ export type LetterRecord = {
   sent_at?: string | null;
   sent_method?: string | null;
   delivery_receipt_path?: string | null;
+  driver_id?: string | null;
   created_at: string;
 };
 
@@ -54,6 +55,9 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
   const [subject, setSubject] = useState(letter?.subject ?? '');
   const [body, setBody] = useState(letter?.body ?? '');
   const [correspondent, setCorrespondent] = useState(letter?.correspondent ?? '');
+  const [recipientType, setRecipientType] = useState<'external' | 'driver'>(letter?.driver_id ? 'driver' : 'external');
+  const [selectedDriverId, setSelectedDriverId] = useState(letter?.driver_id ?? '');
+  const [drivers, setDrivers] = useState<{ id: string; name: string; status: string | null }[]>([]);
   const [letterDate, setLetterDate] = useState(letter?.letter_date ?? todayIso());
   const [letterNo, setLetterNo] = useState(letter ? String(letter.letter_no) : '');
   const [attachment, setAttachment] = useState(letter?.attachment_path ?? '');
@@ -76,6 +80,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       setSubject(letter.subject);
       setBody(letter.body);
       setCorrespondent(letter.correspondent ?? '');
+      setRecipientType(letter.driver_id ? 'driver' : 'external');
+      setSelectedDriverId(letter.driver_id ?? '');
       setLetterDate(letter.letter_date ?? todayIso());
       setLetterNo(String(letter.letter_no));
       setAttachment(letter.attachment_path ?? '');
@@ -85,6 +91,15 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       setPriority(letter.priority ?? 'normal');
     }
   }, [letter]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data } = await supabase.from('drivers').select('id, name, status').order('name', { ascending: true });
+      if (active && data) setDrivers(data as { id: string; name: string; status: string | null }[]);
+    })();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -183,6 +198,10 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       setError('موضوع نامه را وارد کنید.');
       return;
     }
+    if (direction === 'outgoing' && recipientType === 'driver' && !selectedDriverId) {
+      setError('برای نامه اختصاصی، راننده گیرنده را انتخاب کنید.');
+      return;
+    }
     const trimmedNo = letterNo.trim();
     const normalizedNo = trimmedNo
       .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
@@ -203,6 +222,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       letter_date: letterDate || null,
       attachment_path: attachment.trim() || null,
       priority,
+      driver_id: direction === 'outgoing' && recipientType === 'driver' ? selectedDriverId : null,
     };
     let saveError: { code?: string } | null = null;
     let targetLetterId = savedLetterId;
@@ -314,10 +334,47 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
             <input id="letter-subject" type="text" required disabled={isLocked} value={subject} onChange={e => setSubject(e.target.value)} className="field-input" />
           </div>
 
-          <div className="flex flex-col gap-[7px]">
-            <label htmlFor="letter-correspondent" className="text-xs text-ink-600">{direction === 'incoming' ? 'فرستنده' : 'گیرنده'}</label>
-            <input id="letter-correspondent" type="text" disabled={isLocked} value={correspondent} onChange={e => setCorrespondent(e.target.value)} className="field-input" />
-          </div>
+          {direction === 'outgoing' && (
+            <div className="flex flex-col gap-[7px] rounded-xl border border-brand-100 bg-brand-50/50 p-3">
+              <label htmlFor="letter-recipient-type" className="text-xs font-semibold text-ink-700">نوع مخاطب نامه</label>
+              <select id="letter-recipient-type" disabled={isLocked} value={recipientType} onChange={event => {
+                const next = event.target.value as 'external' | 'driver';
+                setRecipientType(next);
+                if (next === 'external') { setSelectedDriverId(''); }
+                else { setCorrespondent(drivers.find(item => item.id === selectedDriverId)?.name ?? ''); }
+              }} className="field-input">
+                <option value="external">مخاطب خارج از فهرست رانندگان</option>
+                <option value="driver">نامه اختصاصی برای یک راننده</option>
+              </select>
+              {recipientType === 'driver' ? (
+                <>
+                  <label htmlFor="letter-driver-recipient" className="text-xs text-ink-600">انتخاب راننده گیرنده</label>
+                  <select id="letter-driver-recipient" required disabled={isLocked} value={selectedDriverId} onChange={event => {
+                    const id = event.target.value;
+                    setSelectedDriverId(id);
+                    setCorrespondent(drivers.find(item => item.id === id)?.name ?? '');
+                  }} className="field-input">
+                    <option value="">انتخاب راننده…</option>
+                    {drivers.filter(item => !item.status || !['غیرفعال', 'فروخته‌شده', 'بازنشسته', 'قطع فعالیت'].includes(item.status)).map(item => (
+                      <option key={item.id} value={item.id}>{item.name}{item.status ? ` — ${item.status}` : ''}</option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] leading-5 text-ink-500">این نامه پس از تأیید و ثبت صدور، فقط در کارتابل نامه‌های دریافتی همین راننده نمایش داده می‌شود.</p>
+                </>
+              ) : (
+                <div className="flex flex-col gap-[7px]">
+                  <label htmlFor="letter-correspondent" className="text-xs text-ink-600">گیرنده</label>
+                  <input id="letter-correspondent" type="text" disabled={isLocked} value={correspondent} onChange={e => setCorrespondent(e.target.value)} className="field-input" />
+                </div>
+              )}
+            </div>
+          )}
+          {direction === 'incoming' && (
+            <div className="flex flex-col gap-[7px]">
+              <label htmlFor="letter-correspondent" className="text-xs text-ink-600">فرستنده</label>
+              <input id="letter-correspondent" type="text" disabled={isLocked} value={correspondent} onChange={e => setCorrespondent(e.target.value)} className="field-input" />
+            </div>
+          )}
 
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="letter-date" className="text-xs text-ink-600">تاریخ نامه</label>
