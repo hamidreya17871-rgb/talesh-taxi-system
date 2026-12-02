@@ -324,8 +324,9 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-DECLARE v_permit public.licenses%ROWTYPE;
-DECLARE v_id uuid;
+DECLARE
+  v_permit public.licenses%ROWTYPE;
+  v_id uuid;
 BEGIN
   IF auth.uid() IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.profiles p
