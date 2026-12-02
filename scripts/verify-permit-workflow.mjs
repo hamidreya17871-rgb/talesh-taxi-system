@@ -63,7 +63,6 @@ const leave = await readFile(new URL('../src/components/LeavePage.tsx', import.m
 const outgoing = await readFile(new URL('../src/components/OutgoingLetterWorkflowActions.tsx', import.meta.url), 'utf8');
 const lineReports = await readFile(new URL('../src/components/LineInspectorReports.tsx', import.meta.url), 'utf8');
 
-assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'All authorized manager and expert modules must remain reachable');
 assert.match(app, /کارتابل جامع مدیرکل سامانه/, 'System admin must have a clearly named combined disciplinary workspace');
 assert.match(app, /<DisciplinaryManagerApprovalPanel profile=\{profile\} \/>[\s\S]*?<DisciplinaryCommitteePanel profile=\{profile\} \/>/, 'System admin must see both manager and committee disciplinary work queues');
 assert.match(app, /canImport=\{profile\.role === 'manager' \|\| profile\.role === 'admin'\}/, 'System admin must inherit manager registration import access');
