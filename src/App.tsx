@@ -7,6 +7,7 @@ import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel'
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import DriverDashboard from '@/components/DriverDashboard';
 import DriverLicensesPage from '@/components/DriverLicensesPage';
+import TaxiPermitPage from '@/components/TaxiPermitPage';
 import DriverViolationsPage from '@/components/DriverViolationsPage';
 import ObjectionReviewModal from '@/components/ObjectionReviewModal';
 import LoginPage from '@/components/LoginPage';
@@ -334,6 +335,9 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           )}
         </section>
       );
+    }
+    if (page === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true))) {
+      return <TaxiPermitPage profile={profile} onNotify={showToast} />;
     }
     if (page === 'licenses' || page === 'documents') {
       const activeSection = page === 'documents' ? 'documents' : licenseSection;
