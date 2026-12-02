@@ -352,6 +352,15 @@ USING (
         AND name LIKE 'letters/' || l.id::text || '/delivery-receipt-%'
         AND l.delivery_receipt_path IS DISTINCT FROM name
     )
+    OR EXISTS (
+      SELECT 1 FROM public.letters l
+      WHERE l.id::text = (storage.foldername(name))[2]
+        AND l.manager_signed_at IS NULL
+        AND l.status NOT IN ('امضا شده','صادر شده','در انتظار پاسخ','مختومه')
+        AND NOT EXISTS (
+          SELECT 1 FROM public.letter_attachments a WHERE a.storage_path = name
+        )
+    )
   )
 );
 
