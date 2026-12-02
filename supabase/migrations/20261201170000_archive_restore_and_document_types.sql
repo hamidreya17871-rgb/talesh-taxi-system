@@ -90,7 +90,11 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
+
+-- This is a trigger-only SECURITY DEFINER function, not a client RPC endpoint.
+-- Existing triggers continue to invoke it, while API roles cannot call it directly.
+REVOKE ALL ON FUNCTION public.write_admin_record_audit() FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.restore_archive_document(p_document_id uuid)
 RETURNS boolean
