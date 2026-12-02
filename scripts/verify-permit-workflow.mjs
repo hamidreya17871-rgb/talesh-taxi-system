@@ -70,7 +70,7 @@ assert.match(fleetConfig, /key: 'settings',[^\n]*roles: \['admin', 'manager'\]/,
 assert.match(permit, /const canIssue = profile\.role === 'admin'/, 'System admin must inherit expert permit issuance');
 assert.match(leave, /const canReview = profile\.role === 'manager' \|\| profile\.role === 'admin' \|\| profile\.role === 'expert'/, 'System admin must inherit expert leave review');
 assert.match(secretariat, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin must inherit manager secretariat actions');
-assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'System admin must inherit expert outgoing-letter review');
+assert.ok(outgoing.includes("profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true)"), 'Only Secretariat-eligible experts may review outgoing letters');
 assert.match(lineReports, /profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'System admin must handle reports routed to management');
 assert.match(staffApi, /allowedRoles\.includes\("manager"\) \|\| allowedRoles\.includes\("expert"\)/, 'System admin must be accepted by manager and expert staff API guards');
 assert.match(adminMigration, /is_active_system_admin/, 'Database policy must verify the active approved system-admin profile');
