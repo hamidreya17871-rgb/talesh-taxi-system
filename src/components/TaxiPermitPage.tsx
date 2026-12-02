@@ -272,7 +272,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   async function submitForApproval(row: Row) {
     if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
-    const { error } = await supabase.from('licenses').update({ permit_status: 'submitted', status: 'پیش‌نویس', submitted_at: new Date().toISOString(), rejection_reason: null }).eq('id', row.id).eq('issued_by', profile.user_id).eq('permit_status', row.permit_status).select('id').single();
+    const { error } = await supabase.rpc('submit_taxi_permit_for_approval', { p_license_id: row.id });
     if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
     onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
     await load();
@@ -281,14 +281,11 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   async function approve(row: Row) {
     if (!canApprove || row.permit_status !== 'submitted') return;
     if (row.issued_by === profile.user_id) { onNotify('برای رعایت تفکیک وظایف، صادرکننده مجاز به تأیید پروانه خودش نیست.', 'error'); return; }
-    if (!profile.signature_data_url) {
-      onNotify('ابتدا امضای خود را در بخش پروفایل ثبت کنید.', 'error');
-      return;
-    }
+    if (!profile.signature_data_url) { onNotify('ابتدا امضای خود را در بخش پروفایل ثبت کنید.', 'error'); return; }
     if (!window.confirm('پروانه را با امضای ثبت‌شده خود تأیید و قفل می‌کنید؟')) return;
-    const { error } = await supabase.from('licenses').update({ permit_status: 'approved', status: 'معتبر' }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
+    const { error } = await supabase.rpc('decide_taxi_permit', { p_license_id: row.id, p_decision: 'approve', p_reason: null });
     if (error) { onNotify(error.message || 'تأیید پروانه انجام نشد.', 'error'); return; }
-    onNotify('پروانه تأیید شد و مشخصات آن قفل گردید.');
+    onNotify('پروانه با امضای مدیر تأیید شد و مشخصات آن قفل گردید.');
     await load();
   }
 
@@ -297,10 +294,8 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const reason = window.prompt('علت بازگشت پروانه برای اصلاح را به‌طور روشن وارد کنید:')?.trim();
     if (!reason) { onNotify('برای بازگشت پروانه، ثبت علت الزامی است.', 'error'); return; }
     if (reason.length > 2000) { onNotify('علت بازگشت نباید بیش از ۲۰۰۰ نویسه باشد.', 'error'); return; }
-    const { error } = await supabase.from('licenses').update({
-      permit_status: 'rejected', status: 'نیازمند اصلاح', rejection_reason: reason,
-    }).eq('id', row.id).eq('permit_status', 'submitted').select('id').single();
-    if (error) { onNotify(error.message || 'بازگشت پروانه برای اصلاح انجام نشد. ابتدا مهاجرت امن پایگاه داده باید نصب شود.', 'error'); return; }
+    const { error } = await supabase.rpc('decide_taxi_permit', { p_license_id: row.id, p_decision: 'return', p_reason: reason });
+    if (error) { onNotify(error.message || 'بازگشت پروانه برای اصلاح انجام نشد.', 'error'); return; }
     onNotify('پروانه همراه با علت ثبت‌شده برای اصلاح به صادرکننده بازگشت.');
     await load();
   }
@@ -314,16 +309,9 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     const reason = window.prompt('علت ابطال پروانه را به‌طور روشن وارد کنید:')?.trim();
     if (!reason) { onNotify('برای ابطال پروانه، ثبت علت الزامی است.', 'error'); return; }
     if (reason.length > 2000) { onNotify('علت ابطال نباید بیش از ۲۰۰۰ نویسه باشد.', 'error'); return; }
-    if (!window.confirm('پروانه با حفظ سوابق و امضای قبلی باطل شود؟')) return;
-    const { error } = await supabase.from('licenses').update({
-      permit_status: 'voided',
-      status: 'باطل',
-      void_reason: reason,
-    }).eq('id', row.id).eq('permit_status', 'approved').select('id').single();
-    if (error) {
-      onNotify(error.message || 'ابطال پروانه انجام نشد؛ نصب مهاجرت امن و مجوز مدیر را بررسی کنید.', 'error');
-      return;
-    }
+    if (!window.confirm('پروانه با ثبت علت و حفظ سوابق و امضای قبلی باطل شود؟')) return;
+    const { error } = await supabase.rpc('void_taxi_permit', { p_license_id: row.id, p_reason: reason });
+    if (error) { onNotify(error.message || 'ابطال پروانه انجام نشد.', 'error'); return; }
     onNotify('پروانه با ثبت علت و حفظ سابقه تأیید و امضا باطل شد.');
     await load();
   }
