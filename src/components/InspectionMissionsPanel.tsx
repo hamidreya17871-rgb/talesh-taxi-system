@@ -54,7 +54,7 @@ function formatBytes(bytes: number) {
 }
 
 export default function InspectionMissionsPanel({ profile }: { profile: Profile }) {
-  const isManager = profile.role === 'manager';
+  const isManager = profile.role === 'manager' || profile.role === 'admin';
   const [inspectors, setInspectors] = useState<Inspector[]>([]);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [evidenceByMission, setEvidenceByMission] = useState<Record<string, DisplayEvidence[]>>({});
