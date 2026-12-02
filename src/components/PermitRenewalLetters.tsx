@@ -14,7 +14,7 @@ type Permit = {
   expires_on: string; permit_status: string; driver?: { name: string | null } | null;
 };
 type Renewal = {
-  id: string; permit_id: string; driver_id: string; letter_number: string | null;
+  id: string; permit_id: string; driver_id: string; letter_number: string | null; previous_permit_number: string | null; previous_expires_on: string; sent_at: string | null;
   renewed_permit_number: string; renewed_expires_on: string; subject: string; body: string;
   status: 'draft' | 'pending_manager' | 'sent'; created_at: string;
   manager_signed_at: string | null; manager_signed_name: string | null; manager_signature_data_url: string | null;
@@ -34,7 +34,6 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
   const [letters, setLetters] = useState<Renewal[]>([]);
   const [selectedPermit, setSelectedPermit] = useState('');
   const [newNumber, setNewNumber] = useState('');
-  const [newExpiry, setNewExpiry] = useState('');
   const [subject, setSubject] = useState('نامه تمدید پروانه فعالیت تاکسیرانی');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +43,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     setLoading(true);
     if (isDriver) {
       const { data, error } = await supabase.from('permit_renewal_letters')
-        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url')
+        .select('id,permit_id,driver_id,letter_number,renewed_permit_number,renewed_expires_on,previous_permit_number,previous_expires_on,letter_number,sent_at,subject,body,status,created_at,manager_signed_at,manager_signed_name,manager_signature_data_url')
         .eq('status', 'sent').order('sent_at', { ascending: false });
       if (error) onNotify('نامه‌های تمدید دریافت نشد؛ اتصال یا دسترسی حساب را بررسی کنید.', 'error');
       setLetters((data ?? []) as Renewal[]);
@@ -55,14 +54,14 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
           .order('created_at', { ascending: false }),
         canCreate ? supabase.from('licenses')
           .select('id,driver_id,owner,number,expires_on,permit_status')
-          .eq('permit_status', 'approved').lte('expires_on', today())
+          .eq('permit_status', 'approved').not('expires_on', 'is', null)
           .order('expires_on', { ascending: true }) : Promise.resolve({ data: [], error: null }),
       ]);
       if (letterResult.error) onNotify('کارتابل نامه‌های تمدید دریافت نشد.', 'error');
       if (permitResult.error) onNotify('فهرست پروانه‌های منقضی دریافت نشد.', 'error');
       setLetters((letterResult.data ?? []) as Renewal[]);
-      const existing = new Set((letterResult.data ?? []).map(item => item.permit_id));
-      setPermits(((permitResult.data ?? []) as Permit[]).filter(p => !existing.has(p.id)));
+      const openPermits = new Set((letterResult.data ?? []).filter(item => item.status === 'draft' || item.status === 'pending_manager').map(item => item.permit_id));
+      setPermits(((permitResult.data ?? []) as Permit[]).filter(p => !openPermits.has(p.id)));
     }
     setLoading(false);
   }, [isDriver, canCreate, onNotify]);
@@ -75,34 +74,32 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
     const permit = permits.find(p => p.id === id);
     if (!permit) return;
     const driverName = permit.owner ?? 'راننده';
-    setBody(initialBody(driverName, permit.number ?? '—', newNumber || '—', newExpiry || '—'));
+    setBody(initialBody(driverName, permit.number ?? '—', '{{NEW_NUMBER}}', '{{NEW_EXPIRY}}'));
   }
 
   async function createDraft() {
-    if (!canCreate || !selected || !newNumber.trim() || !newExpiry || newExpiry <= selected.expires_on) {
-      onNotify('پروانه منقضی‌شده، شماره پروانه جدید و تاریخ اعتبار جدیدتر از تاریخ قبلی را وارد کنید.', 'error');
+    if (!canCreate || !selected || !newNumber.trim() || !subject.trim() || !body.trim()) {
+      onNotify('پروانه، شماره پروانه جدید و متن نامه را کامل کنید.', 'error');
       return;
     }
     setBusy(true);
-    const letterBody = body.replace('با شماره — تا تاریخ —', `با شماره ${newNumber.trim()} تا تاریخ ${formatPersianDate(newExpiry)}`);
-    const { error } = await supabase.from('permit_renewal_letters').insert({
-      permit_id: selected.id, driver_id: selected.driver_id, renewed_permit_number: newNumber.trim(),
-      renewed_expires_on: newExpiry, subject: subject.trim(), body: letterBody.trim(), status: 'draft',
-      created_by: profile.user_id,
+    const letterBody = body.replace('با شماره — تا تاریخ —', 'با شماره {{NEW_NUMBER}} تا تاریخ {{NEW_EXPIRY}}').replaceAll('{{NEW_NUMBER}}', newNumber.trim());
+    const { error } = await supabase.rpc('create_permit_renewal_draft', {
+      p_permit_id: selected.id, p_new_permit_number: newNumber.trim(),
+      p_subject: subject.trim(), p_body: letterBody.trim(),
     });
     setBusy(false);
     if (error) { onNotify(error.message || 'ثبت پیش‌نویس تمدید انجام نشد.', 'error'); return; }
-    onNotify('پیش‌نویس نامه تمدید ثبت شد.');
-    setSelectedPermit(''); setNewNumber(''); setNewExpiry(''); setBody('');
+    onNotify('پیش‌نویس تمدید ثبت شد؛ تاریخ جدید هنگام امضای نهایی مدیر محاسبه می‌شود.');
+    setSelectedPermit(''); setNewNumber(''); setBody('');
     await load();
   }
 
   async function review(letter: Renewal) {
     if (!canCreate || letter.status !== 'draft') return;
-    if (!window.confirm('متن و مشخصات نامه را بررسی کرده‌اید؟ نامه برای امضای نهایی به مدیر سازمان ارسال شود؟')) return;
+    if (!window.confirm('متن و شماره پروانه را بررسی کرده‌اید؟ پرونده برای امضای نهایی به مدیر سازمان ارسال شود؟')) return;
     setBusy(true);
-    const { error } = await supabase.from('permit_renewal_letters')
-      .update({ status: 'pending_manager' }).eq('id', letter.id).eq('status', 'draft');
+    const { error } = await supabase.rpc('submit_permit_renewal_for_manager', { p_letter_id: letter.id });
     setBusy(false);
     if (error) { onNotify(error.message || 'ثبت تأیید کارشناسی انجام نشد.', 'error'); return; }
     onNotify('تأیید کارشناسی ثبت شد و نامه به کارتابل مدیر سازمان رفت.');
@@ -112,13 +109,12 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
   async function signAndSend(letter: Renewal) {
     if (!canSign || letter.status !== 'pending_manager') return;
     if (!profile.signature_data_url) { onNotify('ابتدا امضای خود را در پروفایل ثبت کنید.', 'error'); return; }
-    if (!window.confirm('با امضای نهایی، نامه به حساب راننده ارسال و متن آن قفل می‌شود. ادامه می‌دهید؟')) return;
+    if (!window.confirm('با امضای نهایی، تاریخ اعتبار پروانه دو سال تمدید، نامه صادر و به حساب راننده ابلاغ می‌شود. این عملیات یکپارچه است. ادامه می‌دهید؟')) return;
     setBusy(true);
-    const { error } = await supabase.from('permit_renewal_letters')
-      .update({ status: 'sent' }).eq('id', letter.id).eq('status', 'pending_manager');
+    const { error } = await supabase.rpc('finalize_permit_renewal', { p_letter_id: letter.id });
     setBusy(false);
-    if (error) { onNotify(error.message || 'امضا و ارسال نامه انجام نشد.', 'error'); return; }
-    onNotify('نامه با امضای مدیر سازمان صادر و به حساب راننده ارسال شد.');
+    if (error) { onNotify(error.message || 'تمدید پروانه و صدور نامه انجام نشد؛ عملیات به‌صورت یکپارچه لغو شده است.', 'error'); return; }
+    onNotify('تمدید پروانه، ثبت نامه امضاشده و اعلان راننده در یک تراکنش انجام شد.');
     await load();
   }
 
@@ -144,20 +140,20 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
   if (loading) return <section className="panel p-5 text-sm text-ink-600">در حال بارگذاری نامه‌های تمدید…</section>;
   return <section className="panel flex flex-col gap-4 p-4" dir="rtl">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-bold">{isDriver ? 'نامه‌های تمدید ابلاغ‌شده' : 'تمدید پروانه‌های منقضی‌شده'}</h3>
-      <p className="mt-1 text-xs text-ink-600">{isDriver ? 'نامه‌های امضاشده را مشاهده و چاپ کنید.' : 'بررسی کارشناسی جدا از امضای نهایی مدیر سازمان است. توجه: صدور این نامه به‌تنهایی تاریخ اعتبار رکورد پروانه را تغییر نمی‌دهد.'}</p></div>
+      <div><h3 className="font-bold">{isDriver ? 'نامه‌های تمدید ابلاغ‌شده' : 'تمدید پروانه‌های فعالیت'}</h3>
+      <p className="mt-1 text-xs text-ink-600">{isDriver ? 'نامه‌های امضاشده را مشاهده و چاپ کنید.' : 'کارشناس پرونده را بررسی می‌کند؛ با امضای مدیر، شماره و تاریخ اعتبار پروانه و نامه تمدید یکپارچه ثبت می‌شوند. پروانه‌های معتبر و منقضی در فهرست دیده می‌شوند.'}</p></div>
       <button type="button" className="btn btn-secondary" onClick={() => void load()}>به‌روزرسانی</button>
     </header>
     {canCreate && <div className="rounded-xl border border-ink-200 p-3">
       <h4 className="mb-3 flex items-center gap-2 font-bold"><FilePlus2 size={17}/> ثبت تمدید و تهیه نامه</h4>
       {permits.length === 0 ? <p className="text-sm text-ink-600">پروانه منقضی‌نشده یا تمدید ثبت‌نشده‌ای وجود ندارد.</p> : <>
-        <label className="field-wrap"><span>پروانه منقضی‌شده</span><select className="field-input" value={selectedPermit} onChange={e=>choosePermit(e.target.value)}><option value="">انتخاب پرونده</option>{permits.map(p=><option key={p.id} value={p.id}>{p.owner ?? 'راننده'} · {p.number ?? 'بدون شماره'} · انقضا {formatPersianDate(p.expires_on)}</option>)}</select></label>
+        <label className="field-wrap"><span>انتخاب پروانه معتبر یا منقضی</span><select className="field-input" value={selectedPermit} onChange={e=>choosePermit(e.target.value)}><option value="">انتخاب پرونده</option>{permits.map(p=><option key={p.id} value={p.id}>{p.owner ?? 'راننده'} · {p.number ?? 'بدون شماره'} · انقضا {formatPersianDate(p.expires_on)}</option>)}</select></label>
         {selected && <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="field-wrap"><span>شماره پروانه تمدیدی</span><input className="field-input" value={newNumber} onChange={e=>setNewNumber(e.target.value)} /></label>
-          <label className="field-wrap"><span>تاریخ پایان اعتبار جدید</span><input className="field-input" type="date" min={selected.expires_on} value={newExpiry} onChange={e=>setNewExpiry(e.target.value)} /></label>
+          <p className="sm:col-span-2 rounded-lg border border-ink-200 p-3 text-sm text-ink-700">تاریخ جدید هنگام امضای مدیر محاسبه می‌شود: اگر پروانه هنوز معتبر باشد، دو سال به تاریخ انقضای فعلی اضافه می‌شود؛ اگر منقضی شده باشد، دو سال از روز تأیید مدیر محاسبه خواهد شد.</p>
           <label className="field-wrap sm:col-span-2"><span>موضوع نامه</span><input className="field-input" value={subject} onChange={e=>setSubject(e.target.value)} /></label>
           <label className="field-wrap sm:col-span-2"><span>متن نامه (قابل ویرایش تا تأیید کارشناسی)</span><textarea className="field-input min-h-40" value={body} onChange={e=>setBody(e.target.value)} /></label>
-          <button type="button" className="btn sm:col-span-2" disabled={busy || !selectedPermit || !newNumber.trim() || !newExpiry || !body.trim()} onClick={()=>void createDraft()}>{busy?'در حال ثبت…':'ثبت پیش‌نویس تمدید'}</button>
+          <button type="button" className="btn sm:col-span-2" disabled={busy || !selectedPermit || !newNumber.trim() || !body.trim()} onClick={()=>void createDraft()}>{busy?'در حال ثبت…':'ثبت پیش‌نویس تمدید'}</button>
         </div>}
       </>}
     </div>}
@@ -165,7 +161,7 @@ export default function PermitRenewalLetters({ profile, onNotify = noopNotify }:
       <div className="grid gap-3 md:grid-cols-2">{letters.map(letter=><article key={letter.id} className="rounded-xl border border-ink-200 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{letter.subject}</b><span className="rounded-full bg-ink-100 px-2 py-1 text-xs">{letter.status==='draft'?'پیش‌نویس':letter.status==='pending_manager'?'در انتظار امضای مدیر':'ابلاغ‌شده'}</span></div>
         {!isDriver && <p className="mt-2 text-sm text-ink-600">گیرنده: {letter.drivers?.[0]?.name ?? 'راننده'} · شماره تمدیدی: {letter.renewed_permit_number}</p>}
-        <p className="mt-2 text-xs text-ink-600">اعتبار جدید تا: {formatPersianDate(letter.renewed_expires_on)}</p>
+        <p className="mt-2 text-xs text-ink-600">{letter.renewed_expires_on ? `اعتبار جدید تا: ${formatPersianDate(letter.renewed_expires_on)}` : `اعتبار فعلی تا: ${formatPersianDate(letter.previous_expires_on)}`}</p>
         <p className="mt-2 whitespace-pre-wrap text-sm">{letter.body}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {canCreate && letter.status==='draft' && <button className="btn" type="button" disabled={busy} onClick={()=>void review(letter)}><Send size={14}/> تأیید کارشناسی و ارسال به مدیر</button>}
