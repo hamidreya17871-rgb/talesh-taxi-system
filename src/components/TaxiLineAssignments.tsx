@@ -129,8 +129,8 @@ export default function TaxiLineAssignments({ profile, onNotify }: {
         <td className="p-2">{item.driver_name_snapshot}</td>
         <td className="p-2">{item.vehicle_plate_snapshot}{item.vehicle_model_snapshot ? ` · ${item.vehicle_model_snapshot}` : ''}</td>
         <td className="p-2">{item.line_code_snapshot} · {item.line_name_snapshot}</td>
-        <td className="p-2 whitespace-nowrap">{new Date(item.valid_from).toLocaleString('fa-IR')}</td>
-        <td className="p-2 whitespace-nowrap">{item.valid_to ? new Date(item.valid_to).toLocaleString('fa-IR') : <span className="font-semibold text-green-700">فعال</span>}</td>
+        <td className="p-2 whitespace-nowrap">{new Date(item.valid_from).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })}</td>
+        <td className="p-2 whitespace-nowrap">{item.valid_to ? new Date(item.valid_to).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' }) : <span className="font-semibold text-green-700">فعال</span>}</td>
         <td className="p-2">{item.reason || '—'}</td>
       </tr>)}</tbody>
     </table></div>}
