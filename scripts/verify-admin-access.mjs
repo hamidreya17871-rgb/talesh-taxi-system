@@ -29,7 +29,7 @@ assert.match(migration, /CREATE POLICY disciplinary_committee_issue_verdict[\s\S
 assert.match(migration, /p\.role IN \('manager', 'expert', 'admin'\)/, 'active admin must be authorized to create letter referrals');
 assert.match(migration, /p\.role IN \('manager', 'expert'\)[\s\S]*COALESCE\(p\.is_disciplinary_committee, false\) = false\s*\) THEN/, 'referral recipients must remain active manager/expert staff');
 
-assert.equal((missionEvidenceMigration.match(/current_app_role\\(\\) IN \\('manager','admin'\\)/g) ?? []).length, 5, 'admin must have matching RLS and storage access to mission evidence');
+assert.equal((missionEvidenceMigration.match(/current_app_role\(\) IN \('manager','admin'\)/g) ?? []).length, 5, 'admin must have matching RLS and storage access to mission evidence');
 console.log('System-admin workspace authorization checks passed.');
 
 assert.match(missions, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'system admin must see inspection mission management controls');
