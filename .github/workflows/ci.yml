@@ -43,7 +43,16 @@ jobs:
         run: supabase start
       - name: Apply and verify every migration on the isolated database
         run: |
+          # Fresh-install path: all migrations must apply cleanly from an empty database.
           supabase db reset --local --yes
+          supabase migration list --local
+
+          # Upgrade path: reconstruct the repository's pre-December-2026 schema,
+          # then apply the later migrations incrementally as an existing deployment would.
+          # This is isolated local Postgres only; no linked/remote project is configured.
+          supabase db reset --local --version 20261130050401 --no-seed --yes
+          supabase migration list --local
+          supabase migration up --local --include-all
           supabase migration list --local
       - name: Type check
         run: npm run typecheck
