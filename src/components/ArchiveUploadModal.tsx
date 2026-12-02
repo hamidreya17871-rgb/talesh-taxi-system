@@ -40,6 +40,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
 
   useEffect(() => {
     setOwnerId('');
+    setRelatedDriverId('');
   }, [category]);
 
   useEffect(() => {
