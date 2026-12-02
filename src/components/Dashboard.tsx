@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
+import DailyInformationPanel from '@/components/DailyInformationPanel';
 import Notice from '@/components/Notice';
 import ExpertsPanel from '@/components/ExpertsPanel';
 import StatusBadge from '@/components/StatusBadge';
@@ -94,6 +95,8 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
           مدیریت مالکان و خودروها
         </button>
       </div>
+
+      <DailyInformationPanel canManage={isManager} />
 
       <DashboardStats stats={stats} />
 
