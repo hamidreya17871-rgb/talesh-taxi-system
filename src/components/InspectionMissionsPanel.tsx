@@ -35,7 +35,7 @@ const MAX_EVIDENCE_FILES = 10;
 const ALLOWED_EVIDENCE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'];
 
 function tehranDateTimeToIso(value: string): string | null {
-  const match = /^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2})$/.exec(value);
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
   if (!match) return null;
   const parsed = new Date(match[1] + 'T' + match[2] + ':00+03:30');
   return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
