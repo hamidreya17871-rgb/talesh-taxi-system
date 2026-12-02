@@ -156,7 +156,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'profile', 'leave', 'messages',
+    'dashboard', 'entertainment', 'profile', 'leave', 'messages',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
@@ -166,6 +166,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   // Existing role and specialty permissions still determine which of these sections are available.
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
+    'entertainment',
     'profile',
     'drivers',
     'licenses',
