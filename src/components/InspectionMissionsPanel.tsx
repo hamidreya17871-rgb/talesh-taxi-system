@@ -67,7 +67,7 @@ function tehranDateTimeToIso(value: string): string | null {
 }
 
 export default function InspectionMissionsPanel({ profile }: { profile: Profile }) {
-  const isManager = profile.role === 'manager';
+  const isManager = profile.role === 'manager' || profile.role === 'admin';
   const [inspectors, setInspectors] = useState<Inspector[]>([]);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [evidenceByMission, setEvidenceByMission] = useState<Record<string, DisplayEvidence[]>>({});
@@ -92,6 +92,7 @@ export default function InspectionMissionsPanel({ profile }: { profile: Profile 
       isManager
         ? supabase.from('profiles').select('user_id,full_name')
             .eq('role', 'expert').eq('is_organization_inspector', true)
+            .eq('is_disciplinary_committee', false)
             .eq('is_active', true).eq('approval_status', 'approved').order('full_name')
         : Promise.resolve({ data: [], error: null }),
     ]);
