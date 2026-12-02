@@ -14,7 +14,7 @@ assert.ok(migration.includes('CREATE POLICY staff_delete_letter_files'), 'Unsign
 assert.ok(migration.includes("l.manager_signed_at IS NULL"), 'Signed letter attachments must remain protected from deletion');
 assert.ok(migration.includes('p.is_secretariat_expert IS NOT TRUE'), 'Designated Secretariat experts must not be blocked merely for also serving on the committee');
 
-assert.ok(actions.includes("profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true)"), 'Only non-committee experts may perform expert review');
+assert.ok(actions.includes("profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true)"), 'Only Secretariat-eligible experts may perform expert review');
 assert.ok(actions.includes("const canManagerSign = profile.role === 'manager'"), 'Only the organization manager may sign outgoing letters');
 assert.ok(actions.includes("const canDispatch = profile.role === 'manager'"), 'Only the organization manager may dispatch signed letters');
 assert.ok(secretariat.includes("showArchived && profile.role === 'manager'"), 'Permanent letter deletion must remain manager-only');
