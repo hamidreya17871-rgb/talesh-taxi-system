@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Inbox, RefreshCw } from 'lucide-react';
+import DriverLettersInbox from '@/components/DriverLettersInbox';
 import { supabase } from '@/lib/supabase';
 import { formatMessageDateTime, type DriverMessage } from '@/lib/messages';
 
@@ -13,6 +14,7 @@ export default function DriverMessagesPage({ driverId }: Props) {
   const [messages, setMessages] = useState<MessageWithReadState[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'messages' | 'letters'>('messages');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -69,8 +71,8 @@ export default function DriverMessagesPage({ driverId }: Props) {
     <section className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">پیام‌ها</h2>
-          <p className="mt-1 text-sm text-ink-600">پیام‌های مدیریت و کارشناسان؛ اعلان تا زمان بازکردن هر پیام باقی می‌ماند.</p>
+          <h2 className="text-lg font-bold">کارتابل دریافتی</h2>
+          <p className="mt-1 text-sm text-ink-600">پیام‌ها و مکاتبات رسمی ارسالی سازمان به شما.</p>
           {unreadCount > 0 && <p className="mt-1 text-xs font-bold text-brand-700">{unreadCount} پیام خوانده‌نشده</p>}
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void load()}>
@@ -79,6 +81,11 @@ export default function DriverMessagesPage({ driverId }: Props) {
         </button>
       </header>
 
+      <div className="inline-flex w-fit rounded-xl border border-ink-200 bg-white p-1">
+        <button type="button" onClick={() => setActiveTab('messages')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
+        <button type="button" onClick={() => setActiveTab('letters')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'letters' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>نامه‌های رسمی دریافتی</button>
+      </div>
+      {activeTab === 'letters' ? <DriverLettersInbox driverId={driverId} /> : <>
       {messages === null && !loadError && <p className="py-16 text-center text-ink-600">در حال بارگذاری…</p>}
 
       {loadError && (
@@ -143,6 +150,7 @@ export default function DriverMessagesPage({ driverId }: Props) {
           ))}
         </div>
       )}
+      </>}
     </section>
   );
 }
