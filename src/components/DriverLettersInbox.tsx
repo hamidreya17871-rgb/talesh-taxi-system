@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Download, FileText, Inbox, RefreshCw } from 'lucide-react';
+import { Check, Download, FileText, Inbox, Printer, RefreshCw } from 'lucide-react';
+import { printLetter } from '@/lib/letterhead';
 import { supabase } from '@/lib/supabase';
 import { formatMessageDateTime } from '@/lib/messages';
 
@@ -169,7 +170,23 @@ export default function DriverLettersInbox({ driverId }: Props) {
                   ))}
                 </div>
               )}
-              {letter.receiptUrl && <a className="btn-tiny self-start" href={letter.receiptUrl} target="_blank" rel="noreferrer"><Download size={13} /> رسید ارسال / تحویل</a>}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-tiny" onClick={() => printLetter({
+                  letterNo: letter.letter_no,
+                  date: letter.letter_date ?? letter.sent_at ?? new Date().toISOString(),
+                  subject: letter.subject,
+                  body: letter.body,
+                  correspondent: letter.correspondent ?? 'راننده محترم',
+                  direction: 'outgoing',
+                  includeLetterhead: true,
+                  paperSize: 'A4',
+                  managerApproved: true,
+                  managerName: 'مدیر سازمان',
+                })}>
+                  <Printer size={13} /> چاپ نامه با سربرگ
+                </button>
+                {letter.receiptUrl && <a className="btn-tiny" href={letter.receiptUrl} target="_blank" rel="noreferrer"><Download size={13} /> رسید ارسال / تحویل</a>}
+              </div>
               {letter.isRead && <div className="flex items-center gap-2 text-xs text-brand-700"><Check size={14} /> مشاهده نامه ثبت شد</div>}
               <button type="button" className="btn-tiny self-start" onClick={() => setLetters(current => current?.map(item => item.id === letter.id ? { ...item, isExpanded: false } : item) ?? null)}>بستن نامه</button>
             </>
