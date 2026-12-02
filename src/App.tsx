@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Dashboard from '@/components/Dashboard';
+import EntertainmentPage from '@/components/EntertainmentPage';
 import InspectionPage from '@/components/InspectionPage';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
@@ -273,6 +274,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </div>
       );
     }
+    if (page === 'entertainment') return <EntertainmentPage />;
     if (page === 'dashboard') {
       return profile.role === 'driver' ? (
         <DriverDashboard data={data} profile={profile} onNavigate={setPage} />
