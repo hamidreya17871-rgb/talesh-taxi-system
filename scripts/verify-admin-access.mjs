@@ -20,7 +20,7 @@ assert.match(secretariat, /const isCommitteeOnly = profile\.role === 'expert' &&
 assert.doesNotMatch(secretariat, /\{\(profile\.is_disciplinary_committee \|\| profile\.role === 'admin'\) && <DisciplinaryCommitteePanel/, 'secretariat must not embed the disciplinary committee panel');
 assert.match(app, /<DisciplinaryManagerApprovalPanel profile=\{profile\} \/>/, 'admin must see manager approval inbox');
 assert.match(app, /<DisciplinaryCommitteePanel profile=\{profile\} \/>/, 'admin must see committee inbox');
-assert.match(outgoing, /profile\.role === 'expert' \|\| profile\.role === 'admin'/, 'admin must be offered expert letter review');
+assert.ok(outgoing.includes("profile.role === 'admin' || (profile.role === 'expert' && !(profile.is_disciplinary_committee && profile.is_secretariat_expert !== true))"), 'admin and Secretariat-eligible experts must be offered expert letter review');
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.guard_outgoing_letter_workflow[\s\S]*v_is_admin[\s\S]*v_role <> 'expert' AND NOT v_is_admin/, 'database trigger must authorize admin expert letter review');
 assert.match(config, /key: 'settings',[^\n]*roles: \['admin', 'manager'\]/, 'admin must access system settings');
 assert.match(staffFunction, /profile\.role === "admin" && \(allowedRoles\.includes\("manager"\) \|\| allowedRoles\.includes\("expert"\)\)/, 'admin must be authorized for manager/expert staff operations');
