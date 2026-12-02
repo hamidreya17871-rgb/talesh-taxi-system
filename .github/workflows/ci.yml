@@ -33,6 +33,8 @@ jobs:
         run: node --check server.mjs
       - name: Verify Persian-only news feed
         run: node scripts/verify-news-feed.mjs
+      - name: Verify system navigation and permit workflow invariants
+        run: node scripts/verify-system-invariants.mjs
       - name: Type check
         run: npm run typecheck
       - name: Lint
