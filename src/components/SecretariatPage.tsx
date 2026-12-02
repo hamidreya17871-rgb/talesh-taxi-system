@@ -119,7 +119,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
-  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && profile.is_secretariat_expert !== true;
+  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
 
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
