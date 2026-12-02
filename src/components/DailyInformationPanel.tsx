@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 
 type Provider = 'irna' | 'isna' | 'mehr';
 type Platform = 'rss' | 'eitaa' | 'soroush';
-type FeedKey = Provider | string;
+type FeedKey = string;
 type NewsItem = { title: string; link: string; publishedAt: string | null; description: string };
 type NewsSource = {
   id: string;
