@@ -60,6 +60,17 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
   const selectedSource = SOURCES.find(source => source.id === sourceId) ?? SOURCES[0];
 
   useEffect(() => {
+    const syncSource = (event: Event) => {
+      const next = (event as CustomEvent<string>).detail;
+      if (!SOURCES.some(source => source.id === next)) return;
+      setSourceId(next);
+      setSelectedSourceId(next);
+    };
+    window.addEventListener('talesh-news-source-change', syncSource);
+    return () => window.removeEventListener('talesh-news-source-change', syncSource);
+  }, []);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
@@ -119,6 +130,7 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
     try {
       window.localStorage.setItem(SOURCE_KEY, selectedSourceId);
       setSourceId(selectedSourceId);
+      window.dispatchEvent(new CustomEvent('talesh-news-source-change', { detail: selectedSourceId }));
     } catch {
       setNewsError(true);
     }
@@ -189,13 +201,13 @@ export default function TodayInfoWidget({ variant = 'light' }: Props) {
               <a key={article.link || index} href={article.link} target="_blank" rel="noopener noreferrer"
                 className={`rounded-lg px-2 py-2 text-xs leading-6 transition ${dark ? 'bg-black/10 text-white hover:bg-white/10' : 'bg-ink-50 text-ink-800 hover:bg-brand-50'}`}>
                 <span className="block font-bold">{cleanText(article.title)}</span>
-                {article.pubDate && <span className={`mt-1 block text-[10px] ${muted}`}>{new Date(article.pubDate).toLocaleString('fa-IR')}</span>}
+                {article.pubDate && <span className={`mt-1 block text-[10px] ${muted}`}>{new Date(article.pubDate).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })}</span>}
                 <span className={`mt-1 inline-flex items-center gap-1 text-[10px] ${dark ? 'text-brand-200' : 'text-brand-700'}`}>ادامه در وب‌سایت خبرگزاری <ExternalLink size={11} /></span>
               </a>
             ))}
           </div>
         )}
-        {newsUpdatedAt && <p className={`mt-2 text-[10px] ${muted}`}>آخرین دریافت: {newsUpdatedAt.toLocaleTimeString('fa-IR')}</p>}
+        {newsUpdatedAt && <p className={`mt-2 text-[10px] ${muted}`}>آخرین دریافت: {newsUpdatedAt.toLocaleTimeString('fa-IR', { timeZone: 'Asia/Tehran' })}</p>}
         <p className={`mt-2 text-[10px] leading-5 ${muted}`}>اخبار هر ۶۰ ثانیه از منبع انتخاب‌شده دریافت می‌شود؛ برای متن کامل به وب‌سایت خبرگزاری مراجعه کنید.</p>
       </div>
     </section>
