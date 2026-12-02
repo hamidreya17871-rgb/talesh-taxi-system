@@ -106,7 +106,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NEW.direction = 'outgoing'
      AND NEW.driver_id IS NOT NULL
@@ -127,7 +127,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS notify_driver_on_secretariat_letter_dispatch ON public.letters;
 CREATE TRIGGER notify_driver_on_secretariat_letter_dispatch
