@@ -29,6 +29,6 @@ assert.match(migration, /p\.role IN \('manager', 'expert'\)[\s\S]*COALESCE\(p\.i
 console.log('System-admin workspace authorization checks passed.');
 
 assert.match(missions, /const isManager = profile\.role === 'manager' \|\| profile\.role === 'admin'/, 'system admin must see inspection mission management controls');
-assert.match(missionMigration, /current_app_role\(\) IS DISTINCT FROM 'manager'/, 'legacy manager-only checks must be reconciled');
-assert.match(missionMigration, /COALESCE\(public\.current_app_role\(\),'\'\) NOT IN \('manager','admin'\)/, 'mission creation RPC must authorize active system admins');
+assert.doesNotMatch(missionMigration, /current_app_role\(\) IS DISTINCT FROM 'manager'/, 'mission creation must not remain manager-only');
+assert.match(missionMigration, /COALESCE\(public\.current_app_role\(\),''\) NOT IN \('manager','admin'\)/, 'mission creation RPC must authorize active system admins');
 assert.match(missionMigration, /v_role IN \('manager','admin'\)/, 'mission transition RPC must authorize system admins');
