@@ -11,7 +11,8 @@ assert.match(permit, /const TEMPLATE_URL = '\/taxi-permit-template\.jpg';/, 'Per
 assert.match(permit, /className="permit-issue-label">تاریخ صدور/, 'Permit preview must visibly replace the identity-booklet label with issue date');
 assert.match(permit, /class="issue-label">تاریخ صدور/, 'Printed permit must visibly replace the identity-booklet label with issue date');
 assert.doesNotMatch(letterhead, /اسحاق قربانی/, 'Printed letter must not invent a manager identity when no signed profile name is supplied');
-assert.match(app, /profile\.is_license_expert === true/);
+assert.match(app, /const items = roleItems\.filter\(item => !hasSpecialty \|\| specialistKeys\.has\(item\.key\)\);/, 'All authorized manager and expert modules must remain reachable');
+assert.match(app, /mobileNavKeysForRole\(profile\.role\)/, 'Mobile navigation must remain compact while the main menu exposes every authorized module');
 assert.match(permit, /fields\.slice\(9,14\)/, 'Permit preview must render exactly five vehicle values');
 assert.match(permit, /values\.slice\(9,14\)/, 'Permit print must render exactly five vehicle values');
 const vehicleSection = permit.split('مشخصات خودرو')[1]?.split('یادداشت داخلی')[0] ?? '';
