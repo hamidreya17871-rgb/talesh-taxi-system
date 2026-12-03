@@ -239,7 +239,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
         <p className="text-xs text-ink-600">راننده: {item.accused_driver_name || 'ثبت نشده'} · ثبت‌کننده: {item.reporter_name} · {new Date(item.created_at).toLocaleString('fa-IR')}</p>
         <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
         {(item.line_violation_report_documents ?? []).map(doc => <button key={doc.id} type="button" onClick={() => void openDocument(doc)} className="flex items-center gap-2 text-right text-xs text-brand-700 underline"><Paperclip size={14}/>{doc.file_name} · {doc.document_type}</button>)}
-        <ReportActivity reportId={item.id}/>
+        <ReportActivity reportId={item.id} profile={profile}/>
         {(item.status === 'در حال بررسی' || profile.role === 'admin') && <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" disabled={busy} onClick={() => void referToManager(item)}><Send size={14}/> ارجاع به مدیر سازمان</button>
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void deleteCase(item)}><Trash2 size={14}/> حذف گزارش</button>
