@@ -176,6 +176,10 @@ CREATE POLICY staff_insert_licenses ON public.licenses
           AND p.is_license_expert AND NOT p.is_disciplinary_committee
       )
     )
+    AND EXISTS (
+      SELECT 1 FROM public.vehicles v
+      WHERE v.id = public.licenses.vehicle_id AND v.driver_id = public.licenses.driver_id
+    )
   );
 
 -- Only the original issuer may edit their own draft/returned permit. Managers
@@ -219,6 +223,10 @@ CREATE POLICY staff_update_licenses ON public.licenses
           AND p.is_active AND p.approval_status = 'approved'
           AND p.is_license_expert AND NOT p.is_disciplinary_committee
       )
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.vehicles v
+      WHERE v.id = public.licenses.vehicle_id AND v.driver_id = public.licenses.driver_id
     )
   );
 
