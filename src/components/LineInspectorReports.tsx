@@ -63,7 +63,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
     setError('');
     const visibleReports = (data ?? []) as Report[];
     setReports(mode === 'driver' ? visibleReports.filter(report => report.status !== 'حذف‌شده') : visibleReports);
-  }, []);
+  }, [mode]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -240,7 +240,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
             : report.status === 'دریافت توسط بازرس سازمان'
               ? ['در حال بررسی']
               : report.status === 'در حال بررسی'
-                ? ['در انتظار تأیید سازش توسط مدیر', 'در انتظار دستور مدیر برای ارجاع']
+                ? ['در انتظار تأیید سازش توسط مدیر']
                 : report.status === 'ارجاع به مدیریت' && profile.role === 'manager'
                   ? ['در حال بررسی']
                   : [];
