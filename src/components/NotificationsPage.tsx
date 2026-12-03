@@ -153,7 +153,7 @@ export default function NotificationsPage(props: Props) {
       <div className="flex justify-end"><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
       {notificationError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{notificationError}</p>}
       {loading && notifications.length === 0 && <p className="py-10 text-center text-sm text-ink-500">در حال دریافت اعلان‌ها…</p>}
-      {!loading && notifications.length === 0 && <div className="panel text-center text-sm text-ink-500">اعلانی برای نمایش وجود ندارد.</div>}
+      {!loading && !notificationError && notifications.length === 0 && <div className="panel text-center text-sm text-ink-500">اعلانی برای نمایش وجود ندارد.</div>}
       {notifications.map(item => <article key={item.id} className={`panel flex flex-col gap-2 ${item.read_at ? '' : 'border-r-4 border-r-gold-400'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.title}</h3><time className="text-xs text-ink-500">{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
         <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{item.body}</p>
