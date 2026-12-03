@@ -24,6 +24,7 @@ const RECENT_LIMIT = 3;
 export default function DriverDashboard({ data, profile, onNavigate }: Props) {
   const [leaves, setLeaves] = useState<LeaveSummary[] | null>(null);
   const [leaveError, setLeaveError] = useState(false);
+  const [assignedLines, setAssignedLines] = useState<Array<{ id: string; name: string; code: string | null; description: string | null }>>([]);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +45,20 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: rows, error } = await supabase.from('driver_line_assignments')
+        .select('taxi_lines(id, name, code, description)')
+        .eq('driver_id', profile.driver_id ?? '')
+        .eq('is_active', true);
+      if (!active || error) return;
+      const lines = (rows ?? []).flatMap(row => Array.isArray(row.taxi_lines) ? row.taxi_lines : row.taxi_lines ? [row.taxi_lines] : []);
+      setAssignedLines(lines as Array<{ id: string; name: string; code: string | null; description: string | null }>);
+    })();
+    return () => { active = false; };
+  }, [profile.driver_id]);
+
   const licenses = data.licenses;
   const violations = data.violations;
   const pendingLeaves = leaves?.filter(leave => leave.status === 'pending').length ?? 0;
@@ -61,6 +76,11 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
       </div>
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
+
+      <div className="panel flex flex-col gap-2">
+        <h3 className="font-bold">خط یا خطوط اختصاص‌یافته به شما</h3>
+        {assignedLines.length === 0 ? <p className="text-sm text-ink-600">هنوز خطی برای شما اختصاص داده نشده است.</p> : assignedLines.map(line => <div key={line.id} className="rounded-lg border border-ink-100 p-3"><p className="font-bold">{line.name}{line.code ? ` · ${line.code}` : ''}</p>{line.description && <p className="mt-1 text-sm text-ink-600">{line.description}</p>}</div>)}
+      </div>
 
       <div className="panel flex flex-col gap-4">
         <CardHeader icon={FileText} title="پروانه‌ها" tone="brand" />

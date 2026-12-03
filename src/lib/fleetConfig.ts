@@ -22,7 +22,7 @@ import type { StaffRole } from '@/lib/staff';
 export const ENTITY_KEYS = ['drivers', 'vehicles', 'licenses', 'documents', 'reminders', 'violations'] as const;
 
 export type EntityKey = (typeof ENTITY_KEYS)[number];
-export type PageKey = 'dashboard' | 'entertainment' | 'news' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | EntityKey;
+export type PageKey = 'dashboard' | 'entertainment' | 'news' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | 'lines' | EntityKey;
 
 export type RecordValue = string | number | null;
 export type RecordPayload = Record<string, RecordValue>;
@@ -62,6 +62,7 @@ export const entityConfigs: Record<EntityKey, EntityConfig> = {
       { key: 'national_code', label: 'کد ملی', type: 'text' },
       { key: 'phone', label: 'شماره تماس', type: 'tel' },
       { key: 'license_number', label: 'شماره گواهینامه', type: 'text' },
+      { key: 'auxiliary_driver_name', label: 'نام راننده کمکی (بدون حساب کاربری)', type: 'text' },
       { key: 'route', label: 'خط / مسیر', type: 'text' },
       { key: 'address', label: 'آدرس', type: 'textarea' },
       { key: 'status', label: 'وضعیت', type: 'select', options: ['فعال', 'در انتظار بررسی', 'غیرفعال', 'فروخته‌شده', 'بازنشسته', 'قطع فعالیت'] },
@@ -71,6 +72,7 @@ export const entityConfigs: Record<EntityKey, EntityConfig> = {
       { key: 'name', label: 'نام راننده' },
       { key: 'national_code', label: 'کد ملی' },
       { key: 'phone', label: 'تماس' },
+      { key: 'auxiliary_driver_name', label: 'راننده کمکی' },
       { key: 'route', label: 'مسیر' },
       { key: 'address', label: 'آدرس' },
       { key: 'status', label: 'وضعیت' },
@@ -207,6 +209,7 @@ export const navItems: NavItem[] = [
   { key: 'inspection', label: 'بازرسی سازمان', icon: ShieldCheck, roles: ['admin', 'manager', 'expert'] },
   { key: 'disciplinary', label: 'کارتابل کمیته انضباطی', icon: Gavel, roles: ['admin', 'manager', 'expert'] },
   { key: 'profile', label: 'پروفایل من', icon: UserCircle, roles: ALL_ROLES },
+  { key: 'lines', label: 'خطوط و ایستگاه‌های تاکسی', icon: Car, roles: ALL_ROLES },
   
   ...ENTITY_KEYS.map(key => ({
     key,

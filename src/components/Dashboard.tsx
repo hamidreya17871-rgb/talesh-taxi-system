@@ -37,6 +37,12 @@ const quickActions: { page: PageKey; title: string; description: string; icon: t
   { page: 'reminders', title: 'یادآوری‌ها', description: 'موعدهای مهم سازمان', icon: Bell },
 ];
 
+const quickActionGroups = [
+ { title: 'ناوگان و رانندگان', pages: ['requests','drivers','vehicles','licenses'] },
+ { title: 'نظارت و رسیدگی', pages: ['violations'] },
+ { title: 'امور اداری', pages: ['leave','messages','secretariat','archive','reminders'] },
+ { title: 'مدیریت سامانه', pages: ['users','settings'] },
+];
 const LEAVE_LOAD_ERROR = 'اطلاعات مرخصی‌ها دریافت نشد.';
 
 function countDueRecords(data: FleetData): number {
@@ -124,26 +130,26 @@ export default function Dashboard({ data, isManager, canManageNews, canInspect, 
             <h3 className="text-base font-bold">دسترسی سریع</h3>
             <span className="text-sm text-ink-600">مدیریت اطلاعات</span>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {quickActions
-              .filter(action => action.page !== 'users' || isManager)
-              .filter(action => action.page !== 'settings' || isManager)
-              .filter(action => action.page !== 'secretariat' || isManager)
-              .filter(action => action.page !== 'archive' || isManager)
-              .map(({ page, title, description, icon: Icon, emphasis }) => (
-                <button
-                  key={page}
-                  type="button"
-                  onClick={() => onNavigate(page)}
-                  className={`group flex min-h-[112px] flex-col items-start rounded-xl border p-4 text-right transition duration-200 hover:-translate-y-0.5 hover:shadow-sm max-[650px]:min-h-[104px] max-[650px]:p-3 ${emphasis ? 'border-brand-300 bg-brand-50/70 hover:border-brand-500' : 'border-ink-200 bg-white hover:border-brand-300 hover:bg-brand-50'}`}
-                >
-                  <span className={`mb-3 grid h-9 w-9 place-items-center rounded-xl ${emphasis ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700 group-hover:bg-brand-600 group-hover:text-white'}`}>
-                    <Icon size={18} />
-                  </span>
-                  <span className="block font-bold">{title}</span>
-                  <span className="mt-0.5 block text-xs leading-5 text-ink-600">{description}</span>
-                </button>
-              ))}
+          <div className="flex flex-col gap-2">
+            {quickActionGroups.map((group, index) => {
+              const actions = quickActions.filter(action => group.pages.includes(action.page))
+                .filter(action => action.page !== 'users' || isManager)
+                .filter(action => action.page !== 'settings' || isManager)
+                .filter(action => action.page !== 'secretariat' || isManager)
+                .filter(action => action.page !== 'archive' || isManager);
+              if (actions.length === 0) return null;
+              return <details key={group.title} open={index === 0} className="overflow-hidden rounded-xl border border-ink-200 bg-white">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-bold hover:bg-brand-50">
+                  <span>{group.title}</span><span className="text-xs font-normal text-ink-500">{actions.length} بخش</span>
+                </summary>
+                <div className="grid grid-cols-2 gap-2 border-t border-ink-100 p-3">
+                  {actions.map(({ page, title, description, icon: Icon, emphasis }) => <button key={page} type="button" onClick={() => onNavigate(page)} className={`group flex min-h-[86px] flex-col items-start rounded-lg border p-3 text-right transition hover:border-brand-300 hover:bg-brand-50 ${emphasis ? 'border-brand-200 bg-brand-50/60' : 'border-ink-100 bg-white'}`}>
+                    <span className="mb-2 grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon size={17}/></span>
+                    <span className="font-bold text-sm">{title}</span><span className="mt-0.5 text-[11px] leading-5 text-ink-600">{description}</span>
+                  </button>)}
+                </div>
+              </details>;
+            })}
           </div>
         </section>
 
