@@ -170,6 +170,17 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     }
   }
 
+  async function clearLetterHistory(letter: LetterRecord) {
+    if (profile.role !== 'admin' || busyId) return;
+    if (!window.confirm(`گردش اقدامات و ارجاع‌های نامه شماره ${letter.letter_no} حذف شود؟ متن نامه، پیوست‌ها و خود پرونده باقی می‌ماند؛ گزارش ممیزی حذف ثبت خواهد شد.`)) return;
+    setBusyId(letter.id);
+    const { error } = await supabase.rpc('clear_case_workflow_history', { p_module: 'secretariat', p_record_id: letter.id });
+    setBusyId(null);
+    if (error) { onNotify('پاک‌کردن گردش نامه انجام نشد؛ دسترسی مدیرکل سامانه بررسی شود.', 'error'); return; }
+    onNotify('گردش و ارجاع‌های نامه پاک شد؛ گزارش ممیزی حذف محفوظ است.');
+    void load();
+  }
+
   async function completeReferral(referral: ReferralRow) {
     setBusyId(referral.id);
     const { data, error } = await supabase.from('letter_referrals').update({
@@ -351,6 +362,11 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
                     <summary className="cursor-pointer text-xs font-bold text-ink-600">مشاهده گردش کامل دبیرخانه ({(workflowEvents.get(letter.id) ?? []).length} رویداد)</summary>
+                    {profile.role === 'admin' && ((workflowEvents.get(letter.id) ?? []).length > 0 || letterReferrals.length > 0) && (
+                      <button type="button" className="btn-tiny btn-tiny-danger mt-2" disabled={busyId === letter.id} onClick={() => void clearLetterHistory(letter)}>
+                        <Trash2 size={13} /> {busyId === letter.id ? 'در حال حذف…' : 'پاک‌کردن گردش و ارجاع‌های نامه'}
+                      </button>
+                    )}
                     <ol className="mt-3 flex flex-col gap-2 border-r-2 border-ink-100 pr-3">
                       {(workflowEvents.get(letter.id) ?? []).map(event => (
                         <li key={event.id} className="text-xs">

@@ -140,7 +140,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
                 {item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان صدور رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}
               </div>
             )}
-            <ReportActivity reportId={item.id} />
+            <ReportActivity reportId={item.id} profile={profile} />
             <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
             </label>
