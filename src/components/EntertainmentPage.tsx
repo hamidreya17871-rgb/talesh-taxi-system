@@ -60,29 +60,23 @@ export default function EntertainmentPage() {
 
       {active === 'tv' && (
         <section className="panel flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="flex items-center gap-2 font-bold"><Tv size={20} /> تلوبیون؛ پخش زنده شبکه‌ها</h3>
-              <p className="mt-1 text-sm text-ink-600">برای انتخاب شبکه‌های سراسری، استانی و تخصصی از سرویس رسمی تلوبیون استفاده کنید.</p>
-            </div>
-            <a className="btn btn-secondary" href="https://telewebion.com" target="_blank" rel="noopener noreferrer">
-              بازکردن تلوبیون <ExternalLink size={15} />
+          <div>
+            <h3 className="flex items-center gap-2 font-bold"><Tv size={20} /> پخش زنده شبکه‌های تلویزیونی</h3>
+            <p className="mt-1 text-sm leading-7 text-ink-600">برای پخش زنده، یکی از درگاه‌های پخش را باز کنید. این درگاه‌ها پخش‌کننده و فهرست شبکه‌ها را در صفحه خودشان اجرا می‌کنند.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <a className="rounded-xl border border-brand-200 bg-brand-50 p-4 transition hover:border-brand-400" href="https://sepehr.irib.ir/" target="_blank" rel="noopener noreferrer">
+              <span className="flex items-center justify-between gap-2 font-bold text-brand-900">سپهر صداوسیما <ExternalLink size={16}/></span>
+              <span className="mt-2 block text-sm leading-6 text-ink-700">درگاه پخش زنده شبکه‌های تلویزیونی و رادیویی صداوسیما</span>
+            </a>
+            <a className="rounded-xl border border-ink-200 bg-white p-4 transition hover:border-brand-300" href="https://telewebion.com/" target="_blank" rel="noopener noreferrer">
+              <span className="flex items-center justify-between gap-2 font-bold">تلوبیون <ExternalLink size={16}/></span>
+              <span className="mt-2 block text-sm leading-6 text-ink-600">انتخاب شبکه‌های سراسری، استانی و آرشیو برنامه‌ها</span>
             </a>
           </div>
-          <div className="overflow-hidden rounded-xl border border-ink-200 bg-black">
-            <iframe
-              title="تلوبیون - پخش زنده شبکه‌های تلویزیونی"
-              src="https://telewebion.com"
-              className="h-[min(72vh,760px)] min-h-[420px] w-full bg-white"
-              allow="autoplay; fullscreen; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          </div>
-          <p className="text-xs leading-6 text-ink-500">اگر تلوبیون به‌دلیل محدودیت مرورگر یا تنظیمات امنیتی سایت داخل این کادر نمایش داده نشد، دکمه «بازکردن تلوبیون» را بزنید. فهرست شبکه‌ها و امکان پخش زنده در خود سرویس تلوبیون ارائه می‌شود.</p>
+          <p className="text-xs leading-6 text-ink-500">پخش‌کننده بعضی سرویس‌ها اجازه نمایش داخل قاب سایت‌های دیگر را نمی‌دهد؛ به همین دلیل لینک مستقیم در مرورگر باز می‌شود تا محدودیت iframe مانع پخش نشود. فعال‌بودن هر شبکه به دسترس‌پذیری سرویس پخش بستگی دارد.</p>
         </section>
       )}
-
       {active === 'newspapers' && (
         <section className="flex flex-col gap-3">
           <div>
