@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Clock3 } from 'lucide-react';
+import { Clock3, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import ProfileAvatar from '@/components/ProfileAvatar';
+import type { Profile } from '@/lib/staff';
 
 type ActivityEvent = {
   id: number;
@@ -21,9 +22,11 @@ const ROLE_LABELS: Record<string, string> = {
   driver: 'راننده / بازرس خط',
 };
 
-export default function ReportActivity({ reportId }: { reportId: string }) {
+export default function ReportActivity({ reportId, profile }: { reportId: string; profile: Profile }) {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -37,13 +40,25 @@ export default function ReportActivity({ reportId }: { reportId: string }) {
     return () => { active = false; };
   }, [reportId]);
 
-  if (!loaded || events.length === 0) return null;
+  async function clearHistory() {
+    if (profile.role !== 'admin' || busy) return;
+    if (!window.confirm('تمام سابقه اقدامات این پرونده حذف شود؟ خود پرونده و مستندات آن باقی می‌ماند و گزارش ممیزیِ حذف ثبت خواهد شد.')) return;
+    setBusy(true); setNotice('');
+    const { error } = await supabase.rpc('clear_case_workflow_history', { p_module: 'inspection', p_record_id: reportId });
+    setBusy(false);
+    if (error) { setNotice('حذف سابقه انجام نشد؛ دسترسی مدیرکل سامانه بررسی شود.'); return; }
+    setEvents([]); setNotice('سابقه گردش پاک شد؛ گزارش ممیزی حذف محفوظ است.');
+  }
+
+  if (!loaded || (events.length === 0 && !notice)) return null;
 
   return (
     <div className="mt-2 rounded-xl border border-ink-100 bg-ink-50/70 p-3">
       <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-700">
         <Clock3 size={14} /> سابقه اقدامات و گردش پرونده
+        {profile.role === 'admin' && events.length > 0 && <button type="button" className="btn-tiny btn-tiny-danger mr-auto" disabled={busy} onClick={() => void clearHistory()}><Trash2 size={13} /> {busy ? 'در حال حذف…' : 'پاک‌کردن سابقه'}</button>}
       </div>
+      {notice && <p className="text-xs text-ink-600">{notice}</p>}
       <ol className="flex flex-col gap-3">
         {events.map(event => {
           const actorName = event.actor_name_snapshot || 'کاربر ثبت‌کننده';
