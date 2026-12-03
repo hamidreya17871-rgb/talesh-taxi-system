@@ -1,0 +1,178 @@
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { Bell, BookOpen, FileText, MessageSquare, Plus, RefreshCw, Trash2, Upload, ExternalLink } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import StaffMessagesPage from '@/components/StaffMessagesPage';
+import DriverMessagesPage from '@/components/DriverMessagesPage';
+import RecordsPage from '@/components/RecordsPage';
+import type { FleetRecord, EntityKey } from '@/lib/fleetConfig';
+import type { Profile } from '@/lib/staff';
+
+type Circular = { id: string; title: string; description: string | null; file_path: string; file_name: string; created_at: string };
+type Notification = { id: string; title: string; body: string; created_at: string; read_at: string | null };
+type Props = {
+  profile: Profile;
+  drivers: FleetRecord[];
+  reminders: FleetRecord[];
+  onCreateReminder: () => void;
+  onEditReminder: (record: FleetRecord) => void;
+  onDeleteReminder: (record: FleetRecord) => void;
+  onReviewReminder: (record: FleetRecord) => void;
+  onExportReminders: () => void;
+  onNotify: (message: string, kind?: 'success' | 'error') => void;
+};
+type Tab = 'announcements' | 'reminders' | 'circulars' | 'messages';
+
+export default function NotificationsPage(props: Props) {
+  const { profile, drivers, reminders, onNotify } = props;
+  const [tab, setTab] = useState<Tab>('announcements');
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [circulars, setCirculars] = useState<Circular[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const isSystemAdmin = profile.role === 'admin';
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [noticeResult, circularResult] = await Promise.all([
+      supabase.from('staff_notifications').select('id,title,body,created_at,read_at').order('created_at', { ascending: false }).limit(100),
+      supabase.from('organization_circulars').select('id,title,description,file_path,file_name,created_at').order('created_at', { ascending: false }),
+    ]);
+    if (!noticeResult.error) setNotifications((noticeResult.data ?? []) as Notification[]);
+    if (!circularResult.error) setCirculars((circularResult.data ?? []) as Circular[]);
+    if (noticeResult.error || circularResult.error) onNotify('بخشی از اطلاعات اعلان‌ها دریافت نشد؛ دوباره تلاش کنید.', 'error');
+    setLoading(false);
+  }, [onNotify]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function markRead(item: Notification) {
+    if (!item.read_at) {
+      const now = new Date().toISOString();
+      const { error } = await supabase.from('staff_notifications').update({ read_at: now }).eq('id', item.id);
+      if (!error) setNotifications(rows => rows.map(row => row.id === item.id ? { ...row, read_at: now } : row));
+    }
+  }
+
+  async function uploadCircular(event: ChangeEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim() || !file) {
+      onNotify('عنوان بخشنامه و فایل آن را انتخاب کنید.', 'error');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
+      onNotify('فقط فایل PDF یا تصویر JPG/PNG تا سقف ۱۵ مگابایت مجاز است.', 'error');
+      return;
+    }
+    setBusy(true);
+    const safeName = file.name.replace(/[^\w.\-\u0600-\u06FF]/g, '_');
+    const path = `${crypto.randomUUID()}-${safeName}`;
+    const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType: file.type, upsert: false });
+    if (upload.error) {
+      setBusy(false);
+      onNotify('بارگذاری فایل بخشنامه انجام نشد.', 'error');
+      return;
+    }
+    const insert = await supabase.from('organization_circulars').insert({
+      title: title.trim(), description: description.trim() || null, file_path: path, file_name: file.name,
+    });
+    if (insert.error) {
+      await supabase.storage.from('organization-circulars').remove([path]);
+      setBusy(false);
+      onNotify('ثبت بخشنامه انجام نشد؛ فایل بارگذاری‌شده پاک‌سازی شد.', 'error');
+      return;
+    }
+    setTitle('');
+    setDescription('');
+    setFile(null);
+    const input = document.getElementById('circular-file') as HTMLInputElement | null;
+    if (input) input.value = '';
+    setBusy(false);
+    onNotify('بخشنامه با موفقیت بارگذاری شد.');
+    void load();
+  }
+
+  async function openCircular(item: Circular) {
+    const { data, error } = await supabase.storage.from('organization-circulars').createSignedUrl(item.file_path, 300);
+    if (error || !data?.signedUrl) {
+      onNotify('بازکردن فایل بخشنامه ممکن نشد.', 'error');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  async function removeCircular(item: Circular) {
+    if (!window.confirm(`بخشنامه «${item.title}» حذف شود؟`)) return;
+    setBusy(true);
+    const { error } = await supabase.from('organization_circulars').delete().eq('id', item.id);
+    if (error) {
+      setBusy(false);
+      onNotify('حذف بخشنامه انجام نشد.', 'error');
+      return;
+    }
+    await supabase.storage.from('organization-circulars').remove([item.file_path]);
+    setBusy(false);
+    onNotify('بخشنامه حذف شد.');
+    void load();
+  }
+
+  const tabs: { key: Tab; label: string; icon: typeof Bell }[] = [
+    { key: 'announcements', label: 'اعلان‌ها', icon: Bell },
+    { key: 'reminders', label: 'یادآوری‌ها', icon: RefreshCw },
+    { key: 'circulars', label: 'بخشنامه‌ها', icon: BookOpen },
+    { key: 'messages', label: 'پیام‌ها', icon: MessageSquare },
+  ];
+
+  return <section className="flex flex-col gap-4" dir="rtl">
+    <header>
+      <h2 className="text-lg font-bold">اعلان‌ها، یادآوری‌ها و بخشنامه‌ها</h2>
+      <p className="mt-1 text-sm text-ink-600">اطلاعیه‌های سازمان، موعدهای پیگیری و بخشنامه‌های رسمی در یک صفحه مستقل</p>
+    </header>
+    <div className="flex flex-wrap gap-2 rounded-xl border border-ink-200 bg-white p-2">
+      {tabs.map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => setTab(key)}
+        className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${tab === key ? 'bg-brand-700 font-bold text-white' : 'text-ink-700 hover:bg-ink-50'}`}>
+        <Icon size={16}/>{label}
+      </button>)}
+    </div>
+
+    {tab === 'announcements' && <div className="flex flex-col gap-3">
+      <div className="flex justify-end"><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
+      {loading && notifications.length === 0 && <p className="py-10 text-center text-sm text-ink-500">در حال دریافت اعلان‌ها…</p>}
+      {!loading && notifications.length === 0 && <div className="panel text-center text-sm text-ink-500">اعلانی برای نمایش وجود ندارد.</div>}
+      {notifications.map(item => <article key={item.id} className={`panel flex flex-col gap-2 ${item.read_at ? '' : 'border-r-4 border-r-gold-400'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.title}</h3><time className="text-xs text-ink-500">{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
+        <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{item.body}</p>
+        {!item.read_at && <button type="button" className="btn-tiny self-start" onClick={() => void markRead(item)}>علامت‌گذاری به‌عنوان خوانده‌شده</button>}
+      </article>)}
+    </div>}
+
+    {tab === 'reminders' && <RecordsPage entity="reminders" records={reminders}
+      readOnly={profile.role === 'driver'}
+      onCreate={props.onCreateReminder} onEdit={props.onEditReminder} onDelete={props.onDeleteReminder}
+      onReview={props.onReviewReminder} onExport={props.onExportReminders}/>}
+
+    {tab === 'circulars' && <div className="flex flex-col gap-4">
+      {isSystemAdmin && <form className="panel flex flex-col gap-3" onSubmit={uploadCircular}>
+        <div className="flex items-center gap-2"><Upload size={18} className="text-brand-600"/><h3 className="font-bold">بارگذاری بخشنامه جدید</h3></div>
+        <label className="flex flex-col gap-1 text-sm">عنوان بخشنامه<input className="field-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required/></label>
+        <label className="flex flex-col gap-1 text-sm">توضیحات (اختیاری)<textarea className="field-input" rows={2} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}/></label>
+        <label className="flex flex-col gap-1 text-sm">فایل بخشنامه (PDF، JPG یا PNG)<input id="circular-file" className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
+        <button type="submit" className="btn self-start" disabled={busy}><Upload size={15}/>{busy ? 'در حال بارگذاری…' : 'بارگذاری و انتشار'}</button>
+      </form>}
+      <div className="flex items-center justify-between gap-2"><h3 className="font-bold">بخشنامه‌های منتشرشده</h3><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
+      {circulars.length === 0 && <div className="panel text-center text-sm text-ink-500">هنوز بخشنامه‌ای بارگذاری نشده است.</div>}
+      {circulars.map(item => <article key={item.id} className="panel flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3"><FileText size={22} className="shrink-0 text-brand-600"/><div className="min-w-0"><h4 className="font-bold">{item.title}</h4>{item.description && <p className="mt-1 text-sm text-ink-600">{item.description}</p>}<p className="mt-1 text-xs text-ink-500">{item.file_name} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</p></div></div>
+        <div className="flex shrink-0 gap-2"><button type="button" className="btn btn-secondary" onClick={() => void openCircular(item)}><ExternalLink size={14}/>مشاهده فایل</button>
+          {isSystemAdmin && <button type="button" className="btn-tiny btn-tiny-danger" disabled={busy} onClick={() => void removeCircular(item)}><Trash2 size={14}/>حذف</button>}
+        </div>
+      </article>)}
+    </div>}
+
+    {tab === 'messages' && (profile.role === 'driver'
+      ? <DriverMessagesPage driverId={profile.driver_id}/>
+      : <StaffMessagesPage drivers={drivers} canDelete={isSystemAdmin || profile.role === 'manager'} onNotify={onNotify}/>)}
+  </section>;
+}
