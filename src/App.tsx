@@ -20,9 +20,8 @@ import RecordFormModal from '@/components/RecordFormModal';
 import RecordsPage from '@/components/RecordsPage';
 import RegistrationsPage from '@/components/RegistrationsPage';
 import LeavePage from '@/components/LeavePage';
-import DriverMessagesPage from '@/components/DriverMessagesPage';
-import StaffMessagesPage from '@/components/StaffMessagesPage';
 import SecretariatPage from '@/components/SecretariatPage';
+import NotificationsPage from '@/components/NotificationsPage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
 import SettingsPage from '@/components/SettingsPage';
@@ -149,7 +148,6 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
-  const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [objectionReview, setObjectionReview] = useState<FleetRecord | null>(null);
@@ -383,39 +381,18 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'archive') return <ArchivePage profile={profile} onNotify={showToast} />;
-    if (page === 'messages' || page === 'reminders') {
-      const activeSection = page === 'reminders' ? 'reminders' : messageSection;
-      return (
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold">پیام‌ها و یادآوری‌ها</h2>
-              <p className="mt-1 text-sm text-ink-600">پیام‌ها، اعلان‌ها و پیگیری موعدها در یک کارتابل</p>
-            </div>
-            {profile.role !== 'driver' && (
-              <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
-                <button type="button" onClick={() => { setMessageSection('messages'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
-                <button type="button" onClick={() => { setMessageSection('reminders'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'reminders' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>یادآوری‌ها</button>
-              </div>
-            )}
-          </div>
-          {activeSection === 'reminders' && profile.role !== 'driver' ? (
-            <RecordsPage
-              entity="reminders"
-              records={data.reminders}
-              onCreate={() => setEditor({ entity: 'reminders', record: null })}
-              onEdit={record => setEditor({ entity: 'reminders', record })}
-              onDelete={record => void handleDelete('reminders', record)}
-              onReview={record => void handleReview('reminders', record)}
-              onExport={() => handleExport('reminders')}
-            />
-          ) : profile.role === 'driver' ? (
-            <DriverMessagesPage driverId={profile.driver_id} />
-          ) : (
-            <StaffMessagesPage drivers={data.drivers} canDelete={profile.role === 'manager' || profile.role === 'admin'} onNotify={showToast} />
-          )}
-        </section>
-      );
+    if (page === 'messages') {
+      return <NotificationsPage
+        profile={profile}
+        drivers={data.drivers}
+        reminders={data.reminders}
+        onCreateReminder={() => setEditor({ entity: 'reminders', record: null })}
+        onEditReminder={record => setEditor({ entity: 'reminders', record })}
+        onDeleteReminder={record => void handleDelete('reminders', record)}
+        onReviewReminder={record => void handleReview('reminders', record)}
+        onExportReminders={() => handleExport('reminders')}
+        onNotify={showToast}
+      />;
     }
     if (page === 'profile') return <ProfilePage profile={profile} />;
     if (page === 'settings') {
