@@ -283,13 +283,12 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   async function deleteDraft(row: Row) {
     if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) return;
     if (!window.confirm(`پیش‌نویس پروانه شماره «${String(row.number ?? 'بدون شماره')}» حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
-    const { error } = await supabase.from('licenses')
-      .delete()
-      .eq('id', row.id)
-      .in('permit_status', ['draft', 'rejected']);
-    const deleteResult = profile.role === 'admin' ? { error } : await supabase.from('licenses').delete().eq('id', row.id).eq('issued_by', profile.user_id).in('permit_status', ['draft', 'rejected']);
-    if (error || deleteResult.error) {
-      onNotify(`حذف پیش‌نویس انجام نشد: ${(error ?? deleteResult.error)?.message}`, 'error');
+    const deleteQuery = supabase.from('licenses').delete().eq('id', row.id).in('permit_status', ['draft', 'rejected']);
+    const { error } = profile.role === 'admin'
+      ? await deleteQuery
+      : await deleteQuery.eq('issued_by', profile.user_id);
+    if (error) {
+      onNotify(`حذف پیش‌نویس انجام نشد: ${error.message}`, 'error');
       return;
     }
     if (editing?.id === row.id) {
