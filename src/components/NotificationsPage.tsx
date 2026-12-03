@@ -28,6 +28,8 @@ export default function NotificationsPage(props: Props) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [circulars, setCirculars] = useState<Circular[]>([]);
   const [loading, setLoading] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const [circularError, setCircularError] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -40,9 +42,10 @@ export default function NotificationsPage(props: Props) {
       supabase.from('staff_notifications').select('id,title,body,created_at,read_at').order('created_at', { ascending: false }).limit(100),
       supabase.from('organization_circulars').select('id,title,description,file_path,file_name,created_at').order('created_at', { ascending: false }),
     ]);
-    if (!noticeResult.error) setNotifications((noticeResult.data ?? []) as Notification[]);
-    if (!circularResult.error) setCirculars((circularResult.data ?? []) as Circular[]);
-    if (noticeResult.error || circularResult.error) onNotify('بخشی از اطلاعات اعلان‌ها دریافت نشد؛ دوباره تلاش کنید.', 'error');
+    if (noticeResult.error) setNotificationError('دریافت اعلان‌ها انجام نشد؛ دسترسی جدول اعلان‌ها و اتصال سرور بررسی شود.');
+    else { setNotifications((noticeResult.data ?? []) as Notification[]); setNotificationError(''); }
+    if (circularResult.error) setCircularError('دریافت بخشنامه‌ها انجام نشد؛ ساختار پایگاه داده و دسترسی فایل‌ها بررسی شود.');
+    else { setCirculars((circularResult.data ?? []) as Circular[]); setCircularError(''); }
     setLoading(false);
   }, [onNotify]);
 
@@ -62,8 +65,9 @@ export default function NotificationsPage(props: Props) {
       onNotify('عنوان بخشنامه و فایل آن را انتخاب کنید.', 'error');
       return;
     }
-    if (file.size > 15 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
-      onNotify('فقط فایل PDF یا تصویر JPG/PNG تا سقف ۱۵ مگابایت مجاز است.', 'error');
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain'];
+    if (file.size > 40 * 1024 * 1024 || !allowedTypes.includes(file.type)) {
+      onNotify('فقط PDF، تصویر، فایل Word، Excel، PowerPoint یا متن تا سقف ۴۰ مگابایت مجاز است.', 'error');
       return;
     }
     setBusy(true);
@@ -139,6 +143,7 @@ export default function NotificationsPage(props: Props) {
 
     {tab === 'announcements' && <div className="flex flex-col gap-3">
       <div className="flex justify-end"><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
+      {notificationError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{notificationError}</p>}
       {loading && notifications.length === 0 && <p className="py-10 text-center text-sm text-ink-500">در حال دریافت اعلان‌ها…</p>}
       {!loading && notifications.length === 0 && <div className="panel text-center text-sm text-ink-500">اعلانی برای نمایش وجود ندارد.</div>}
       {notifications.map(item => <article key={item.id} className={`panel flex flex-col gap-2 ${item.read_at ? '' : 'border-r-4 border-r-gold-400'}`}>
@@ -158,11 +163,12 @@ export default function NotificationsPage(props: Props) {
         <div className="flex items-center gap-2"><Upload size={18} className="text-brand-600"/><h3 className="font-bold">بارگذاری بخشنامه جدید</h3></div>
         <label className="flex flex-col gap-1 text-sm">عنوان بخشنامه<input className="field-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required/></label>
         <label className="flex flex-col gap-1 text-sm">توضیحات (اختیاری)<textarea className="field-input" rows={2} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}/></label>
-        <label className="flex flex-col gap-1 text-sm">فایل بخشنامه (PDF، JPG یا PNG)<input id="circular-file" className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
+        <label className="flex flex-col gap-1 text-sm">فایل بخشنامه (PDF، JPG یا PNG)<input id="circular-file" className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
         <button type="submit" className="btn self-start" disabled={busy}><Upload size={15}/>{busy ? 'در حال بارگذاری…' : 'بارگذاری و انتشار'}</button>
       </form>}
       <div className="flex items-center justify-between gap-2"><h3 className="font-bold">بخشنامه‌های منتشرشده</h3><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
-      {circulars.length === 0 && <div className="panel text-center text-sm text-ink-500">هنوز بخشنامه‌ای بارگذاری نشده است.</div>}
+      {circularError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{circularError}</p>}
+      {!circularError && circulars.length === 0 && <div className="panel text-center text-sm text-ink-500">هنوز بخشنامه‌ای بارگذاری نشده است.</div>}
       {circulars.map(item => <article key={item.id} className="panel flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3"><FileText size={22} className="shrink-0 text-brand-600"/><div className="min-w-0"><h4 className="font-bold">{item.title}</h4>{item.description && <p className="mt-1 text-sm text-ink-600">{item.description}</p>}<p className="mt-1 text-xs text-ink-500">{item.file_name} · {new Date(item.created_at).toLocaleDateString('fa-IR')}</p></div></div>
         <div className="flex shrink-0 gap-2"><button type="button" className="btn btn-secondary" onClick={() => void openCircular(item)}><ExternalLink size={14}/>مشاهده فایل</button>
