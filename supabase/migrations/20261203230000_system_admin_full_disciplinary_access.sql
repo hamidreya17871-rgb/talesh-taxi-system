@@ -172,7 +172,7 @@ BEGIN
   IF OLD.report_source = 'گزارش حضوری'
      AND NEW.status = 'حذف‌شده'
      AND (
-       v_role = 'admin'
+       public.is_system_admin()
        OR (OLD.status = 'در حال بررسی' AND (
          v_role = 'manager'
          OR (v_role = 'expert' AND v_is_inspector AND NOT v_is_committee)
@@ -183,19 +183,19 @@ BEGIN
     END IF;
   ELSIF OLD.status = 'ارسال‌شده'
      AND NEW.status = 'دریافت توسط بازرس سازمان'
-     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR v_role = 'admin') THEN
+     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR public.is_system_admin()) THEN
     IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
       RAISE EXCEPTION 'Inspector receipt must be attributed to the signed-in reviewer';
     END IF;
   ELSIF OLD.status = 'دریافت توسط بازرس سازمان'
      AND NEW.status = 'در حال بررسی'
-     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR v_role = 'admin') THEN
+     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR public.is_system_admin()) THEN
     IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
       RAISE EXCEPTION 'Inspection start must be attributed to the signed-in reviewer';
     END IF;
   ELSIF OLD.status = 'در حال بررسی'
      AND NEW.status IN ('در انتظار تأیید سازش توسط مدیر','در انتظار دستور مدیر برای ارجاع')
-     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR v_role = 'admin') THEN
+     AND ((v_role IN ('manager','expert') AND NOT v_is_committee) OR public.is_system_admin()) THEN
     IF NEW.reviewed_by IS DISTINCT FROM auth.uid()
        OR NEW.reviewed_at IS NULL
        OR NEW.settlement_attempted_at IS NULL
@@ -220,7 +220,7 @@ BEGIN
     END IF;
   ELSIF OLD.status = 'ارجاع به کمیته انضباطی'
      AND NEW.status = 'رأی صادر شد - در انتظار تأیید مدیر'
-     AND (v_role = 'admin' OR (v_role = 'expert' AND v_is_committee)) THEN
+     AND (public.is_system_admin() OR (v_role = 'expert' AND v_is_committee)) THEN
     IF NEW.committee_decided_by IS DISTINCT FROM auth.uid()
        OR NEW.committee_decided_at IS NULL
        OR NEW.committee_decision IS NULL THEN
