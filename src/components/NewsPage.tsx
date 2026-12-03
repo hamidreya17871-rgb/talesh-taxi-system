@@ -5,8 +5,12 @@ import { supabase } from '@/lib/supabase';
 type Article = { title: string; link: string; description?: string; publishedAt?: string | null };
 
 const FEEDS = [
-  { label: 'اخبار ایران · ایرنا', provider: 'irna' },
-  { label: 'اخبار ایران · ایسنا', provider: 'isna' },
+  { label: 'ایرنا', provider: 'irna' },
+  { label: 'ایسنا', provider: 'isna' },
+  { label: 'مهر', provider: 'mehr' },
+  { label: 'باشگاه خبرنگاران', provider: 'yjc' },
+  { label: 'تابناک', provider: 'tabnak' },
+  { label: 'تسنیم', provider: 'tasnim' },
 ];
 
 function cleanText(value = '') {
