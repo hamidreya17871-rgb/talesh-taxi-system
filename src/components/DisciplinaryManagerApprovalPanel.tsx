@@ -22,6 +22,7 @@ type PendingCase = {
   accused_driver_id: string | null;
   driver_notified_at: string | null;
   committee_verdict_draft: string | null;
+  committee_minutes_draft: string | null;
 };
 type DriverOption = { id: string; name: string };
 
@@ -42,7 +43,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
-      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft')
+      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft')
       .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
     const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
@@ -135,6 +136,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
               <div className="rounded-lg bg-ink-50 p-3 text-sm">
                 <strong>رأی کمیته: {item.committee_decision}</strong>
                 {item.committee_note && <p className="mt-1 whitespace-pre-wrap">{item.committee_note}</p>}
+                {item.committee_minutes_draft && <p className="mt-2 whitespace-pre-wrap text-xs">صورت‌جلسه: {item.committee_minutes_draft}</p>}
                 {item.committee_verdict_draft && <p className="mt-2 whitespace-pre-wrap text-xs">متن رأی: {item.committee_verdict_draft}</p>}
                 {item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان صدور رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}
               </div>
