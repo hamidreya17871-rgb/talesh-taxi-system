@@ -46,7 +46,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function patchReport(report: Report, patch: Record<string, unknown>, successMessage: string) {
+  async function patchReport(report: Report, patch: Record<string, unknown>) {
     setBusyId(report.id);
     const { data, error: updateError } = await supabase.from('citizen_violation_reports')
       .update({ ...patch, reviewed_at: new Date().toISOString(), reviewed_by: profile.user_id })
@@ -62,7 +62,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
 
   async function sendToManager(report: Report) {
     if (!window.confirm('این گزارش برای بررسی و صدور دستور به مدیر ارسال شود؟')) return;
-    await patchReport(report, { status: 'ارسال به مدیر' }, 'گزارش به مدیر ارسال شد');
+    await patchReport(report, { status: 'ارسال به مدیر' });
   }
 
   async function issueInstruction(report: Report) {
@@ -77,13 +77,13 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
       manager_instruction: instruction,
       manager_directed_at: new Date().toISOString(),
       manager_directed_by: profile.user_id,
-    }, 'دستور مدیر ثبت شد و به بازرسی برگشت');
+    });
     if (ok) setInstructionDrafts(current => ({ ...current, [report.id]: '' }));
   }
 
   async function softDelete(report: Report) {
     if (!window.confirm('این گزارش از کارتابل فعال خارج شود؟ سابقه آن برای حفظ سوابق باقی می‌ماند.')) return;
-    await patchReport(report, { status: 'حذف‌شده', staff_note: 'خارج‌شده از کارتابل توسط بازرسی' }, 'گزارش بایگانی شد');
+    await patchReport(report, { status: 'حذف‌شده', staff_note: 'خارج‌شده از کارتابل توسط بازرسی' });
   }
 
   return (
@@ -135,11 +135,11 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
               {report.status === 'دستور مدیر صادر شد' && <p className="text-sm font-semibold text-brand-800">دستور مدیر دریافت شد؛ پس از اقدام، نتیجه رسیدگی را ثبت کنید.</p>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn" disabled={busyId === report.id || report.status === 'ارسال به مدیر'} onClick={() => void sendToManager(report)}><Send size={15} /> ارسال برای مدیر</button>
-                {INSPECTOR_ACTIONS.map(status => <button key={status} type="button" className="btn btn-secondary" disabled={busyId === report.id || report.status === status} onClick={() => void patchReport(report, { status }, 'وضعیت گزارش به‌روزرسانی شد')}>{status}</button>)}
+                {INSPECTOR_ACTIONS.map(status => <button key={status} type="button" className="btn btn-secondary" disabled={busyId === report.id || report.status === status} onClick={() => void patchReport(report, { status })}>{status}</button>)}
                 <button type="button" className="btn btn-secondary text-red-700" disabled={busyId === report.id} onClick={() => void softDelete(report)}>حذف از کارتابل</button>
               </div>
               <label className="flex flex-wrap items-center gap-2 text-xs text-ink-600" htmlFor={`citizen-report-${report.id}`}>وضعیت فعلی
-                <select id={`citizen-report-${report.id}`} value={report.status} disabled={busyId === report.id} onChange={event => void patchReport(report, { status: event.target.value }, 'وضعیت گزارش به‌روزرسانی شد')} className="field-input min-w-[180px]">
+                <select id={`citizen-report-${report.id}`} value={report.status} disabled={busyId === report.id} onChange={event => void patchReport(report, { status: event.target.value })} className="field-input min-w-[180px]">
                   {STATUSES.map(status => <option key={status}>{status}</option>)}
                 </select>
               </label>
