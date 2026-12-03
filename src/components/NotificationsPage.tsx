@@ -79,55 +79,63 @@ export default function NotificationsPage(props: Props) {
       return;
     }
     setBusy(true);
-    const safeName = file.name.replace(/[^\w.\-\u0600-\u06FF]/g, '_');
-    const path = `${crypto.randomUUID()}-${safeName}`;
-    const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType, upsert: false });
-    if (upload.error) {
+    let uploadedPath: string | null = null;
+    try {
+      const safeName = file.name.replace(/[^\\w.\\-\\u0600-\\u06FF]/g, '_');
+      const path = `${crypto.randomUUID()}-${safeName}`;
+      const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType, upsert: false });
+      if (upload.error) throw new Error(`بارگذاری فایل ناموفق بود: ${upload.error.message}`);
+      uploadedPath = path;
+      const insert = await supabase.from('organization_circulars').insert({
+        title: title.trim(), description: description.trim() || null, file_path: path, file_name: file.name,
+      }).select('id').single();
+      if (insert.error || !insert.data?.id) {
+        throw new Error(`ثبت مشخصات بخشنامه ناموفق بود: ${insert.error?.message ?? 'شناسه ثبت‌شده دریافت نشد'}`);
+      }
+      setTitle('');
+      setDescription('');
+      setFile(null);
+      const input = document.getElementById('circular-file') as HTMLInputElement | null;
+      if (input) input.value = '';
+      uploadedPath = null;
+      onNotify('بخشنامه با موفقیت بارگذاری شد.');
+      void load();
+    } catch (error) {
+      if (uploadedPath) await supabase.storage.from('organization-circulars').remove([uploadedPath]);
+      onNotify(error instanceof Error ? error.message : 'بارگذاری بخشنامه انجام نشد؛ اتصال و دسترسی مدیر را بررسی کنید.', 'error');
+    } finally {
       setBusy(false);
-      onNotify('بارگذاری فایل بخشنامه انجام نشد.', 'error');
-      return;
     }
-    const insert = await supabase.from('organization_circulars').insert({
-      title: title.trim(), description: description.trim() || null, file_path: path, file_name: file.name,
-    });
-    if (insert.error) {
-      await supabase.storage.from('organization-circulars').remove([path]);
-      setBusy(false);
-      onNotify('ثبت بخشنامه انجام نشد؛ فایل بارگذاری‌شده پاک‌سازی شد.', 'error');
-      return;
-    }
-    setTitle('');
-    setDescription('');
-    setFile(null);
-    const input = document.getElementById('circular-file') as HTMLInputElement | null;
-    if (input) input.value = '';
-    setBusy(false);
-    onNotify('بخشنامه با موفقیت بارگذاری شد.');
-    void load();
   }
 
   async function openCircular(item: Circular) {
     const { data, error } = await supabase.storage.from('organization-circulars').createSignedUrl(item.file_path, 300);
     if (error || !data?.signedUrl) {
-      onNotify('بازکردن فایل بخشنامه ممکن نشد.', 'error');
+      onNotify(`بازکردن فایل بخشنامه ممکن نشد: ${error?.message ?? 'نشانی فایل ایجاد نشد'}`, 'error');
       return;
     }
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
   }
 
   async function removeCircular(item: Circular) {
-    if (!window.confirm(`بخشنامه «${item.title}» حذف شود؟`)) return;
+    if (!isSystemAdmin || !window.confirm(`بخشنامه «${item.title}» حذف شود؟`)) return;
     setBusy(true);
-    const { error } = await supabase.from('organization_circulars').delete().eq('id', item.id);
-    if (error) {
+    try {
+      const { data, error } = await supabase.from('organization_circulars').delete().eq('id', item.id).select('id').maybeSingle();
+      if (error) throw new Error(`حذف بخشنامه از فهرست انجام نشد: ${error.message}`);
+      if (!data?.id) throw new Error('بخشنامه حذف نشد؛ دسترسی مدیر یا وضعیت پایگاه داده را بررسی کنید.');
+      const storageResult = await supabase.storage.from('organization-circulars').remove([item.file_path]);
+      if (storageResult.error) {
+        onNotify(`بخشنامه از فهرست حذف شد، اما پاک‌سازی فایل انجام نشد: ${storageResult.error.message}`, 'error');
+      } else {
+        onNotify('بخشنامه و فایل آن حذف شد.');
+      }
+      void load();
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'حذف بخشنامه انجام نشد.', 'error');
+    } finally {
       setBusy(false);
-      onNotify('حذف بخشنامه انجام نشد.', 'error');
-      return;
     }
-    await supabase.storage.from('organization-circulars').remove([item.file_path]);
-    setBusy(false);
-    onNotify('بخشنامه حذف شد.');
-    void load();
   }
 
   const tabs: { key: Tab; label: string; icon: typeof Bell }[] = [
