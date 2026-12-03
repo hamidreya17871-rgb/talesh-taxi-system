@@ -208,7 +208,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
 
   function startEdit(row: Row) {
     if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) {
-      onNotify('فقط صادرکننده همان پیش‌نویس مجاز به ویرایش آن است.', 'error');
+      onNotify('ویرایش این پیش‌نویس برای حساب شما مجاز نیست.', 'error');
       return;
     }
     setEditing(row);
@@ -300,7 +300,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   }
 
   async function submitForApproval(row: Row) {
-    if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
+    if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) return;
     const { error } = await supabase.rpc('submit_taxi_permit_for_approval', { p_license_id: row.id });
     if (error) { onNotify(error.message || 'ارسال برای تأیید مدیر انجام نشد.', 'error'); return; }
     onNotify('پروانه برای تأیید مدیر سازمان ارسال شد.');
