@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import StaffMessagesPage from '@/components/StaffMessagesPage';
 import DriverMessagesPage from '@/components/DriverMessagesPage';
 import RecordsPage from '@/components/RecordsPage';
-import type { FleetRecord, EntityKey } from '@/lib/fleetConfig';
+import type { FleetRecord } from '@/lib/fleetConfig';
 import type { Profile } from '@/lib/staff';
 
 type Circular = { id: string; title: string; description: string | null; file_path: string; file_name: string; created_at: string };
