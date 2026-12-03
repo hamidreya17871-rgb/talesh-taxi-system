@@ -68,6 +68,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
   const isManager = profile.role === 'manager';
+  const isSystemAdmin = profile.role === 'admin';
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
 
   const load = useCallback(async () => {
@@ -215,7 +216,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">دبیرخانه</h2>
-          <p className="mt-1 text-sm text-ink-600">{showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
+          <p className="mt-1 text-sm text-ink-600">{isSystemAdmin ? 'نمای نظارتی نامه‌های ورودی و خروجی؛ فقط مشاهده و چاپ' : showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
+          {isSystemAdmin && <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-6 text-blue-800">حساب مدیرکل سامانه در دبیرخانه دسترسی نظارتی دارد: مشاهده نامه‌ها، گردش کار و پیوست‌ها و چاپ مجاز است؛ ایجاد، ویرایش، ارجاع، حذف، بازیابی، بارگذاری و امضای نامه مجاز نیست.</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {profile.role !== 'driver' && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
@@ -224,7 +226,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
             <RefreshCw size={16} />
             به‌روزرسانی
           </button>
-          {!showArchived && !showClosedArchive && <button type="button" className="btn" onClick={() => setEditor(null)}>
+          {!isSystemAdmin && !showArchived && !showClosedArchive && <button type="button" className="btn" onClick={() => setEditor(null)}>
             <Plus size={16} />
             نامه جدید
           </button>}
@@ -330,7 +332,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   letterId={letter.id}
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
-                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canUpload={!isSystemAdmin && !showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                   canDelete={!showArchived && !showClosedArchive && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                 />
 
@@ -384,7 +386,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
+                            {!isSystemAdmin && !showArchived && !showClosedArchive && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
                               <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref)}>
                                 ثبت انجام
                               </button>
@@ -397,7 +399,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
+                  {!isSystemAdmin && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
                     <Pencil size={13} />
                     ویرایش
                   </button>}
@@ -446,13 +448,13 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
-                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
+                  {!isSystemAdmin && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
                       ارجاع
                     </button>
                   )}
-                  {showArchived && profile.role !== 'driver' && (
+                  {showArchived && !isSystemAdmin && profile.role !== 'driver' && (
                     <button type="button" className="btn-tiny" disabled={busyId === letter.id} onClick={() => void restore(letter)}>
                       <RotateCcw size={13} />
                       بازیابی نامه
@@ -464,7 +466,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف دائمی
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!isSystemAdmin && !showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
@@ -477,7 +479,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
         </div>
       )}
 
-      {editor !== undefined && (
+      {!isSystemAdmin && editor !== undefined && (
         <LetterFormModal
           letter={editor}
           onNotify={onNotify}
@@ -489,7 +491,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
         />
       )}
 
-      {referralLetter && (
+      {!isSystemAdmin && referralLetter && (
         <ReferralModal
           letter={referralLetter}
           staff={staff}
