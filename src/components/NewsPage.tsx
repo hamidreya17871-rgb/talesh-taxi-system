@@ -26,15 +26,37 @@ export default function NewsPage() {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
-      const endpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
+      const query = `?provider=${encodeURIComponent(FEEDS[activeFeed].provider)}`;
+      const localEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
         ? 'https://talesh-taxi-system.pages.dev/api/news'
-        : '/api/news';
-      const response = await fetch(`${endpoint}?provider=${encodeURIComponent(FEEDS[activeFeed].provider)}`, {
-        headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken },
-        cache: 'no-store',
-      });
+        : new URL('/api/news', window.location.href).toString();
+      const endpoints = [...new Set([
+        localEndpoint + query,
+        'https://feature-in-person-violations.talesh-taxi-system.pages.dev/api/news' + query,
+        'https://talesh-taxi-system.pages.dev/api/news' + query,
+      ])];
+      let response: Response | null = null;
+      let networkError: unknown = null;
+      for (const endpoint of endpoints) {
+        try {
+          response = await fetch(endpoint, {
+            headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken },
+            cache: 'no-store',
+          });
+          if (response.ok) break;
+          const errorPayload = await response.json().catch(() => ({})) as { error?: string };
+          if (response.status < 500) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
+          networkError = new Error(errorPayload.error || `سرویس خبر موقتاً در دسترس نیست (${response.status}).`);
+          response = null;
+        } catch (requestError) {
+          if (requestError instanceof Error && !/Failed to fetch|NetworkError|Load failed/i.test(requestError.message)) throw requestError;
+          networkError = requestError;
+          response = null;
+        }
+      }
+      if (!response) throw new Error(networkError instanceof Error ? networkError.message : 'اتصال به سرویس اخبار برقرار نشد.');
       const data = await response.json() as { items?: Article[]; error?: string };
-      if (!response.ok || !Array.isArray(data.items)) throw new Error(data.error || 'دریافت خبر انجام نشد.');
+      if (!Array.isArray(data.items)) throw new Error(data.error || 'پاسخ سرویس خبر معتبر نیست.');
       setArticles(data.items.slice(0, 25));
     } catch {
       setArticles([]);
