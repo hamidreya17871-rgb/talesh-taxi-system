@@ -182,6 +182,11 @@ export default function LoginPage() {
               </button>
             )}
             {mode === 'login' && (
+              <button type="button" className="btn btn-secondary w-full" onClick={() => { window.location.assign('/?citizens=1'); }}>
+                ورود به درگاه کامل خدمات شهروندان
+              </button>
+            )}
+            {mode === 'login' && (
               <button type="button" className="text-sm text-brand-700 underline-offset-4 hover:underline" onClick={() => switchMode('staff-register')}>
                 کارشناس هستید؟ ثبت‌نام کنید
               </button>
