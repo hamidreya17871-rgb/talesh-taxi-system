@@ -5,10 +5,13 @@ import { supabase } from '@/lib/supabase';
 type Station = { id: string; line_name: string; name: string; address: string | null; description: string | null; display_order: number };
 type PublicDriver = { id: string; name: string; plate: string | null; taxi_row_no: string | null };
 type FeedbackType = 'نظر' | 'انتقاد' | 'پیشنهاد';
+type PublicFeedback = { id: string; driver_id: string; rating: number; feedback_type: FeedbackType; message: string; created_at: string };
 
 export default function CitizenPortal() {
   const [stations, setStations] = useState<Station[]>([]);
   const [drivers, setDrivers] = useState<PublicDriver[]>([]);
+  const [publicFeedback, setPublicFeedback] = useState<PublicFeedback[]>([]);
+  const [feedbackError, setFeedbackError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [driverError, setDriverError] = useState('');
@@ -23,9 +26,10 @@ export default function CitizenPortal() {
   async function load() {
     setLoading(true);
     setError(false);
-    const [stationResult, driverResult] = await Promise.all([
+    const [stationResult, driverResult, feedbackResult] = await Promise.all([
       supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').order('display_order'),
       supabase.from('citizen_public_taxi_drivers').select('id,name,plate,taxi_row_no').order('taxi_row_no'),
+      supabase.from('citizen_driver_feedback').select('id,driver_id,rating,feedback_type,message,created_at').eq('status', 'تأییدشده').order('created_at', { ascending: false }).limit(300),
     ]);
     if (stationResult.error) setError(true);
     else setStations((stationResult.data ?? []) as Station[]);
@@ -35,6 +39,13 @@ export default function CitizenPortal() {
     } else {
       setDrivers((driverResult.data ?? []) as PublicDriver[]);
       setDriverError('');
+    }
+    if (feedbackResult.error) {
+      setPublicFeedback([]);
+      setFeedbackError('نمایش بازخوردهای تأییدشده فعلاً در دسترس نیست.');
+    } else {
+      setPublicFeedback((feedbackResult.data ?? []) as PublicFeedback[]);
+      setFeedbackError('');
     }
     setLoading(false);
   }
@@ -125,6 +136,31 @@ export default function CitizenPortal() {
             {feedbackMessage && <p className="rounded-lg bg-ink-50 p-3 text-sm text-ink-700">{feedbackMessage}</p>}
             <button type="submit" className="btn self-start" disabled={busy || drivers.length === 0}><Send size={15}/>{busy ? 'در حال ثبت…' : 'ثبت بازخورد'}</button>
           </form>
+        </section>
+        <section className="panel flex flex-col gap-3">
+          <div><h2 className="flex items-center gap-2 font-bold"><Star size={18} className="text-gold-500"/> امتیاز و نظرهای تأییدشده رانندگان</h2><p className="mt-1 text-sm leading-6 text-ink-600">فقط بازخوردهایی نمایش داده می‌شوند که پس از بررسی سازمان تأیید شده‌اند.</p></div>
+          {feedbackError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{feedbackError}</p>}
+          {!feedbackError && publicFeedback.length === 0 && <p className="text-sm text-ink-600">هنوز بازخورد تأییدشده‌ای برای نمایش وجود ندارد.</p>}
+          {drivers.filter(driver => publicFeedback.some(row => row.driver_id === driver.id)).map(driver => {
+            const rows = publicFeedback.filter(row => row.driver_id === driver.id);
+            const average = rows.reduce((sum, row) => sum + row.rating, 0) / rows.length;
+            return (
+              <article key={driver.id} className="rounded-xl border border-ink-100 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div><p className="font-bold">{driver.name}</p><p className="text-xs text-ink-500">ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</p></div>
+                  <p className="flex items-center gap-1 text-sm font-bold text-gold-600"><Star size={15} fill="currentColor"/>{average.toLocaleString('fa-IR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} از ۵ · {rows.length.toLocaleString('fa-IR')} نظر</p>
+                </div>
+                <div className="mt-3 flex flex-col gap-2">
+                  {rows.slice(0, 3).map(row => (
+                    <div key={row.id} className="rounded-lg bg-ink-50 p-3">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500"><span>{row.feedback_type} · {new Date(row.created_at).toLocaleDateString('fa-IR')}</span><span className="font-bold text-gold-600">{row.rating} از ۵ ★</span></div>
+                      <p className="whitespace-pre-wrap text-sm leading-7">{row.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
         </section>
         <a href="/report.html" className="btn flex items-center justify-center gap-2"><MessageSquare size={17}/>ثبت گزارش یا شکایت شهروندی</a>
         <p className="text-center text-xs text-ink-500">سازمان تاکسیرانی شهرداری تالش</p>
