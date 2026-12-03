@@ -35,6 +35,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Permit issuance and renewal workflow invariants
+        run: node scripts/verify-permit-workflow.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
@@ -66,3 +68,7 @@ jobs:
           curl --fail --silent --show-error -D /tmp/talesh-logo-headers.txt http://127.0.0.1:3000/talesh-taxi-logo.webp -o /tmp/talesh-logo.webp
           grep -qi '^content-type: image/webp' /tmp/talesh-logo-headers.txt
           test -s /tmp/talesh-logo.webp
+          # Official taxi permit template is a required release asset.
+          curl --fail --silent --show-error -D /tmp/talesh-permit-headers.txt http://127.0.0.1:3000/taxi-permit-template.jpg -o /tmp/talesh-permit-template.jpg
+          grep -qi '^content-type: image/jpeg' /tmp/talesh-permit-headers.txt
+          test -s /tmp/talesh-permit-template.jpg

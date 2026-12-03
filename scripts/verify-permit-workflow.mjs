@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const permit = await readFile(new URL('../src/components/TaxiPermitPage.tsx', import.meta.url), 'utf8');
+const renewal = await readFile(new URL('../src/components/PermitRenewalLetters.tsx', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261203120000_complete_taxi_permit_and_atomic_renewal.sql', import.meta.url), 'utf8');
+
+assert.ok(app.includes("import TaxiPermitPage from '@/components/TaxiPermitPage';"));
+assert.ok(app.includes("if (page === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true)))"));
+assert.ok(app.includes('<TaxiPermitPage profile={profile} onNotify={showToast} />'));
+assert.ok(permit.includes("const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true"));
+assert.ok(permit.includes("supabase.rpc('submit_taxi_permit_for_approval'"));
+assert.ok(permit.includes("supabase.rpc('decide_taxi_permit'"));
+assert.ok(permit.includes("supabase.rpc('void_taxi_permit'"));
+assert.ok(permit.includes("const TEMPLATE_URL = '/taxi-permit-template.jpg';"));
+assert.ok(renewal.includes("supabase.rpc('create_permit_renewal_draft'"));
+assert.ok(renewal.includes("supabase.rpc('submit_permit_renewal_for_manager'"));
+assert.ok(renewal.includes("supabase.rpc('finalize_permit_renewal'"));
+assert.ok(!/from\('permit_renewal_letters'\)\.(insert|update|delete)/.test(renewal));
+assert.ok(migration.includes("permit_status IS NULL OR permit_status IN ('draft','submitted','approved','rejected','voided')"));
+assert.ok(migration.includes('licenses_official_permit_required_fields_check'));
+assert.ok(migration.includes('licenses_official_permit_number_uidx'));
+assert.ok(!migration.includes("current_app_role() = 'admin'"), 'current_app_role maps system-admin to manager; admin checks must inspect profiles directly');
+assert.equal((migration.match(/SECURITY DEFINER/g) || []).length, 6);
+assert.equal((migration.match(/SET search_path = ''/g) || []).length, 6);
+assert.ok(migration.includes("admin_profile.role = 'admin'") && migration.includes("admin_profile.approval_status = 'approved'"));
+assert.ok(migration.includes("p.user_id = auth.uid() AND p.role = 'manager'") && migration.includes("p.approval_status = 'approved'"));
+assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.decide_taxi_permit(uuid,text,text) TO authenticated'));
+assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.decide_taxi_permit(uuid,text,text) FROM PUBLIC, anon'));
+assert.ok(migration.includes('v.id = public.licenses.vehicle_id AND v.driver_id = public.licenses.driver_id'));
+assert.ok(migration.includes("lower(btrim(l.number)) = lower(btrim(v_letter.renewed_permit_number))"));
+console.log('Taxi permit issuance, approval, renewal, access and migration invariants passed.');
