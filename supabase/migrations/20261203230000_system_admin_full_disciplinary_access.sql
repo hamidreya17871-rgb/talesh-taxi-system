@@ -1,7 +1,17 @@
 -- Give the system administrator complete access to every disciplinary workflow stage.
 -- Physical deletion of report rows remains disabled; removals continue through the audited workflow.
 
-GRANT SELECT, INSERT, UPDATE ON public.line_violation_reports TO authenticated;
+GRANT SELECT, INSERT ON public.line_violation_reports TO authenticated;
+GRANT UPDATE (
+  status, reviewed_by, reviewed_at, review_note,
+  settlement_note, settlement_attempted_at,
+  settlement_approved_by, settlement_approved_at, settlement_order_note,
+  referral_order_by, referral_order_at, referral_order_note,
+  committee_minutes_draft, committee_verdict_draft, committee_note,
+  committee_decision, committee_decided_by, committee_decided_at,
+  verdict_approved_by, verdict_approved_at, verdict_order_note,
+  accused_driver_id, driver_notified_at, driver_notified_by
+) ON public.line_violation_reports TO authenticated;
 DROP POLICY IF EXISTS system_admin_full_violation_access ON public.line_violation_reports;
 CREATE POLICY system_admin_full_violation_access
   ON public.line_violation_reports
@@ -17,7 +27,8 @@ CREATE POLICY system_admin_read_violation_events
   USING (public.current_app_role() = 'admin');
 
 -- Admin can manage all case documents and evidence, including files in the committee docket.
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.line_violation_report_documents TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.line_violation_report_documents TO authenticated;
+GRANT UPDATE (document_type) ON public.line_violation_report_documents TO authenticated;
 DROP POLICY IF EXISTS system_admin_full_violation_document_access ON public.line_violation_report_documents;
 CREATE POLICY system_admin_full_violation_document_access
   ON public.line_violation_report_documents
