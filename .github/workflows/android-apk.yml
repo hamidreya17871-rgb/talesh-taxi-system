@@ -65,9 +65,9 @@ jobs:
                   source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
                   path.write_text(source)
           PY
-          sed -i 's/versionCode 1/versionCode 20261201/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.12.01"/' android/app/build.gradle
-          grep -q 'versionCode 20261201' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 20261203/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2026.12.03"/' android/app/build.gradle
+          grep -q 'versionCode 20261203' android/app/build.gradle
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
