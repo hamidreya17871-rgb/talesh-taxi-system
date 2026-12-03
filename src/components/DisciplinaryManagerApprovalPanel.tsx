@@ -18,7 +18,12 @@ type PendingCase = {
   committee_decision: string | null;
   committee_note: string | null;
   committee_decided_at: string | null;
+  taxi_identifier: string;
+  accused_driver_id: string | null;
+  driver_notified_at: string | null;
+  committee_verdict_draft: string | null;
 };
+type DriverOption = { id: string; name: string };
 
 const PENDING = [
   'در انتظار تأیید سازش توسط مدیر',
@@ -29,21 +34,39 @@ const PENDING = [
 export default function DisciplinaryManagerApprovalPanel({ profile }: { profile: Profile }) {
   const [items, setItems] = useState<PendingCase[]>([]);
   const [orders, setOrders] = useState<Record<string, string>>({});
+  const [drivers, setDrivers] = useState<DriverOption[]>([]);
+  const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
-      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at')
-      .in('status', PENDING)
+      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft')
+      .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
-    if (queryError) { setError('دریافت کارتابل دستورهای مدیر انجام نشد.'); return; }
+    const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
+    if (queryError || driverError) { setError('دریافت کارتابل یا فهرست رانندگان انجام نشد.'); return; }
     setError('');
-    setItems((data ?? []) as PendingCase[]);
+    setItems(((data ?? []) as PendingCase[]).filter(item => item.status !== 'تأیید نهایی رأی' || !item.driver_notified_at));
+    setDrivers((driverRows ?? []) as DriverOption[]);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function notifyDriver(item: PendingCase) {
+    const driverId = selectedDrivers[item.id] || item.accused_driver_id || '';
+    if (!driverId) { setError('راننده متخلف را برای ابلاغ رأی انتخاب کنید.'); return; }
+    setBusyId(item.id); setError('');
+    const { error: notifyError } = await supabase.rpc('notify_driver_of_final_verdict', {
+      p_report_id: item.id,
+      p_driver_id: driverId,
+    });
+    setBusyId(null);
+    if (notifyError) { setError('ابلاغ رأی به راننده انجام نشد؛ وضعیت پرونده و دسترسی مدیر را بررسی کنید.'); return; }
+    setError('رأی به کارتابل راننده ابلاغ شد.');
+    await load();
+  }
 
   async function approve(item: PendingCase) {
     const order = orders[item.id]?.trim() ?? '';
@@ -112,6 +135,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
               <div className="rounded-lg bg-ink-50 p-3 text-sm">
                 <strong>رأی کمیته: {item.committee_decision}</strong>
                 {item.committee_note && <p className="mt-1 whitespace-pre-wrap">{item.committee_note}</p>}
+                {item.committee_verdict_draft && <p className="mt-2 whitespace-pre-wrap text-xs">متن رأی: {item.committee_verdict_draft}</p>}
                 {item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان صدور رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}
               </div>
             )}
@@ -119,9 +143,23 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
             <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
             </label>
-            <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void approve(item)}>
-              <CheckCheck size={15} /> {busyId === item.id ? 'در حال ثبت…' : action}
-            </button>
+            {item.status === 'تأیید نهایی رأی' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex min-w-[220px] flex-col gap-1 text-xs text-ink-600">انتخاب راننده برای ابلاغ رأی
+                  <select value={selectedDrivers[item.id] || item.accused_driver_id || ''} onChange={e => setSelectedDrivers(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
+                    <option value="">انتخاب راننده متخلف</option>
+                    {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn self-end" disabled={busyId === item.id} onClick={() => void notifyDriver(item)}>
+                  <CheckCheck size={15} /> {busyId === item.id ? 'در حال ابلاغ…' : 'ابلاغ رأی به راننده'}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void approve(item)}>
+                <CheckCheck size={15} /> {busyId === item.id ? 'در حال ثبت…' : action}
+              </button>
+            )}
           </article>
         );
       })}
