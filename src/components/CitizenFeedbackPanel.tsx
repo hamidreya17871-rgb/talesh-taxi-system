@@ -15,7 +15,7 @@ type Driver = { id: string; name: string | null };
 
 const STATUSES = ['دریافت‌شده', 'در حال بررسی', 'تأییدشده', 'ردشده'];
 
-export default function CitizenFeedbackPanel() {
+export default function CitizenFeedbackPanel({ userId }: { userId: string }) {
   const [rows, setRows] = useState<Feedback[]>([]);
   const [drivers, setDrivers] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -46,6 +46,7 @@ export default function CitizenFeedbackPanel() {
     const { error: updateError } = await supabase.from('citizen_driver_feedback').update({
       status,
       reviewed_at: new Date().toISOString(),
+      reviewed_by: userId,
     }).eq('id', row.id);
     if (updateError) {
       setError(updateError.message);
