@@ -14,6 +14,7 @@ import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerAp
 import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowActions';
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
 import AdministrativeWritingAssistant from '@/components/AdministrativeWritingAssistant';
+import OrganizationCirculars from '@/components/OrganizationCirculars';
 
 type Props = {
   profile: Profile;
@@ -211,6 +212,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
+      {profile.role === 'admin' && <OrganizationCirculars profile={profile} onNotify={onNotify} />}
       <AdministrativeWritingAssistant />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
