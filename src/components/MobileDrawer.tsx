@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, LogOut, Newspaper, UserCircle, X } from 'lucide-react';
+import { CalendarDays, LogOut, UserCircle, X } from 'lucide-react';
 import type { NavItem, PageKey } from '@/lib/fleetConfig';
 
 type Props = {
@@ -49,9 +49,7 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
   if (!open) return null;
 
   const profileItem = items.find(item => item.key === 'profile');
-  const entertainmentItem = items.find(item => item.key === 'entertainment');
-  const otherItems = items.filter(item => item.key !== 'profile' && item.key !== 'entertainment');
-  const isNewsActive = page === 'news';
+  const mainItems = items.filter(item => item.key !== 'profile' && item.key !== 'entertainment' && item.key !== 'news');
 
   function navigate(next: PageKey) {
     onNavigate(next);
@@ -75,7 +73,7 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
     <div className="fixed inset-0 z-40">
       <button type="button" aria-label="بستن منو" className="absolute inset-0 bg-ink-900/45" onClick={onClose} />
       <aside role="dialog" aria-modal="true" aria-label="منوی اصلی" dir="rtl"
-        className="absolute left-0 top-0 flex h-full w-[min(88vw,360px)] flex-col overflow-y-auto bg-brand-800 px-4 py-5 text-brand-50 shadow-2xl animate-pop-in">
+        className="absolute left-0 top-0 flex h-full w-[min(88vw,440px)] flex-col overflow-y-auto bg-brand-800 px-4 py-5 text-brand-50 shadow-2xl animate-pop-in">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/15 pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <img src="/talesh-taxi-logo.webp" alt="نشان سازمان تاکسیرانی تالش" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm" />
@@ -119,12 +117,7 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
         </section>
 
         <nav className="flex flex-col gap-1">
-          {entertainmentItem && <MenuButton item={entertainmentItem} />}
-          {otherItems.map(item => <MenuButton key={item.key} item={item} />)}
-          <button type="button" aria-current={isNewsActive ? 'page' : undefined} onClick={() => navigate('news')}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition ${isNewsActive ? 'bg-white/15 font-bold text-white' : 'text-brand-100 hover:bg-white/10'}`}>
-            <Newspaper size={18} /> اخبار روز
-          </button>
+          {mainItems.map(item => <MenuButton key={item.key} item={item} />)}
           <div className="my-2 border-t border-white/15" />
           <button type="button" onClick={() => { onClose(); onSignOut(); }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-red-100 transition hover:bg-red-500/20">
