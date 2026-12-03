@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Clapperboard, LogOut, MessageSquare, Newspaper, UserCircle, X } from 'lucide-react';
+import { CalendarDays, Clapperboard, LogOut, MessageSquare, Newspaper, UserCircle, X, type LucideIcon } from 'lucide-react';
 import type { PageKey } from '@/lib/fleetConfig';
 
 type Props = {
@@ -54,7 +54,7 @@ export default function MobileDrawer({ page, profileName, open, onNavigate, onSi
     onClose();
   }
 
-  function QuickButton({ target, label, icon: Icon }: { target: PageKey; label: string; icon: typeof UserCircle }) {
+  function QuickButton({ target, label, icon: Icon }: { target: PageKey; label: string; icon: LucideIcon }) {
     const active = page === target;
     return (
       <button type="button" aria-current={active ? 'page' : undefined}
@@ -114,7 +114,7 @@ export default function MobileDrawer({ page, profileName, open, onNavigate, onSi
         <nav className="flex flex-col gap-1" aria-label="میانبرهای دسترسی سریع">
           <QuickButton target="messages" label="پیام‌ها" icon={MessageSquare} />
           <QuickButton target="entertainment" label="سرگرمی" icon={Clapperboard} />
-          <QuickButton target="news" label="اخبار روز" icon={Newspaper as typeof UserCircle} />
+          <QuickButton target="news" label="اخبار روز" icon={Newspaper} />
           <div className="my-2 border-t border-white/15" />
           <button type="button" onClick={() => { onClose(); onSignOut(); }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-red-100 transition hover:bg-red-500/20">
