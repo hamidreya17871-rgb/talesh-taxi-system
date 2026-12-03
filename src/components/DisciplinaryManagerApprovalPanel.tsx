@@ -64,8 +64,8 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
     });
     setBusyId(null);
     if (notifyError) { setError('ابلاغ رأی به راننده انجام نشد؛ وضعیت پرونده و دسترسی مدیر را بررسی کنید.'); return; }
-    setError('رأی به کارتابل راننده ابلاغ شد.');
     await load();
+    setError('رأی به کارتابل راننده ابلاغ شد.');
   }
 
   async function approve(item: PendingCase) {
