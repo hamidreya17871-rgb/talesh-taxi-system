@@ -177,6 +177,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'inspection',
     'disciplinary',
     'secretariat',
+    'messages',
   ]);
   const items = roleItems.filter(item =>
     primaryNavigationKeys.has(item.key) &&
