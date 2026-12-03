@@ -170,11 +170,13 @@ BEGIN
   WHERE p.user_id = auth.uid();
 
   IF OLD.report_source = 'گزارش حضوری'
-     AND OLD.status = 'در حال بررسی'
      AND NEW.status = 'حذف‌شده'
      AND (
-       v_role IN ('manager','admin')
-       OR (v_role = 'expert' AND v_is_inspector AND NOT v_is_committee)
+       v_role = 'admin'
+       OR (OLD.status = 'در حال بررسی' AND (
+         v_role = 'manager'
+         OR (v_role = 'expert' AND v_is_inspector AND NOT v_is_committee)
+       ))
      ) THEN
     IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
       RAISE EXCEPTION 'Removal of an in-person report must be attributed to the signed-in reviewer';
@@ -239,3 +241,22 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+
+-- The system administrator may soft-remove an in-person report from any workflow stage.
+-- The event ledger remains intact; physical deletion is intentionally not granted.
+DROP POLICY IF EXISTS system_admin_remove_in_person_report_any_stage ON public.line_violation_reports;
+CREATE POLICY system_admin_remove_in_person_report_any_stage
+  ON public.line_violation_reports FOR UPDATE TO authenticated
+  USING (
+    public.is_system_admin()
+    AND report_source = 'گزارش حضوری'
+    AND status <> 'حذف‌شده'
+  )
+  WITH CHECK (
+    public.is_system_admin()
+    AND report_source = 'گزارش حضوری'
+    AND status = 'حذف‌شده'
+    AND reviewed_by = auth.uid()
+    AND reviewed_at IS NOT NULL
+  );
