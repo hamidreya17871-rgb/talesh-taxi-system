@@ -1,5 +1,5 @@
--- Permit managers to delete only attachments belonging to an active, unapproved letter.
--- This does not grant delete access to general archive files in the same bucket.
+-- Permit organization managers and system administrators to delete only attachments
+-- belonging to an active, unapproved letter. General archive files remain protected.
 DROP POLICY IF EXISTS manager_delete_unapproved_letter_attachments ON storage.objects;
 
 CREATE POLICY manager_delete_unapproved_letter_attachments
@@ -9,7 +9,7 @@ CREATE POLICY manager_delete_unapproved_letter_attachments
   USING (
     bucket_id = 'archive-documents'
     AND (storage.foldername(name))[1] = 'letters'
-    AND public.current_app_role() = 'manager'
+    AND public.current_app_role() IN ('manager', 'admin')
     AND EXISTS (
       SELECT 1
       FROM public.letter_attachments AS a
@@ -21,3 +21,10 @@ CREATE POLICY manager_delete_unapproved_letter_attachments
         AND l.status NOT IN ('امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه')
     )
   );
+
+DROP POLICY IF EXISTS letter_attachments_manager_delete ON public.letter_attachments;
+CREATE POLICY letter_attachments_manager_delete
+  ON public.letter_attachments
+  FOR DELETE
+  TO authenticated
+  USING (public.current_app_role() IN ('manager', 'admin'));
