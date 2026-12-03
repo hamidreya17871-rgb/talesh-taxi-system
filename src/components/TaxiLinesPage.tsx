@@ -6,7 +6,7 @@ import type { Profile } from '@/lib/staff';
 type TaxiLine = { id: string; name: string; code: string | null; description: string | null; is_active: boolean };
 type TaxiStation = { id: string; line_id: string; line_name: string; name: string; address: string | null; description: string | null; display_order: number; is_active: boolean };
 type Driver = { id: string; name: string };
-type Assignment = { id: string; driver_id: string; line_id: string; drivers?: { name: string } | null };
+type Assignment = { id: string; driver_id: string; line_id: string; drivers?: { name: string } | { name: string }[] | null };
 
 export default function TaxiLinesPage({ profile }: { profile: Profile }) {
   const canManage = profile.role === 'manager' || profile.role === 'admin';

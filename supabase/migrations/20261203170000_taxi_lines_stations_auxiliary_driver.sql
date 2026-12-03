@@ -32,7 +32,7 @@ create or replace view public.citizen_taxi_stations with (security_invoker = fal
 grant select on public.citizen_taxi_stations to anon, authenticated;
 -- Admin/system manager needs read access to the driver names used in assignment controls.
 drop policy if exists taxi_lines_admin_read_drivers on public.drivers;
-create policy taxi_lines_admin_read_drivers on public.drivers for select to authenticated using (current_app_role() = 'admin');
+create policy taxi_lines_admin_read_drivers on public.drivers for select to authenticated using (current_app_role() = 'manager');
 grant select, insert, update, delete on public.taxi_lines to authenticated;
 grant select, insert, update, delete on public.taxi_stations to authenticated;
 grant select, insert, update, delete on public.driver_line_assignments to authenticated;
