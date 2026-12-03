@@ -21,7 +21,7 @@ assert.ok(secretariat.includes("showArchived && profile.role === 'manager'"), 'P
 assert.ok(secretariat.includes("profile.role !== 'driver' && !isCommitteeOnly && !letter.manager_signed_at"), 'Committee-only staff must not receive upload controls');
 
 
-assert.match(migration, /l\\.manager_signed_at IS NULL[\\s\\S]*COALESCE\\(l\\.status, ''\\) NOT IN/, 'Attachment metadata must be rejected after a letter is signed, dispatched or closed');
-assert.match(migration, /DROP POLICY IF EXISTS staff_upload_archive_files ON storage\\.objects[\\s\\S]*COALESCE\\(\\(storage\\.foldername\\(name\\)\\)\\[1\\], ''\\) <> 'letters'[\\s\\S]*l\\.manager_signed_at IS NULL/, 'Direct Storage uploads must not bypass signed-letter immutability');
+assert.match(migration, /l\.manager_signed_at IS NULL[\s\S]*COALESCE\(l\.status, ''\) NOT IN/, 'Attachment metadata must be rejected after a letter is signed, dispatched or closed');
+assert.match(migration, /DROP POLICY IF EXISTS staff_upload_archive_files ON storage\.objects[\s\S]*COALESCE\(\(storage\.foldername\(name\)\)\[1\], ''\) <> 'letters'[\s\S]*l\.manager_signed_at IS NULL/, 'Direct Storage uploads must not bypass signed-letter immutability');
 
 console.log('Secretariat admin access and legal-action separation checks passed.');
