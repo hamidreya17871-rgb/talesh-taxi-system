@@ -32,7 +32,6 @@ export default function NewsPage() {
         : new URL('/api/news', window.location.href).toString();
       const endpoints = [...new Set([
         localEndpoint + query,
-        'https://feature-in-person-violations.talesh-taxi-system.pages.dev/api/news' + query,
         'https://talesh-taxi-system.pages.dev/api/news' + query,
       ])];
       let response: Response | null = null;
