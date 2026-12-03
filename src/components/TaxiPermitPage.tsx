@@ -189,6 +189,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       driver_first_name: 'راننده',
       driver_last_name: 'نمونه',
       father_name: 'نام پدر نمونه',
+      identity_number: '۱۲۳۴۵۶۷۸',
       national_code: '۰۰۰۰۰۰۰۰۰۰',
       birth_date: '1990-01-01',
       birth_place: 'تالش',
