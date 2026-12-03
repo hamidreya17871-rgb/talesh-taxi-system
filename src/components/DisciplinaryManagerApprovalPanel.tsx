@@ -18,7 +18,6 @@ type PendingCase = {
   committee_decision: string | null;
   committee_note: string | null;
   committee_decided_at: string | null;
-  taxi_identifier: string;
   accused_driver_id: string | null;
   driver_notified_at: string | null;
   committee_verdict_draft: string | null;
@@ -47,8 +46,8 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
       .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
     const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
-    if (queryError || driverError) { setError('دریافت کارتابل یا فهرست رانندگان انجام نشد.'); return; }
-    setError('');
+    if (queryError) { setError('دریافت کارتابل دستورهای مدیر انجام نشد.'); return; }
+    setError(driverError ? 'کارتابل دریافت شد؛ اما فهرست رانندگان برای ابلاغ رأی در دسترس نیست.' : '');
     setItems(((data ?? []) as PendingCase[]).filter(item => item.status !== 'تأیید نهایی رأی' || !item.driver_notified_at));
     setDrivers((driverRows ?? []) as DriverOption[]);
   }, []);
