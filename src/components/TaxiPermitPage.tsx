@@ -207,7 +207,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   }
 
   function startEdit(row: Row) {
-    if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) {
+    if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) {
       onNotify('فقط صادرکننده همان پیش‌نویس مجاز به ویرایش آن است.', 'error');
       return;
     }
@@ -251,7 +251,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       permit_status: 'draft',
       replaces_license_id: replacing?.id ?? editing?.replaces_license_id ?? null,
       rejection_reason: null,
-      issued_by: profile.user_id,
+      issued_by: editing?.issued_by ?? profile.user_id,
       father_name: draft.father_name.trim() || null,
       birth_date: draft.birth_date || null,
       birth_place: draft.birth_place.trim() || null,
@@ -264,7 +264,9 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
       notes: draft.notes.trim() || null,
     };
     const result = editing
-      ? await supabase.from('licenses').update(payload).eq('id', editing.id).eq('issued_by', profile.user_id).in('permit_status', ['draft', 'rejected']).select('*').single()
+      ? await (profile.role === 'admin'
+          ? supabase.from('licenses').update(payload).eq('id', editing.id).in('permit_status', ['draft', 'rejected']).select('*').single()
+          : supabase.from('licenses').update(payload).eq('id', editing.id).eq('issued_by', profile.user_id).in('permit_status', ['draft', 'rejected']).select('*').single())
       : await supabase.from('licenses').insert(payload).select('*').single();
     setSaving(false);
     if (result.error || !result.data) {
@@ -279,15 +281,15 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
   }
 
   async function deleteDraft(row: Row) {
-    if (!canIssue || row.issued_by !== profile.user_id || !['draft', 'rejected'].includes(row.permit_status)) return;
+    if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) return;
     if (!window.confirm(`پیش‌نویس پروانه شماره «${String(row.number ?? 'بدون شماره')}» حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
     const { error } = await supabase.from('licenses')
       .delete()
       .eq('id', row.id)
-      .eq('issued_by', profile.user_id)
       .in('permit_status', ['draft', 'rejected']);
-    if (error) {
-      onNotify(`حذف پیش‌نویس انجام نشد: ${error.message}`, 'error');
+    const deleteResult = profile.role === 'admin' ? { error } : await supabase.from('licenses').delete().eq('id', row.id).eq('issued_by', profile.user_id).in('permit_status', ['draft', 'rejected']);
+    if (error || deleteResult.error) {
+      onNotify(`حذف پیش‌نویس انجام نشد: ${(error ?? deleteResult.error)?.message}`, 'error');
       return;
     }
     if (editing?.id === row.id) {
@@ -424,7 +426,7 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     if (!openLetterPrintWindow(html)) onNotify('صفحه چاپ سابقه باز نشد. دوباره تلاش کنید.', 'error');
   }
 
-  const editable = rows.filter(row => row.issued_by === profile.user_id && ['draft','rejected'].includes(row.permit_status));
+  const editable = rows.filter(row => (profile.role === 'admin' || row.issued_by === profile.user_id) && ['draft','rejected'].includes(row.permit_status));
   const waiting = rows.filter(row => row.permit_status === 'submitted');
   const approved = rows.filter(row => row.permit_status === 'approved');
   const voided = rows.filter(row => row.permit_status === 'voided');
