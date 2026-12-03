@@ -28,7 +28,7 @@ const quickActions: { page: PageKey; title: string; description: string; icon: t
   { page: 'vehicles', title: 'خودروها', description: 'مشاهده و مدیریت ناوگان', icon: Car },
   { page: 'licenses', title: 'صدور پروانه', description: 'پروانه‌ها و مدارک تمدید', icon: BadgeCheck },
   { page: 'violations', title: 'کمیته انضباطی', description: 'سوابق تخلفات و رسیدگی‌ها', icon: Flag },
-  { page: 'messages', title: 'پیام‌ها و یادآوری‌ها', description: 'اعلان‌ها و پیگیری موعدها', icon: MessageSquare },
+  { page: 'messages', title: 'اعلان‌ها، یادآوری‌ها و بخشنامه‌ها', description: 'یک پنجره یکپارچه برای اطلاعیه‌ها و موعدهای مهم', icon: MessageSquare },
   { page: 'secretariat', title: 'دبیرخانه', description: 'ثبت و پیگیری مکاتبات اداری', icon: FileText },
   { page: 'archive', title: 'بایگانی', description: 'دسترسی به اسناد و سوابق', icon: Archive },
   { page: 'profile', title: 'پروفایل من', description: 'مشاهده اطلاعات حساب کاربری', icon: UserCircle },
