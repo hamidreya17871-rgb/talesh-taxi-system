@@ -238,6 +238,33 @@ CREATE POLICY staff_delete_licenses ON public.licenses
     AND public.current_app_role() = 'manager'
   );
 
+-- Drivers may only create or edit their legacy document uploads. They cannot
+-- set permit workflow states or impersonate an administrative issuer.
+DROP POLICY IF EXISTS driver_insert_own_license ON public.licenses;
+CREATE POLICY driver_insert_own_license ON public.licenses
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    driver_id = public.current_driver_id()
+    AND file_path IS NOT NULL
+    AND status = 'در حال بررسی'
+    AND permit_status IS NULL
+  );
+
+DROP POLICY IF EXISTS driver_update_own_pending_license ON public.licenses;
+CREATE POLICY driver_update_own_pending_license ON public.licenses
+  FOR UPDATE TO authenticated
+  USING (
+    driver_id = public.current_driver_id()
+    AND status = 'در حال بررسی'
+    AND permit_status IS NULL
+  )
+  WITH CHECK (
+    driver_id = public.current_driver_id()
+    AND status = 'در حال بررسی'
+    AND file_path IS NOT NULL
+    AND permit_status IS NULL
+  );
+
 -- Legacy managers retain edit access to old rows only; no permit workflow row
 -- can be changed outside the state-machine RPCs.
 DROP POLICY IF EXISTS manager_update_legacy_licenses ON public.licenses;
