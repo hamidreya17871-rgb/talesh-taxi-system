@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle } from 'lucide-react';
+import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, UserCircle } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DashboardStats from '@/components/DashboardStats';
 import DailyInformationPanel from '@/components/DailyInformationPanel';
@@ -28,19 +28,18 @@ const quickActions: { page: PageKey; title: string; description: string; icon: t
   { page: 'vehicles', title: 'خودروها', description: 'مشاهده و مدیریت ناوگان', icon: Car },
   { page: 'licenses', title: 'صدور پروانه', description: 'پروانه‌ها و مدارک تمدید', icon: BadgeCheck },
   { page: 'violations', title: 'کمیته انضباطی', description: 'سوابق تخلفات و رسیدگی‌ها', icon: Flag },
-  { page: 'messages', title: 'پیام‌ها و یادآوری‌ها', description: 'اعلان‌ها و پیگیری موعدها', icon: MessageSquare },
+  { page: 'messages', title: 'اعلان‌ها، یادآوری‌ها و بخشنامه‌ها', description: 'یک پنجره یکپارچه برای اطلاعیه‌ها و موعدهای مهم', icon: MessageSquare },
   { page: 'secretariat', title: 'دبیرخانه', description: 'ثبت و پیگیری مکاتبات اداری', icon: FileText },
   { page: 'archive', title: 'بایگانی', description: 'دسترسی به اسناد و سوابق', icon: Archive },
   { page: 'profile', title: 'پروفایل من', description: 'مشاهده اطلاعات حساب کاربری', icon: UserCircle },
   { page: 'users', title: 'مدیریت کاربران', description: 'مدیریت حساب‌ها و دسترسی‌ها', icon: UserCog },
   { page: 'settings', title: 'پشتیبان‌گیری', description: 'تهیه و بازیابی نسخه پشتیبان', icon: Settings },
-  { page: 'reminders', title: 'یادآوری‌ها', description: 'موعدهای مهم سازمان', icon: Bell },
 ];
 
 const quickActionGroups = [
  { title: 'ناوگان و رانندگان', pages: ['requests','drivers','vehicles','licenses'] },
  { title: 'نظارت و رسیدگی', pages: ['violations'] },
- { title: 'امور اداری', pages: ['leave','messages','secretariat','archive','reminders'] },
+ { title: 'امور اداری', pages: ['leave','messages','secretariat','archive'] },
  { title: 'مدیریت سامانه', pages: ['users','settings'] },
 ];
 const LEAVE_LOAD_ERROR = 'اطلاعات مرخصی‌ها دریافت نشد.';

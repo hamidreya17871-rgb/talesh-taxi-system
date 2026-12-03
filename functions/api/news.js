@@ -1,5 +1,5 @@
 const PROVIDERS = {
-  irna: { label: 'ایرنا', url: 'https://www.irna.ir/rss', host: 'www.irna.ir' },
+  irna: { label: 'ایرنا', urls: ['https://www.irna.ir/rss/tp/1018', 'https://www.irna.ir/rss'], host: 'www.irna.ir' },
   isna: { label: 'ایسنا', url: 'https://www.isna.ir/rss', host: 'www.isna.ir' },
   mehr: { label: 'مهر', url: 'https://www.mehrnews.com/rss', host: 'www.mehrnews.com' },
 };
@@ -115,29 +115,34 @@ function isSafeHttpsUrl(value) {
 async function fetchPublicText(value, accept) {
   if (!isSafeHttpsUrl(value)) throw new Error('نشانی منبع باید HTTPS و متعلق به یک میزبان عمومی معتبر باشد');
   const initial = new URL(value);
-  const headers = { Accept: accept, 'User-Agent': 'TaleshTaxiNews/2.0' };
-  let response = await fetch(initial.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
-  if (response.status >= 300 && response.status < 400) {
+  const headers = { Accept: accept, 'User-Agent': 'TaleshTaxiNews/2.1' };
+  let current = initial;
+  let response = null;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    response = await fetch(current.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
+    if (response.status < 300 || response.status >= 400) break;
     const location = response.headers.get('Location');
-    if (!location) throw new Error('تغییر مسیر منبع نامعتبر است');
-    const redirected = new URL(location, initial);
+    if (!location || hop === 3) throw new Error('تغییر مسیر منبع خبری کامل نشد');
+    const redirected = new URL(location, current);
     if (!isSafeHttpsUrl(redirected.href) || redirected.hostname !== initial.hostname) {
       throw new Error('تغییر مسیر به میزبان دیگر مجاز نیست');
     }
-    response = await fetch(redirected.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
+    current = redirected;
   }
-  if (!response.ok || (response.status >= 300 && response.status < 400)) throw new Error('منبع خبر پاسخ معتبر نداد');
+  if (!response || !response.ok || (response.status >= 300 && response.status < 400)) throw new Error('منبع خبر پاسخ معتبر نداد');
   const length = Number(response.headers.get('content-length') || 0);
   if (length > 1500000) throw new Error('حجم منبع خبر بیش از حد مجاز است');
   const body = await response.text();
   if (body.length > 1500000) throw new Error('حجم منبع خبر بیش از حد مجاز است');
   return body;
 }
+function hasPersianText(value) { return /[\u0600-\u06FF]/.test(String(value || '')); }
 function parseItems(xml, feedUrl, allowedHost = null) {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].slice(0, 12);
   return blocks.map(([raw]) => {
     const title = readTag(raw, 'title');
-    const description = (readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content')).slice(0, 360);
+    const rawDescription = readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content');
+    const description = hasPersianText(rawDescription) ? rawDescription.slice(0, 360) : '';
     let href = readTag(raw, 'link');
     if (!href) href = raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] ?? '';
     let link = '';
@@ -148,7 +153,7 @@ function parseItems(xml, feedUrl, allowedHost = null) {
     const published = readTag(raw, 'pubDate') || readTag(raw, 'published') || readTag(raw, 'updated');
     const parsedDate = published ? new Date(published) : null;
     return { title: title.slice(0, 240), link, publishedAt: parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : null, description };
-  }).filter(item => item.title && item.link);
+  }).filter(item => item.title && item.link && hasPersianText(item.title));
 }
 function parseEitaaItems(html, channel) {
   const wraps = [...html.matchAll(/<div\b(?=[^>]*class=["'][^"']*js-widget_message_wrap)[^>]*>([\s\S]*?)(?=<div\b(?=[^>]*class=["'][^"']*js-widget_message_wrap)|$)/gi)].slice(0, 12);
@@ -164,7 +169,7 @@ function parseEitaaItems(html, channel) {
       link: postId ? 'https://eitaa.com/' + channel + '/' + encodeURIComponent(postId) : 'https://eitaa.com/' + channel,
       publishedAt: parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : null,
     };
-  }).filter(item => item.description || item.link);
+  }).filter(item => hasPersianText(item.title) && (item.description || item.link));
 }
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
@@ -199,13 +204,29 @@ export async function onRequestGet({ request }) {
     } else if (source) {
       return json({ error: 'نوع منبع خبری پشتیبانی نمی‌شود' }, 400);
     } else {
-      const provider = PROVIDERS[providerId];
-      if (!provider) return json({ error: 'منبع خبر نامعتبر است' }, 400);
-      const xml = await fetchPublicText(provider.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
-      items = parseItems(xml, provider.url, provider.host);
-      label = provider.label;
+      if (!PROVIDERS[providerId]) return json({ error: 'منبع خبر نامعتبر است' }, 400);
+      const providerOrder = [providerId, ...Object.keys(PROVIDERS).filter(id => id !== providerId)];
+      let lastProviderError = null;
+      for (const candidateId of providerOrder) {
+        const candidate = PROVIDERS[candidateId];
+        for (const feedUrl of (candidate.urls || [candidate.url])) {
+          try {
+            const xml = await fetchPublicText(feedUrl, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
+            const candidateItems = parseItems(xml, feedUrl, candidate.host);
+            if (candidateItems.length) {
+              items = candidateItems;
+              label = candidate.label;
+              break;
+            }
+          } catch (error) {
+            lastProviderError = error;
+          }
+        }
+        if (items.length) break;
+      }
+      if (!items.length && lastProviderError) throw lastProviderError;
     }
-    if (!items.length) return json({ error: 'منبع در دسترس است، اما خبر قابل‌خواندنی در آن پیدا نشد' }, 502);
+    if (!items.length) return json({ error: 'در حال حاضر خبر فارسی از خبرگزاری‌ها دریافت نشد؛ چند دقیقه دیگر دوباره تلاش کنید.' }, 502);
     const result = json({ provider: providerId, providerLabel: label, updatedAt: new Date().toISOString(), items }, 200, {
       'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
     });
