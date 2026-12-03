@@ -159,7 +159,10 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       setNewsErrorText('');
     } catch (error) {
       setNewsError(true);
-      setNewsErrorText(error instanceof Error ? error.message : 'دریافت خبر موقتاً ممکن نیست.');
+      const message = error instanceof Error ? error.message : '';
+      setNewsErrorText(/Failed to fetch|NetworkError|Load failed/i.test(message)
+        ? 'اتصال به سرویس اخبار برقرار نشد؛ اینترنت یا دسترسی مرورگر به سرویس اخبار را بررسی کنید.'
+        : message || 'دریافت خبر موقتاً ممکن نیست.');
     }
   }, [newsEndpoint, sources]);
 
