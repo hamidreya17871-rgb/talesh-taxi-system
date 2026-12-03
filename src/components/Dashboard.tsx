@@ -34,13 +34,12 @@ const quickActions: { page: PageKey; title: string; description: string; icon: t
   { page: 'profile', title: 'پروفایل من', description: 'مشاهده اطلاعات حساب کاربری', icon: UserCircle },
   { page: 'users', title: 'مدیریت کاربران', description: 'مدیریت حساب‌ها و دسترسی‌ها', icon: UserCog },
   { page: 'settings', title: 'پشتیبان‌گیری', description: 'تهیه و بازیابی نسخه پشتیبان', icon: Settings },
-  { page: 'reminders', title: 'یادآوری‌ها', description: 'موعدهای مهم سازمان', icon: Bell },
 ];
 
 const quickActionGroups = [
  { title: 'ناوگان و رانندگان', pages: ['requests','drivers','vehicles','licenses'] },
  { title: 'نظارت و رسیدگی', pages: ['violations'] },
- { title: 'امور اداری', pages: ['leave','messages','secretariat','archive','reminders'] },
+ { title: 'امور اداری', pages: ['leave','messages','secretariat','archive'] },
  { title: 'مدیریت سامانه', pages: ['users','settings'] },
 ];
 const LEAVE_LOAD_ERROR = 'اطلاعات مرخصی‌ها دریافت نشد.';
