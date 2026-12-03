@@ -200,13 +200,26 @@ export async function onRequestGet({ request }) {
     } else if (source) {
       return json({ error: 'نوع منبع خبری پشتیبانی نمی‌شود' }, 400);
     } else {
-      const provider = PROVIDERS[providerId];
-      if (!provider) return json({ error: 'منبع خبر نامعتبر است' }, 400);
-      const xml = await fetchPublicText(provider.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
-      items = parseItems(xml, provider.url, provider.host);
-      label = provider.label;
+      if (!PROVIDERS[providerId]) return json({ error: 'منبع خبر نامعتبر است' }, 400);
+      const providerOrder = [providerId, ...Object.keys(PROVIDERS).filter(id => id !== providerId)];
+      let lastProviderError = null;
+      for (const candidateId of providerOrder) {
+        const candidate = PROVIDERS[candidateId];
+        try {
+          const xml = await fetchPublicText(candidate.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
+          const candidateItems = parseItems(xml, candidate.url, candidate.host);
+          if (candidateItems.length) {
+            items = candidateItems;
+            label = candidate.label;
+            break;
+          }
+        } catch (error) {
+          lastProviderError = error;
+        }
+      }
+      if (!items.length && lastProviderError) throw lastProviderError;
     }
-    if (!items.length) return json({ error: 'در منبع انتخاب‌شده خبر فارسی قابل‌نمایشی پیدا نشد؛ منبع فارسی دیگری انتخاب کنید.' }, 502);
+    if (!items.length) return json({ error: 'در حال حاضر خبر فارسی از خبرگزاری‌ها دریافت نشد؛ چند دقیقه دیگر دوباره تلاش کنید.' }, 502);
     const result = json({ provider: providerId, providerLabel: label, updatedAt: new Date().toISOString(), items }, 200, {
       'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
     });
