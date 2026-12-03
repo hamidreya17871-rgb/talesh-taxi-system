@@ -61,7 +61,8 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
     const { data, error: queryError } = await query;
     if (queryError) { setError('دریافت گزارش‌ها انجام نشد.'); return; }
     setError('');
-    setReports((data ?? []) as Report[]);
+    const visibleReports = (data ?? []) as Report[];
+    setReports(mode === 'driver' ? visibleReports.filter(report => report.status !== 'حذف‌شده') : visibleReports);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
