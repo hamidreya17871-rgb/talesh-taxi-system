@@ -4,9 +4,12 @@ import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
   ARCHIVE_CATEGORY_LABELS,
+  ARCHIVE_DOCUMENT_TYPES,
+  ARCHIVE_DOCUMENT_TYPE_LABELS,
   archiveFileExtension,
   validateArchiveFile,
   type ArchiveCategory,
+  type ArchiveDocumentType,
 } from '@/lib/archive';
 import { supabase } from '@/lib/supabase';
 
@@ -27,6 +30,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
   const [category, setCategory] = useState<ArchiveCategory>(defaultCategory);
   const [ownerId, setOwnerId] = useState('');
   const [title, setTitle] = useState('');
+  const [documentType, setDocumentType] = useState<ArchiveDocumentType>('other');
   const [file, setFile] = useState<File | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,6 +92,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
       file_path: filePath,
       file_name: file.name,
       mime_type: file.type,
+      document_type: documentType,
     });
     if (saveError) {
       await supabase.storage.from(ARCHIVE_BUCKET).remove([filePath]);
@@ -135,6 +140,13 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="archive-title" className="text-xs text-ink-600">عنوان مدرک</label>
             <input id="archive-title" type="text" value={title} onChange={e => setTitle(e.target.value)} className="field-input" />
+          </div>
+
+          <div className="flex flex-col gap-[7px]">
+            <label htmlFor="archive-document-type" className="text-xs text-ink-600">نوع سند</label>
+            <select id="archive-document-type" value={documentType} onChange={e => setDocumentType(e.target.value as ArchiveDocumentType)} className="field-input">
+              {ARCHIVE_DOCUMENT_TYPES.map(item => <option key={item} value={item}>{ARCHIVE_DOCUMENT_TYPE_LABELS[item]}</option>)}
+            </select>
           </div>
 
           <div className="flex flex-col gap-[7px]">
