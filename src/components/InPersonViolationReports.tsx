@@ -155,15 +155,18 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
   }
 
   async function deleteCase(item: InPersonCase) {
-    if (!window.confirm(`گزارش حضوری «${item.violation_type}» حذف شود؟ این کار فقط پیش از ارجاع به مدیر ممکن است.`)) return;
+    if (!window.confirm(`گزارش حضوری «${item.violation_type}» حذف شود؟ سابقه پرونده برای حسابرسی حفظ می‌شود.`)) return;
     setBusy(true); setError('');
     const now = new Date().toISOString();
-    const { error: deleteError } = await supabase.from('line_violation_reports').update({
+    const removal = supabase.from('line_violation_reports').update({
       status: 'حذف‌شده',
       reviewed_by: profile.user_id,
       reviewed_at: now,
-      review_note: 'گزارش حضوری بنا به تصمیم مسئول رسیدگی حذف/از جریان کار خارج شد.',
-    }).eq('id', item.id).eq('report_source', 'گزارش حضوری').eq('status', 'در حال بررسی');
+      review_note: 'گزارش حضوری بنا به تصمیم مسئول رسیدگی حذف/از جریان کار خارج شد؛ سابقه حسابرسی محفوظ است.',
+    }).eq('id', item.id).eq('report_source', 'گزارش حضوری');
+    const { error: deleteError } = profile.role === 'admin'
+      ? await removal
+      : await removal.eq('status', 'در حال بررسی');
     setBusy(false);
     if (deleteError) { setError('حذف انجام نشد؛ پرونده ممکن است قبلاً ارجاع شده باشد.'); return; }
     setNotice('گزارش حضوری حذف شد.');
@@ -237,7 +240,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
         <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
         {(item.line_violation_report_documents ?? []).map(doc => <button key={doc.id} type="button" onClick={() => void openDocument(doc)} className="flex items-center gap-2 text-right text-xs text-brand-700 underline"><Paperclip size={14}/>{doc.file_name} · {doc.document_type}</button>)}
         <ReportActivity reportId={item.id}/>
-        {item.status === 'در حال بررسی' && <div className="flex flex-wrap gap-2">
+        {(item.status === 'در حال بررسی' || profile.role === 'admin') && <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" disabled={busy} onClick={() => void referToManager(item)}><Send size={14}/> ارجاع به مدیر سازمان</button>
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void deleteCase(item)}><Trash2 size={14}/> حذف گزارش</button>
         </div>}
