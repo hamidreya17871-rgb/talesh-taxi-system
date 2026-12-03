@@ -65,15 +65,23 @@ export default function NotificationsPage(props: Props) {
       onNotify('عنوان بخشنامه و فایل آن را انتخاب کنید.', 'error');
       return;
     }
-    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain'];
-    if (file.size > 40 * 1024 * 1024 || !allowedTypes.includes(file.type)) {
-      onNotify('فقط PDF، تصویر، فایل Word، Excel، PowerPoint یا متن تا سقف ۴۰ مگابایت مجاز است.', 'error');
+    const mimeByExtension: Record<string, string> = {
+      pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+      doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      txt: 'text/plain',
+    };
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const contentType = mimeByExtension[extension];
+    if (file.size > 40 * 1024 * 1024 || !contentType || (file.type && file.type !== contentType && file.type !== 'application/octet-stream')) {
+      onNotify('نوع فایل پشتیبانی نمی‌شود یا حجم آن بیش از ۴۰ مگابایت است.', 'error');
       return;
     }
     setBusy(true);
     const safeName = file.name.replace(/[^\w.\-\u0600-\u06FF]/g, '_');
     const path = `${crypto.randomUUID()}-${safeName}`;
-    const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType: file.type, upsert: false });
+    const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType, upsert: false });
     if (upload.error) {
       setBusy(false);
       onNotify('بارگذاری فایل بخشنامه انجام نشد.', 'error');
@@ -163,7 +171,7 @@ export default function NotificationsPage(props: Props) {
         <div className="flex items-center gap-2"><Upload size={18} className="text-brand-600"/><h3 className="font-bold">بارگذاری بخشنامه جدید</h3></div>
         <label className="flex flex-col gap-1 text-sm">عنوان بخشنامه<input className="field-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required/></label>
         <label className="flex flex-col gap-1 text-sm">توضیحات (اختیاری)<textarea className="field-input" rows={2} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}/></label>
-        <label className="flex flex-col gap-1 text-sm">فایل بخشنامه (PDF، JPG یا PNG)<input id="circular-file" className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
+        <label className="flex flex-col gap-1 text-sm">فایل بخشنامه (PDF، تصویر، Word، Excel، PowerPoint یا متن؛ حداکثر ۴۰ مگابایت)<input id="circular-file" className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={e => setFile(e.target.files?.[0] ?? null)} required/></label>
         <button type="submit" className="btn self-start" disabled={busy}><Upload size={15}/>{busy ? 'در حال بارگذاری…' : 'بارگذاری و انتشار'}</button>
       </form>}
       <div className="flex items-center justify-between gap-2"><h3 className="font-bold">بخشنامه‌های منتشرشده</h3><button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/>به‌روزرسانی</button></div>
