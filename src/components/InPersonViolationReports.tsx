@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { FileText, Paperclip, RefreshCw, Send, Trash2, Upload } from 'lucide-react';
+import { Paperclip, RefreshCw, Send, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ReportActivity from '@/components/ReportActivity';
@@ -62,7 +62,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase.from('line_violation_reports')
       .select('id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,status,created_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)')
-      .eq('report_source', 'گزارش حضوری')
+      .eq('report_source', 'گزارش حضوری').neq('status', 'حذف‌شده')
       .order('created_at', { ascending: false }).limit(100);
     if (queryError) { setError('دریافت گزارش‌های حضوری انجام نشد.'); return; }
     setError('');
@@ -111,7 +111,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
       reporter_user_id: profile.user_id,
       reporter_driver_id: null,
       reporter_name: profile.full_name,
-      reporter_phone: profile.phone || null,
+      reporter_phone: phone.trim() || profile.phone || null,
       accused_driver_name: driver.trim() || null,
       taxi_identifier: taxi.trim(),
       violation_type: violation,
@@ -156,10 +156,13 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
   async function deleteCase(item: InPersonCase) {
     if (!window.confirm(`گزارش حضوری «${item.violation_type}» حذف شود؟ این کار فقط پیش از ارجاع به مدیر ممکن است.`)) return;
     setBusy(true); setError('');
-    const docs = item.line_violation_report_documents ?? [];
-    if (docs.length) await supabase.storage.from(BUCKET).remove(docs.map(doc => doc.file_path));
-    const { error: deleteError } = await supabase.from('line_violation_reports').delete()
-      .eq('id', item.id).eq('report_source', 'گزارش حضوری').eq('status', 'در حال بررسی');
+    const now = new Date().toISOString();
+    const { error: deleteError } = await supabase.from('line_violation_reports').update({
+      status: 'حذف‌شده',
+      reviewed_by: profile.user_id,
+      reviewed_at: now,
+      review_note: 'گزارش حضوری بنا به تصمیم مسئول رسیدگی حذف/از جریان کار خارج شد.',
+    }).eq('id', item.id).eq('report_source', 'گزارش حضوری').eq('status', 'در حال بررسی');
     setBusy(false);
     if (deleteError) { setError('حذف انجام نشد؛ پرونده ممکن است قبلاً ارجاع شده باشد.'); return; }
     setNotice('گزارش حضوری حذف شد.');
