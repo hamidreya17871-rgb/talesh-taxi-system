@@ -446,7 +446,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       <Sidebar items={items} page={page} onNavigate={setPage} />
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
         <IOSInstallGuide />
-        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => setDrawerOpen(true)} onQuickMenuClick={() => setQuickMenuOpen(true)} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
+        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => { setQuickMenuOpen(false); setDrawerOpen(true); }} onQuickMenuClick={() => { setDrawerOpen(false); setQuickMenuOpen(true); }} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
         <div className="mx-auto w-full max-w-[1560px] flex-1 p-7 max-[1000px]:p-[18px] max-[650px]:px-3 max-[650px]:pb-[85px] max-[650px]:pt-[15px]">
           {renderPage()}
         </div>
