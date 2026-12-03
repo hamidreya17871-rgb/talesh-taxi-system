@@ -9,7 +9,7 @@ export default function CitizenPortal() {
   const [error,setError]=useState(false);
   async function load() {
     setLoading(true); setError(false);
-    const {data,error:loadError}=await supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').eq('is_active',true).order('display_order');
+    const {data,error:loadError}=await supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').order('display_order');
     if(loadError) setError(true); else setStations((data??[]) as Station[]);
     setLoading(false);
   }
