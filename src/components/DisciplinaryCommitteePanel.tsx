@@ -69,7 +69,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     setMinutes(old => Object.fromEntries(rows.map(row => [row.id, old[row.id] ?? row.committee_minutes_draft ?? ''])));
     setVerdictDrafts(old => Object.fromEntries(rows.map(row => [row.id, old[row.id] ?? row.committee_verdict_draft ?? ''])));
     setNotes(old => Object.fromEntries(rows.map(row => [row.id, old[row.id] ?? row.committee_note ?? ''])));
-  }, []);
+  }, [profile.role]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -264,7 +264,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             <input type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.doc,.docx,.txt" disabled={busyId === item.id} onChange={e => { void uploadDocument(item, e.target.files?.[0]); e.currentTarget.value = ''; }}/>
           </label>
         </div>
-        <p className="text-[11px] text-ink-500">PDF، تصویر، ویدئو، Word یا متن؛ هر فایل حداکثر ۴۰ مگابایت. اسناد تا زمان ارسال رأی قابل ویرایش و حذف هستند.</p>
+        <p className="text-[11px] text-ink-500">PDF، تصویر، ویدئو، Word یا متن؛ هر فایل حداکثر ۴۰ مگابایت. مدیر کل سامانه در همه مراحل و کمیته تا زمان ارسال رأی می‌توانند اسناد را ویرایش یا حذف کنند.</p>
       </div>
 
       <label className="flex flex-col gap-1 text-xs text-ink-600">پیش‌نویس صورت‌جلسه کمیته
