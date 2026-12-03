@@ -329,3 +329,59 @@ CREATE POLICY committee_register_incoming_case
         AND p.is_disciplinary_committee
     )
   );
+
+
+-- Send the final verdict to the selected driver and mark it notified atomically.
+CREATE OR REPLACE FUNCTION public.notify_driver_of_final_verdict(
+  p_report_id uuid,
+  p_driver_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_case public.line_violation_reports%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL OR public.current_app_role() NOT IN ('manager','admin') THEN
+    RAISE EXCEPTION 'Only an organization manager may issue the driver notice';
+  END IF;
+
+  SELECT * INTO v_case
+  FROM public.line_violation_reports
+  WHERE id = p_report_id
+    AND status = 'تأیید نهایی رأی'
+    AND driver_notified_at IS NULL
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The verdict is not ready for notification or was already notified';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.drivers WHERE id = p_driver_id) THEN
+    RAISE EXCEPTION 'The selected driver does not exist';
+  END IF;
+
+  INSERT INTO public.driver_messages(sender_id, recipient_driver_id, body)
+  VALUES (
+    auth.uid(),
+    p_driver_id,
+    'ابلاغ رأی کمیته انضباطی' || E'\\n'
+      || 'موضوع: ' || v_case.violation_type || E'\\n'
+      || 'شماره تاکسی: ' || v_case.taxi_identifier || E'\\n'
+      || 'نتیجه رأی: ' || coalesce(v_case.committee_decision, 'ثبت نشده') || E'\\n'
+      || coalesce(v_case.committee_verdict_draft, v_case.committee_note, '')
+      || E'\\n' || 'برای دریافت نسخه رسمی و پیگیری، به سازمان تاکسیرانی مراجعه کنید.'
+  );
+
+  UPDATE public.line_violation_reports
+  SET accused_driver_id = p_driver_id,
+      driver_notified_at = now(),
+      driver_notified_by = auth.uid()
+  WHERE id = p_report_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.notify_driver_of_final_verdict(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.notify_driver_of_final_verdict(uuid, uuid) TO authenticated;
