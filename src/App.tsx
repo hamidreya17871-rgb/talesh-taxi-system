@@ -455,7 +455,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
       <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
-      <QuickMenuDrawer page={page} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
+      <QuickMenuDrawer page={page} profileName={profile.full_name} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
       {editor && (
         <RecordFormModal
           entity={editor.entity}
