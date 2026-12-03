@@ -318,7 +318,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             </div>
           </div>
           {activeSection === 'registrations' ? (
-            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />
+            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager' || profile.role === 'admin'} />
           ) : (
             <RecordsPage
               key={activeSection}
