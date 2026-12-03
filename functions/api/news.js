@@ -1,7 +1,10 @@
 const PROVIDERS = {
-  irna: { label: 'ایرنا', urls: ['https://www.irna.ir/rss/tp/1018', 'https://www.irna.ir/rss'], host: 'www.irna.ir' },
+  irna: { label: 'ایرنا', urls: ['https://www.irna.ir/rss', 'https://www.irna.ir/rss/tp/1018'], host: 'www.irna.ir' },
   isna: { label: 'ایسنا', url: 'https://www.isna.ir/rss', host: 'www.isna.ir' },
   mehr: { label: 'مهر', url: 'https://www.mehrnews.com/rss', host: 'www.mehrnews.com' },
+  yjc: { label: 'باشگاه خبرنگاران جوان', url: 'https://www.yjc.ir/fa/rss/allnews', host: 'www.yjc.ir' },
+  tabnak: { label: 'تابناک', url: 'https://www.tabnak.ir/fa/rss/allnews', host: 'www.tabnak.ir' },
+  tasnim: { label: 'تسنیم', url: 'https://www.tasnimnews.com/fa/rss/feed/0/8/0/مهمترین-اخبار-تسنیم', host: 'www.tasnimnews.com' },
 };
 
 const SUPABASE_URL = 'https://xrhzsafezpwdztjytkob.supabase.co';
