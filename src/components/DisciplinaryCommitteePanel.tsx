@@ -8,6 +8,7 @@ import ReportActivity from '@/components/ReportActivity';
 type CaseDocument = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number; document_type: string; };
 type CommitteeCase = {
   id: string;
+  status: string;
   reporter_user_id: string;
   reporter_name: string;
   reporter_phone: string | null;
@@ -55,10 +56,12 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
   const [intakeDescription, setIntakeDescription] = useState('');
 
   const load = useCallback(async () => {
-    const { data, error: queryError } = await supabase.from('line_violation_reports')
-      .select('id,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,created_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)')
-      .eq('status', 'ارجاع به کمیته انضباطی')
-      .order('committee_referred_at', { ascending: true });
+    let query = supabase.from('line_violation_reports')
+      .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,created_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
+    query = profile.role === 'admin'
+      ? query.in('status', ['ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر','تأیید نهایی رأی'])
+      : query.eq('status', 'ارجاع به کمیته انضباطی');
+    const { data, error: queryError } = await query.order('committee_referred_at', { ascending: true });
     if (queryError) { setError('دریافت پرونده‌های کمیته انضباطی انجام نشد.'); return; }
     setError('');
     const rows = (data ?? []) as CommitteeCase[];
@@ -108,7 +111,9 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       committee_minutes_draft: minutes[item.id]?.trim() || null,
       committee_verdict_draft: verdictDrafts[item.id]?.trim() || null,
       committee_note: notes[item.id]?.trim() || null,
-    }).eq('id', item.id).eq('status', 'ارجاع به کمیته انضباطی').select('id').maybeSingle();
+    }).eq('id', item.id).in('status', profile.role === 'admin'
+        ? ['ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر','تأیید نهایی رأی']
+        : ['ارجاع به کمیته انضباطی']).select('id').maybeSingle();
     setBusyId(null);
     if (saveError || !data) { setError('ذخیره پیش‌نویس انجام نشد؛ وضعیت پرونده یا مجوز را بررسی کنید.'); return; }
     setNotice('پیش‌نویس صورت‌جلسه و رأی ذخیره شد.');
@@ -228,7 +233,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     {cases.map(item => <article key={item.id} className="flex flex-col gap-3 border-t border-ink-100 pt-4 first:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-sm">{item.violation_type} · تاکسی {item.taxi_identifier}</strong>
-        <span className="rounded-full bg-gold-100 px-3 py-1 text-xs text-gold-700">در حال رسیدگی کمیته</span>
+        <span className="rounded-full bg-gold-100 px-3 py-1 text-xs text-gold-700">{item.status}</span>
       </div>
       <div className="flex items-center gap-2 text-xs text-ink-600"><ProfileAvatar userId={item.reporter_user_id} name={item.reporter_name} size={34}/><span>گزارش‌دهنده: {item.reporter_name} · تماس: {item.reporter_phone || 'ثبت نشده'}</span></div>
       <p className="text-xs text-ink-600">راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'} · محل وقوع: {item.location}</p>
@@ -279,7 +284,8 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary" disabled={busyId === item.id} onClick={() => void saveDraft(item)}><Save size={14}/>{busyId === item.id ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'}</button>
-        <button type="button" className="btn" disabled={busyId === item.id} onClick={() => void issueVerdict(item)}><Gavel size={14}/>{busyId === item.id ? 'در حال ارسال…' : 'ثبت صورت‌جلسه و ارسال رأی برای تأیید مدیر'}</button>
+        {item.status === 'ارجاع به کمیته انضباطی' && <button type="button" className="btn" disabled={busyId === item.id} onClick={() => void issueVerdict(item)}><Gavel size={14}/>{busyId === item.id ? 'در حال ارسال…' : 'ثبت صورت‌جلسه و ارسال رأی برای تأیید مدیر'}</button>}
+        {profile.role === 'admin' && item.status !== 'ارجاع به کمیته انضباطی' && <p className="text-xs text-ink-500">مدیر کل می‌تواند پیش‌نویس و مدارک این پرونده را در این مرحله نیز بازبینی و ویرایش کند؛ تغییر مرحله از کارتابل دستور مدیر انجام می‌شود.</p>}
       </div>
     </article>)}
   </section>;
