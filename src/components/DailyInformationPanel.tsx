@@ -127,9 +127,31 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
-      const response = await fetch(requestUrl, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
+      const requestPath = new URL(requestUrl, window.location.href).pathname + new URL(requestUrl, window.location.href).search;
+      const endpoints = [...new Set([
+        requestUrl,
+        'https://feature-in-person-violations.talesh-taxi-system.pages.dev' + requestPath,
+        'https://talesh-taxi-system.pages.dev' + requestPath,
+      ])];
+      let response: Response | null = null;
+      let networkError: unknown = null;
+      for (const endpoint of endpoints) {
+        try {
+          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
+          if (response.ok) break;
+          const errorPayload = await response.json().catch(() => ({})) as { error?: string };
+          if (response.status < 500) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
+          networkError = new Error(errorPayload.error || `سرویس خبر موقتاً در دسترس نیست (${response.status}).`);
+          response = null;
+        } catch (requestError) {
+          if (requestError instanceof Error && !/Failed to fetch|NetworkError|Load failed/i.test(requestError.message)) throw requestError;
+          networkError = requestError;
+          response = null;
+        }
+      }
+      if (!response) throw new Error(networkError instanceof Error ? networkError.message : 'اتصال به سرویس اخبار برقرار نشد.');
       const payload = await response.json() as { items?: NewsItem[]; updatedAt?: string; providerLabel?: string; error?: string };
-      if (!response.ok || !Array.isArray(payload.items)) throw new Error(payload.error || 'پاسخ منبع خبر معتبر نیست.');
+      if (!Array.isArray(payload.items)) throw new Error(payload.error || 'پاسخ منبع خبر معتبر نیست.');
       setNews(payload.items);
       setNewsProvider(payload.providerLabel || label);
       setNewsUpdated(payload.updatedAt ?? new Date().toISOString());
@@ -186,7 +208,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     }, { onConflict: 'id' });
     setSaving(false);
     if (error) {
-      setSettingsMessage('ذخیره منبع انجام نشد؛ ابتدا باید به‌روزرسانی پایگاه داده نصب و دسترسی مدیر بررسی شود.');
+      setSettingsMessage(`ذخیره منبع انجام نشد [${error.code || 'بدون کد'}]: ${error.message}`);
     } else {
       setSettingsMessage('منبع خبر منتخب برای همه کاربران سامانه ذخیره شد.');
       setProvider(selectedProvider);
@@ -230,7 +252,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     }).select('id,name,platform,feed_url,channel_url,is_enabled').single();
     setAddingSource(false);
     if (error || !data) {
-      setSourceMessage('ثبت کانال انجام نشد؛ ممکن است جدول منابع هنوز نصب نشده یا دسترسی مدیر کافی نباشد.');
+      setSourceMessage(`ثبت کانال انجام نشد [${error?.code || 'بدون کد'}]: ${error?.message || 'پاسخ ثبت دریافت نشد'}`);
       return;
     }
     const next = data as NewsSource;
