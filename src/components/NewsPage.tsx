@@ -5,8 +5,12 @@ import { supabase } from '@/lib/supabase';
 type Article = { title: string; link: string; description?: string; publishedAt?: string | null };
 
 const FEEDS = [
-  { label: 'اخبار ایران · ایرنا', provider: 'irna' },
-  { label: 'اخبار ایران · ایسنا', provider: 'isna' },
+  { label: 'ایرنا', provider: 'irna' },
+  { label: 'ایسنا', provider: 'isna' },
+  { label: 'مهر', provider: 'mehr' },
+  { label: 'باشگاه خبرنگاران', provider: 'yjc' },
+  { label: 'تابناک', provider: 'tabnak' },
+  { label: 'تسنیم', provider: 'tasnim' },
 ];
 
 function cleanText(value = '') {
@@ -32,7 +36,6 @@ export default function NewsPage() {
         : new URL('/api/news', window.location.href).toString();
       const endpoints = [...new Set([
         localEndpoint + query,
-        'https://feature-in-person-violations.talesh-taxi-system.pages.dev/api/news' + query,
         'https://talesh-taxi-system.pages.dev/api/news' + query,
       ])];
       let response: Response | null = null;
