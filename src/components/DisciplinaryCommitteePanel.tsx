@@ -5,6 +5,7 @@ import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
 import ImageLightbox from '@/components/ImageLightbox';
+import DriverAppealCommitteePanel from '@/components/DriverAppealCommitteePanel';
 
 type Evidence = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number };
 
@@ -20,6 +21,9 @@ type CommitteeCase = {
   occurred_at: string | null;
   description: string;
   settlement_note: string | null;
+  driver_defense?: string | null;
+  driver_defense_submitted_at?: string | null;
+  accused_driver_id?: string | null;
   created_at: string;
   line_violation_report_evidence?: Evidence[];
 };
@@ -35,12 +39,25 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
   const [selectedImage, setSelectedImage] = useState<{ url: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error: queryError } = await supabase.from('line_violation_reports')
-      .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)').eq('status', 'ارجاع به کمیته انضباطی')
-      .order('committee_referred_at', { ascending: true });
-    if (queryError) { setError('دریافت پرونده‌های کمیته انضباطی انجام نشد.'); return; }
-    setError('');
-    setCases((data ?? []) as CommitteeCase[]);
+    try {
+      const rows: CommitteeCase[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error: queryError } = await supabase.from('line_violation_reports')
+          .select('*, driver_defense,driver_defense_submitted_at,accused_driver_id,line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
+          .eq('status', 'ارجاع به کمیته انضباطی')
+          .order('committee_referred_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + 499);
+        if (queryError) throw queryError;
+        const page = (data ?? []) as CommitteeCase[];
+        rows.push(...page);
+        if (page.length < 500) break;
+      }
+      setError('');
+      setCases(rows);
+    } catch {
+      setError('دریافت پرونده‌های کمیته انضباطی انجام نشد.');
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -64,15 +81,17 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     const decision = decisions[item.id];
     if (!decision) { setError('ابتدا نوع رأی را انتخاب کنید.'); return; }
     setBusyId(item.id); setError('');
-    const { error: updateError } = await supabase.from('line_violation_reports').update({
+    const { data, error: updateError } = await supabase.from('line_violation_reports').update({
       committee_decision: decision,
       committee_note: notes[item.id]?.trim() || null,
       committee_decided_by: profile.user_id,
       committee_decided_at: new Date().toISOString(),
       status: 'رأی صادر شد - در انتظار تأیید مدیر',
-    }).eq('id', item.id).eq('status', 'ارجاع به کمیته انضباطی');
+    }).eq('id', item.id).eq('status', 'ارجاع به کمیته انضباطی').select('id').maybeSingle();
     setBusyId(null);
-    if (updateError) { setError('ثبت رأی انجام نشد. سطح دسترسی یا وضعیت پرونده را بررسی کنید.'); return; }
+    if (updateError || !data) { setError('ثبت رأی انجام نشد؛ ممکن است پرونده هم‌زمان بررسی شده باشد یا سطح دسترسی کافی نباشد.'); return; }
+    setDecisions(old => ({ ...old, [item.id]: '' }));
+    setNotes(old => ({ ...old, [item.id]: '' }));
     await load();
   }
 
@@ -114,6 +133,8 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             <strong>گزارش کارشناس بازرسی درباره سازش:</strong>
             <p className="mt-1 whitespace-pre-wrap text-ink-600">{item.settlement_note || 'نتیجه سازش ثبت نشده'}</p>
           </div>
+          {item.driver_defense && <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm"><strong>دفاعیه راننده</strong><p className="mt-1 whitespace-pre-wrap">{item.driver_defense}</p>{item.driver_defense_submitted_at && <p className="mt-1 text-xs text-ink-500">ثبت: {new Date(item.driver_defense_submitted_at).toLocaleString('fa-IR')}</p>}</div>}
+          {!item.accused_driver_id && <p className="rounded-lg bg-gold-50 p-2 text-xs text-ink-600">هویت حساب راننده هنوز به‌صورت رسمی به این پرونده متصل نشده است؛ رأی را با احتیاط و بر اساس مستندات پرونده صادر کنید.</p>}
           <ReportActivity reportId={item.id} />
           <label className="flex flex-col gap-1 text-xs text-ink-600">رأی کمیته
             <select value={decisions[item.id] ?? ''} onChange={e => setDecisions(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
@@ -129,6 +150,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
           </button>
         </article>
       ))}
+      <DriverAppealCommitteePanel profile={profile} />
       {selectedImage && <ImageLightbox src={selectedImage.url} alt={selectedImage.name} onClose={() => setSelectedImage(null)} />}
     </section>
   );

@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [release/standalone-railway]
+    branches: [release/standalone-railway, 'feat/**']
   pull_request:
     branches: [release/standalone-railway]
   workflow_dispatch:
@@ -53,9 +53,21 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
-          sed -i 's/versionCode 1/versionCode 20261131/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.11.30.1"/' android/app/build.gradle
-          grep -q 'versionCode 20261131' android/app/build.gradle
+          # Prefer Google's Maven Central mirror before the canonical endpoint.
+          # This avoids transient throttling or edge-cache misses on hosted runners.
+          python3 - <<'PY'
+          from pathlib import Path
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
+          for name in ("android/build.gradle", "android/settings.gradle"):
+              path = Path(name)
+              source = path.read_text()
+              if mirror not in source:
+                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+                  path.write_text(source)
+          PY
+          sed -i 's/versionCode 1/versionCode 20261203/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2026.12.03"/' android/app/build.gradle
+          grep -q 'versionCode 20261203' android/app/build.gradle
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';

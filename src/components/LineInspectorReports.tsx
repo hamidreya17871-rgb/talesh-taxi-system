@@ -55,13 +55,24 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
-    const query = supabase.from('line_violation_reports')
-      .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
-      .order('created_at', { ascending: false }).limit(100);
-    const { data, error: queryError } = await query;
-    if (queryError) { setError('دریافت گزارش‌ها انجام نشد.'); return; }
-    setError('');
-    setReports((data ?? []) as Report[]);
+    try {
+      const rows: Report[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error: queryError } = await supabase.from('line_violation_reports')
+          .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(offset, offset + 499);
+        if (queryError) throw queryError;
+        const page = (data ?? []) as Report[];
+        rows.push(...page);
+        if (page.length < 500) break;
+      }
+      setError('');
+      setReports(rows);
+    } catch {
+      setError('دریافت گزارش‌ها انجام نشد.');
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -225,7 +236,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
               ? ['در حال بررسی']
               : report.status === 'در حال بررسی'
                 ? ['در انتظار تأیید سازش توسط مدیر', 'در انتظار دستور مدیر برای ارجاع']
-                : report.status === 'ارجاع به مدیریت' && profile.role === 'manager'
+                : report.status === 'ارجاع به مدیریت' && (profile.role === 'manager' || profile.role === 'admin')
                   ? ['در حال بررسی']
                   : [];
           return (

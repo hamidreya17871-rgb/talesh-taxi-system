@@ -1,9 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Upload, X } from 'lucide-react';
+import { Camera, Upload, X } from 'lucide-react';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
   ARCHIVE_CATEGORY_LABELS,
+  ARCHIVE_DOCUMENT_TYPE_LABELS,
+  ARCHIVE_DOCUMENT_TYPES,
   archiveFileExtension,
   validateArchiveFile,
   type ArchiveCategory,
@@ -27,6 +29,8 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
   const [category, setCategory] = useState<ArchiveCategory>(defaultCategory);
   const [ownerId, setOwnerId] = useState('');
   const [title, setTitle] = useState('');
+  const [relatedDriverId, setRelatedDriverId] = useState('');
+  const [documentType, setDocumentType] = useState<(typeof ARCHIVE_DOCUMENT_TYPES)[number]>('other');
   const [file, setFile] = useState<File | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,6 +40,7 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
 
   useEffect(() => {
     setOwnerId('');
+    setRelatedDriverId('');
   }, [category]);
 
   useEffect(() => {
@@ -82,12 +87,13 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
 
     const { error: saveError } = await supabase.from('archive_documents').insert({
       category,
-      driver_id: category === 'driver' ? ownerId : null,
+      driver_id: category === 'driver' ? ownerId : category === 'ownership_transfer' ? relatedDriverId || null : null,
       vehicle_id: category === 'vehicle' || category === 'ownership_transfer' ? ownerId : null,
       title: title.trim(),
       file_path: filePath,
       file_name: file.name,
       mime_type: file.type,
+      document_type: documentType,
     });
     if (saveError) {
       await supabase.storage.from(ARCHIVE_BUCKET).remove([filePath]);
@@ -132,20 +138,46 @@ export default function ArchiveUploadModal({ defaultCategory, allowedCategories 
             </div>
           )}
 
+          {category === 'ownership_transfer' && <div className="flex flex-col gap-[7px]">
+            <label htmlFor="archive-transfer-driver" className="text-xs text-ink-600">راننده مرتبط با انتقال (اختیاری)</label>
+            <select id="archive-transfer-driver" value={relatedDriverId} onChange={e => setRelatedDriverId(e.target.value)} className="field-input">
+              <option value="">بدون انتخاب</option>
+              {drivers.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </div>}
+
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="archive-title" className="text-xs text-ink-600">عنوان مدرک</label>
             <input id="archive-title" type="text" value={title} onChange={e => setTitle(e.target.value)} className="field-input" />
           </div>
 
           <div className="flex flex-col gap-[7px]">
-            <label htmlFor="archive-file" className="text-xs text-ink-600">فایل اسکن شده (PDF، JPG یا PNG، حداکثر ۱۰ مگابایت)</label>
+            <label htmlFor="archive-document-type" className="text-xs text-ink-600">نوع مدرک</label>
+            <select id="archive-document-type" value={documentType} onChange={e => setDocumentType(e.target.value as (typeof ARCHIVE_DOCUMENT_TYPES)[number])} className="field-input">
+              {ARCHIVE_DOCUMENT_TYPES.map(item => <option key={item} value={item}>{ARCHIVE_DOCUMENT_TYPE_LABELS[item]}</option>)}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-[7px]">
+            <label htmlFor="archive-file" className="text-xs text-ink-600">فایل سند یا اسکن (PDF، JPG، PNG، WEBP، Word یا Excel؛ حداکثر ۲۰ مگابایت)</label>
             <input
               id="archive-file"
               type="file"
-              accept="application/pdf,image/jpeg,image/png"
+              accept="application/pdf,image/jpeg,image/png,image/webp,.docx,.xlsx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={handleFileChange}
               className="field-input"
             />
+            <label className="btn btn-secondary w-fit cursor-pointer">
+              <Camera size={15} /> تصویربرداری از مدرک با دوربین
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+            <p className="text-[11px] text-ink-500">در تلفن همراه، دوربین پشت برای ثبت تصویر مدرک پیشنهاد می‌شود؛ اتصال مستقیم اسکنر USB هنوز پشتیبانی نمی‌شود.</p>
           </div>
 
           {error && <p className="text-sm text-error-500">{error}</p>}

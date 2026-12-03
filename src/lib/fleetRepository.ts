@@ -1,10 +1,22 @@
 import { ENTITY_KEYS, type BackupData, type EntityKey, type FleetRecord, type RecordPayload } from '@/lib/fleetConfig';
 import { supabase } from '@/lib/supabase';
 
+const FETCH_PAGE_SIZE = 500;
+
 async function fetchTable(table: EntityKey): Promise<FleetRecord[]> {
-  const { data, error } = await supabase.from(table).select('*').order('created_at', { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as FleetRecord[];
+  const rows: FleetRecord[] = [];
+  for (let offset = 0; ; offset += FETCH_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + FETCH_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as FleetRecord[];
+    rows.push(...page);
+    if (page.length < FETCH_PAGE_SIZE) return rows;
+  }
 }
 
 export async function fetchAllRecords() {

@@ -25,7 +25,7 @@ export default function ProfileSignatureModal({ profile, onClose, onSaved }: Pro
       image.onload = () => context.drawImage(image, 0, 0, canvas.width, canvas.height);
       image.src = signature;
     }
-  }, []);
+  }, [signature]);
 
   async function importSignaturePhoto(file?: File) {
     if (!file) return;

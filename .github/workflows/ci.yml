@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feature/**', 'release/**']
+    branches: [main, 'feature/**', 'feat/**', 'release/**']
   pull_request:
 
 permissions:
@@ -25,6 +25,10 @@ jobs:
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==='string'?x:x.title)})); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities,packages:rows},null,2))"
+      - name: Enforce full dependency security audit
+        run: npm audit --audit-level=high
+      - name: Verify dependency lock integrity
+        run: node scripts/verify-dependency-security.mjs
       # Block releases on vulnerable runtime dependencies. The full audit above
       # still reports development-toolchain findings without skipping build checks.
       - name: Enforce production dependency security audit
@@ -35,6 +39,22 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Permit workflow regression checks
+        run: node scripts/verify-permit-workflow.mjs
+      - name: Verify Persian-only news feed
+        run: node scripts/verify-news-feed.mjs
+      - name: Verify Secretariat admin access and attachment cleanup
+        run: node scripts/verify-secretariat-admin-access.mjs
+      - name: Verify driver access to issued Secretariat letters
+        run: node scripts/verify-driver-secretariat-letters.mjs
+      - name: System administrator authorization regression checks
+        run: node scripts/verify-admin-access.mjs
+      - name: Archive and taxi-line privileged-function checks
+        run: node scripts/verify-archive-security.mjs
+      - name: Tehran timezone workflow checks
+        run: node scripts/verify-tehran-dates.mjs
+      - name: Staff activity CSV export security checks
+        run: node scripts/verify-staff-report-export.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
@@ -62,7 +82,10 @@ jobs:
           curl --fail --silent --show-error -D /tmp/talesh-report-headers.txt http://127.0.0.1:3000/report.html -o /tmp/talesh-report.html
           grep -qi '^content-type: text/html' /tmp/talesh-report-headers.txt
           grep -q 'سازمان حمل‌ونقل و تاکسیرانی تالش' /tmp/talesh-report.html
-          grep -q 'citizen_violation_reports' /tmp/talesh-report.html
+          grep -q 'submit_citizen_violation_report' /tmp/talesh-report.html
+          grep -q 'lookup_citizen_report_status' /tmp/talesh-report.html
+          grep -q 'citizen_service_surveys' /tmp/talesh-report.html
+          grep -q 'لیست کرایه' /tmp/talesh-report.html
           curl --fail --silent --show-error -D /tmp/talesh-logo-headers.txt http://127.0.0.1:3000/talesh-taxi-logo.webp -o /tmp/talesh-logo.webp
           grep -qi '^content-type: image/webp' /tmp/talesh-logo-headers.txt
           test -s /tmp/talesh-logo.webp

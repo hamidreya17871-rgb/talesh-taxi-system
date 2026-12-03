@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import Dashboard from '@/components/Dashboard';
+import TaxiLinesPage from '@/components/TaxiLinesPage';
 import InspectionPage from '@/components/InspectionPage';
 import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel';
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import DriverDashboard from '@/components/DriverDashboard';
 import DriverLicensesPage from '@/components/DriverLicensesPage';
+import TaxiPermitPage from '@/components/TaxiPermitPage';
 import DriverViolationsPage from '@/components/DriverViolationsPage';
 import ObjectionReviewModal from '@/components/ObjectionReviewModal';
 import LoginPage from '@/components/LoginPage';
@@ -16,6 +18,8 @@ import RegistrationsPage from '@/components/RegistrationsPage';
 import LeavePage from '@/components/LeavePage';
 import DriverMessagesPage from '@/components/DriverMessagesPage';
 import StaffMessagesPage from '@/components/StaffMessagesPage';
+import AnnouncementBoard from '@/components/AnnouncementBoard';
+import NewsPage from '@/components/NewsPage';
 import SecretariatPage from '@/components/SecretariatPage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
@@ -32,6 +36,7 @@ import {
   defaultPageForRole,
   navItemsForRole,
   navItems,
+  mobileNavKeysForRole,
   type EntityKey,
   type FleetRecord,
   type PageKey,
@@ -138,10 +143,10 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee && profile.is_secretariat_expert !== true ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
-  const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
+  const [messageSection, setMessageSection] = useState<'messages' | 'reminders' | 'announcements'>('messages');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [objectionReview, setObjectionReview] = useState<FleetRecord | null>(null);
@@ -155,29 +160,20 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'profile', 'leave', 'messages',
+    'dashboard', 'profile', 'leave', 'messages', 'lines',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
-  // Keep the primary navigation focused on the five sections requested by the organization.
-  // Existing role and specialty permissions still determine which of these sections are available.
-  const primaryNavigationKeys = new Set<PageKey>([
-    'dashboard',
-    'profile',
-    'drivers',
-    'licenses',
-    'inspection',
-    'disciplinary',
-    'secretariat',
-  ]);
-  const items = roleItems.filter(item =>
-    primaryNavigationKeys.has(item.key) &&
-    (!hasSpecialty || specialistKeys.has(item.key))
-  );
-  const mobileKeys: PageKey[] = items.map(item => item.key);
-  const pageLabel = navItems.find(item => item.key === page)?.label ?? '';
+  // Every authorized module remains reachable from the main drawer.
+  const items = roleItems.filter(item => !hasSpecialty || specialistKeys.has(item.key));
+  const mobileKeys: PageKey[] = mobileNavKeysForRole(profile.role).filter(key => items.some(item => item.key === key));
+  const pageLabel = page === 'news' ? 'اخبار روز' : page === 'disciplinary' && profile.role === 'admin'
+    ? 'کارتابل جامع مدیرکل سامانه'
+    : page === 'disciplinary' && profile.role === 'manager'
+      ? 'کارتابل تأیید و دستور مدیر سازمان'
+      : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
   async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
@@ -273,22 +269,36 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </div>
       );
     }
+    if (page === 'news') return <NewsPage />;
     if (page === 'dashboard') {
       return profile.role === 'driver' ? (
         <DriverDashboard data={data} profile={profile} onNavigate={setPage} />
       ) : (
-        <Dashboard data={data} isManager={profile.role === 'manager' || profile.role === 'admin'} canInspect={profile.role === 'manager' || profile.role === 'admin' || profile.is_organization_inspector === true} onNavigate={setPage} />
+        <Dashboard data={data} isManager={profile.role === 'manager' || profile.role === 'admin'} canManageNews={profile.role === 'admin'} canInspect={profile.role === 'manager' || profile.role === 'admin' || profile.is_organization_inspector === true} canViewOperations={profile.role === 'manager'} onNavigate={setPage} />
       );
     }
     if (page === 'disciplinary') {
+      if (profile.role === 'admin') {
+        return (
+          <section className="flex flex-col gap-5">
+            <div className="panel border-brand-200 bg-brand-50/50">
+              <h2 className="font-bold text-brand-900">دسترسی جامع مدیرکل سامانه</h2>
+              <p className="mt-1 text-sm text-ink-600">هر دو کارتابل کمیته انضباطی و تأیید و دستور مدیر در دسترس شماست؛ ثبت تصمیم‌ها با شناسه مدیرکل انجام می‌شود.</p>
+            </div>
+            <DisciplinaryManagerApprovalPanel profile={profile} />
+            <DisciplinaryCommitteePanel profile={profile} />
+          </section>
+        );
+      }
       if (profile.is_disciplinary_committee) {
         return <DisciplinaryCommitteePanel profile={profile} />;
       }
-      if (profile.role === 'admin' || profile.role === 'manager') {
+      if (profile.role === 'manager') {
         return <DisciplinaryManagerApprovalPanel profile={profile} />;
       }
       return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
     }
+    if (page === 'lines') return <TaxiLinesPage profile={profile} onNotify={showToast} />;
     if (page === 'inspection') {
       if (profile.role === 'admin' || profile.role === 'manager' || profile.is_organization_inspector) {
         return <InspectionPage profile={profile} />;
@@ -312,7 +322,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             </div>
           </div>
           {activeSection === 'registrations' ? (
-            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager'} />
+            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager' || profile.role === 'admin'} />
           ) : (
             <RecordsPage
               key={activeSection}
@@ -328,6 +338,9 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           )}
         </section>
       );
+    }
+    if (page === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true))) {
+      return <TaxiPermitPage profile={profile} onNotify={showToast} />;
     }
     if (page === 'licenses' || page === 'documents') {
       const activeSection = page === 'documents' ? 'documents' : licenseSection;
@@ -375,17 +388,20 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">پیام‌ها و یادآوری‌ها</h2>
-              <p className="mt-1 text-sm text-ink-600">پیام‌ها، اعلان‌ها و پیگیری موعدها در یک کارتابل</p>
+              <h2 className="text-lg font-bold">پیام‌ها، اعلان‌ها و یادآوری‌ها</h2>
+              <p className="mt-1 text-sm text-ink-600">پیام‌های شخصی، بخشنامه‌ها، مصوبات، فهرست کرایه و پیگیری موعدها</p>
             </div>
             {profile.role !== 'driver' && (
               <div className="inline-flex rounded-xl border border-ink-200 bg-white p-1">
                 <button type="button" onClick={() => { setMessageSection('messages'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
                 <button type="button" onClick={() => { setMessageSection('reminders'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'reminders' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>یادآوری‌ها</button>
+                <button type="button" onClick={() => { setMessageSection('announcements'); setPage('messages'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'announcements' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>اعلان‌ها و بخشنامه‌ها</button>
               </div>
             )}
           </div>
-          {activeSection === 'reminders' && profile.role !== 'driver' ? (
+          {activeSection === 'announcements' ? (
+            <AnnouncementBoard profile={profile} onNotify={showToast} />
+          ) : activeSection === 'reminders' && profile.role !== 'driver' ? (
             <RecordsPage
               entity="reminders"
               records={data.reminders}
@@ -396,7 +412,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
               onExport={() => handleExport('reminders')}
             />
           ) : profile.role === 'driver' ? (
-            <DriverMessagesPage driverId={profile.driver_id} />
+            <div className="flex flex-col gap-6"><AnnouncementBoard profile={profile} onNotify={showToast} /><DriverMessagesPage driverId={profile.driver_id} /></div>
           ) : (
             <StaffMessagesPage drivers={data.drivers} canDelete={profile.role === 'manager' || profile.role === 'admin'} onNotify={showToast} />
           )}

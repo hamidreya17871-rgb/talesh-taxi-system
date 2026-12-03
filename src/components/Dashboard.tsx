@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Plus, ShieldCheck, UserPlus, CalendarDays, Users, Car, BadgeCheck, FileText, Flag, MessageSquare, Archive, UserCog, Settings, Bell, UserCircle } from 'lucide-react';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
+import DailyInformationPanel from '@/components/DailyInformationPanel';
 import DashboardStats from '@/components/DashboardStats';
+import OrganizationOperationsSummary from '@/components/OrganizationOperationsSummary';
+import OrganizationStaffActivityReport from '@/components/OrganizationStaffActivityReport';
 import Notice from '@/components/Notice';
 import ExpertsPanel from '@/components/ExpertsPanel';
 import StatusBadge from '@/components/StatusBadge';
@@ -15,7 +18,9 @@ import { supabase } from '@/lib/supabase';
 type DashboardProps = {
   data: FleetData;
   isManager: boolean;
+  canManageNews: boolean;
   canInspect: boolean;
+  canViewOperations: boolean;
   onNavigate: (page: PageKey) => void;
 };
 
@@ -44,7 +49,7 @@ function countDueRecords(data: FleetData): number {
   }, 0);
 }
 
-export default function Dashboard({ data, isManager, canInspect, onNavigate }: DashboardProps) {
+export default function Dashboard({ data, isManager, canManageNews, canInspect, canViewOperations, onNavigate }: DashboardProps) {
   const [leaves, setLeaves] = useState<LeaveRequest[] | null>(null);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [leaveError, setLeaveError] = useState(false);
@@ -95,7 +100,12 @@ export default function Dashboard({ data, isManager, canInspect, onNavigate }: D
         </button>
       </div>
 
+      <DailyInformationPanel canManage={canManageNews} />
+
       <DashboardStats stats={stats} />
+
+      {canViewOperations && <OrganizationOperationsSummary />}
+      {canViewOperations && <OrganizationStaffActivityReport />}
 
       {canInspect && (
         <button

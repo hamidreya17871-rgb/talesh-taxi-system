@@ -10,6 +10,11 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import LineInspectorReports from '@/components/LineInspectorReports';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
+import PermitRenewalLetters from '@/components/PermitRenewalLetters';
+import DriverAssistantCooperation from '@/components/DriverAssistantCooperation';
+import DriverServiceRequests from '@/components/DriverServiceRequests';
+import DriverAppointmentBooking from '@/components/DriverAppointmentBooking';
+import DriverDisciplinaryCases from '@/components/DriverDisciplinaryCases';
 
 type Props = {
   data: FleetData;
@@ -61,6 +66,16 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
       </div>
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
+
+      <DriverServiceRequests profile={profile} />
+
+      <DriverAppointmentBooking profile={profile} />
+
+      <DriverDisciplinaryCases profile={profile} />
+
+      <PermitRenewalLetters profile={profile} />
+
+      <DriverAssistantCooperation profile={profile} />
 
       <div className="panel flex flex-col gap-4">
         <CardHeader icon={FileText} title="پروانه‌ها" tone="brand" />

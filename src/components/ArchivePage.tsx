@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import ArchiveUploadModal, { type ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
+import VehicleOwnershipTransferPanel from '@/components/VehicleOwnershipTransferPanel';
+import UnifiedDriverDossier from '@/components/UnifiedDriverDossier';
+import VehicleDossier from '@/components/VehicleDossier';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
   ARCHIVE_CATEGORY_LABELS,
+  ARCHIVE_DOCUMENT_TYPE_LABELS,
   type ArchiveCategory,
   type ArchiveDocument,
 } from '@/lib/archive';
@@ -21,14 +25,16 @@ const SIGNED_URL_SECONDS = 300;
 const LOAD_ERROR = 'اطلاعات بایگانی دریافت نشد. لطفاً دوباره تلاش کنید.';
 const FILE_ERROR = 'باز کردن فایل انجام نشد. لطفاً دوباره تلاش کنید.';
 const DELETE_ERROR = 'حذف مدرک انجام نشد. لطفاً دوباره تلاش کنید.';
-const POPUP_BLOCKED = 'پنجره فایل باز نشد. لطفاً اجازه باز شدن پنجره را بدهید.';
 
 type VehicleOwner = { id: string; plate: string | null; model: string | null };
 type DriverOwner = { id: string; name: string | null };
 
 function ownerLabel(doc: ArchiveDocument): string {
   if (doc.category === 'driver') return doc.drivers?.name ?? 'راننده';
-  if (doc.category === 'vehicle' || doc.category === 'ownership_transfer') return [doc.vehicles?.plate, doc.vehicles?.model].filter(Boolean).join(' · ') || 'خودرو';
+  if (doc.category === 'vehicle' || doc.category === 'ownership_transfer') {
+    const vehicle = [doc.vehicles?.plate, doc.vehicles?.model].filter(Boolean).join(' · ') || 'خودرو';
+    return doc.category === 'ownership_transfer' ? [vehicle, doc.drivers?.name].filter(Boolean).join(' · ') : vehicle;
+  }
   return '—';
 }
 
@@ -37,6 +43,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : [...ARCHIVE_CATEGORIES];
   const [category, setCategory] = useState<ArchiveCategory>(committeeOnly ? 'committee' : 'driver');
   const [ownerFilter, setOwnerFilter] = useState('');
+  const [archivedView, setArchivedView] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const [documents, setDocuments] = useState<ArchiveDocument[] | null>(null);
   const [drivers, setDrivers] = useState<DriverOwner[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOwner[]>([]);
@@ -46,19 +54,32 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setLoadError(null);
-    const [documentResult, driverResult, vehicleResult] = await Promise.all([
-      supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)').is('archived_at', null).order('created_at', { ascending: false }),
-      committeeOnly ? Promise.resolve({ data: [] as DriverOwner[], error: null }) : supabase.from('drivers').select('id, name').order('name'),
-      committeeOnly ? Promise.resolve({ data: [] as VehicleOwner[], error: null }) : supabase.from('vehicles').select('id, plate, model').order('plate'),
-    ]);
-    if (documentResult.error || driverResult.error || vehicleResult.error) {
+    try {
+      const documents: ArchiveDocument[] = [];
+      for (let offset = 0; ; offset += 500) {
+        let query = supabase.from('archive_documents')
+          .select('*, drivers(name), vehicles(plate, model)')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false });
+        query = archivedView ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
+        const { data, error } = await query.range(offset, offset + 499);
+        if (error) throw error;
+        const page = (data ?? []) as ArchiveDocument[];
+        documents.push(...page);
+        if (page.length < 500) break;
+      }
+      const [driverResult, vehicleResult] = await Promise.all([
+        committeeOnly ? Promise.resolve({ data: [] as DriverOwner[], error: null }) : supabase.from('drivers').select('id, name').order('name'),
+        committeeOnly ? Promise.resolve({ data: [] as VehicleOwner[], error: null }) : supabase.from('vehicles').select('id, plate, model').order('plate'),
+      ]);
+      if (driverResult.error || vehicleResult.error) throw driverResult.error ?? vehicleResult.error;
+      setDocuments(documents);
+      setDrivers(driverResult.data as DriverOwner[]);
+      setVehicles(vehicleResult.data as VehicleOwner[]);
+    } catch {
       setLoadError(LOAD_ERROR);
-      return;
     }
-    setDocuments(documentResult.data as ArchiveDocument[]);
-    setDrivers(driverResult.data as DriverOwner[]);
-    setVehicles(vehicleResult.data as VehicleOwner[]);
-  }, [committeeOnly]);
+  }, [committeeOnly, archivedView]);
 
   useEffect(() => {
     void load();
@@ -78,14 +99,16 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     if (!documents) return null;
     return documents.filter(doc => {
       if (doc.category !== category) return false;
-      if (!ownerFilter) return true;
-      return doc.category === 'driver' ? doc.driver_id === ownerFilter : doc.vehicle_id === ownerFilter;
+      if (ownerFilter && !(doc.category === 'driver' ? doc.driver_id === ownerFilter : doc.vehicle_id === ownerFilter)) return false;
+      const needle = searchText.trim().toLocaleLowerCase();
+      if (!needle) return true;
+      return [doc.title, doc.file_name, ownerLabel(doc), ARCHIVE_DOCUMENT_TYPE_LABELS[doc.document_type]].filter(Boolean).join(' ').toLocaleLowerCase().includes(needle);
     });
-  }, [documents, category, ownerFilter]);
+  }, [documents, category, ownerFilter, searchText]);
 
   const showOwnerFilter = category === 'driver' || category === 'vehicle' || category === 'ownership_transfer';
 
-  async function openFile(doc: ArchiveDocument, mode: 'view' | 'print') {
+  async function openFile(doc: ArchiveDocument) {
     setBusyId(doc.id);
     const { data, error } = await supabase.storage.from(ARCHIVE_BUCKET).createSignedUrl(doc.file_path, SIGNED_URL_SECONDS);
     setBusyId(null);
@@ -93,14 +116,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       onNotify(FILE_ERROR, 'error');
       return;
     }
-    const win = window.open(data.signedUrl, '_blank');
-    if (!win) {
-      onNotify(POPUP_BLOCKED, 'error');
-      return;
-    }
-    if (mode === 'print') {
-      win.addEventListener('load', () => win.print(), { once: true });
-    }
+    // Keep file viewing/printing in the current WebView tab; popup windows can open an unrelated URL on Android.
+    window.location.assign(data.signedUrl);
   }
 
   async function downloadFile(doc: ArchiveDocument) {
@@ -122,6 +139,16 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     anchor.remove();
   }
 
+  async function restoreDocument(doc: ArchiveDocument) {
+    if (!window.confirm('مدرک «' + doc.title + '» به فهرست فعال بازگردانده شود؟')) return;
+    setBusyId(doc.id);
+    const { error } = await supabase.rpc('restore_archive_document', { p_document_id: doc.id });
+    setBusyId(null);
+    if (error) { onNotify('بازگردانی مدرک انجام نشد؛ سطح دسترسی را بررسی کنید.', 'error'); return; }
+    onNotify('مدرک با ثبت رویداد بازگردانی شد');
+    void load();
+  }
+
   async function removeDocument(doc: ArchiveDocument) {
     if (!window.confirm(`مدرک «${doc.title}» به بایگانی غیرفعال منتقل شود؟ فایل اصلی حفظ خواهد شد.`)) return;
     setBusyId(doc.id);
@@ -141,19 +168,30 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">بایگانی مدارک</h2>
-          <p className="mt-1 text-sm text-ink-600">اسکن مدارک، چاپ و نگهداری در بخش‌های مختلف</p>
+          <p className="mt-1 text-sm text-ink-600">ثبت، دسته‌بندی، جست‌وجو، چاپ و بازیابی مدارک</p>
         </div>
         <div className="flex gap-2">
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
             به‌روزرسانی
           </button>
-          <button type="button" className="btn" onClick={() => setUploading(true)}>
+          {!archivedView && <button type="button" className="btn" onClick={() => setUploading(true)}>
             <Plus size={16} />
             افزودن مدرک
-          </button>
+          </button>}
         </div>
       </header>
+
+      {!committeeOnly && <>
+        <UnifiedDriverDossier drivers={driverOptions} onNotify={onNotify} />
+        <VehicleDossier drivers={driverOptions} profile={profile} onNotify={onNotify} />
+        <VehicleOwnershipTransferPanel drivers={driverOptions} vehicles={vehicleOptions} onNotify={onNotify} />
+      </>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
+        <button type="button" className={'btn-tiny ' + (archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={archivedView} onClick={() => setArchivedView(true)}>بایگانی‌شده‌ها</button>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="بخش‌های بایگانی">
         {allowedCategories.map(item => (
@@ -171,6 +209,11 @@ export default function ArchivePage({ profile, onNotify }: Props) {
             {ARCHIVE_CATEGORY_LABELS[item]}
           </button>
         ))}
+      </div>
+
+      <div className="flex items-center gap-2 md:max-w-[420px]">
+        <Search size={16} className="text-ink-500" />
+        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="جست‌وجوی عنوان، نام فایل یا صاحب پرونده" />
       </div>
 
       {showOwnerFilter && (
@@ -211,12 +254,12 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                 <div className="min-w-0">
                   <p className="truncate font-bold">{doc.title}</p>
                   <p className="mt-1 truncate text-xs text-ink-600">
-                    {ownerLabel(doc)} · {formatPersianDate(doc.created_at)} · {doc.file_name}
+                    {ownerLabel(doc)} · {ARCHIVE_DOCUMENT_TYPE_LABELS[doc.document_type]} · {formatPersianDate(doc.created_at)} · {doc.file_name}
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc, 'view')}>
+                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc)}>
                   <ExternalLink size={13} />
                   مشاهده
                 </button>
@@ -224,14 +267,15 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                   <Download size={13} />
                   ذخیره فایل
                 </button>
-                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc, 'print')}>
+                <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void openFile(doc)}>
                   <Printer size={13} />
                   چاپ
                 </button>
-                <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === doc.id} onClick={() => void removeDocument(doc)}>
-                  <Trash2 size={13} />
-                  انتقال به بایگانی
-                </button>
+                {archivedView ? (
+                  <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void restoreDocument(doc)}><ArchiveRestore size={13} /> بازگردانی</button>
+                ) : (
+                  <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === doc.id} onClick={() => void removeDocument(doc)}><Trash2 size={13} /> انتقال به بایگانی</button>
+                )}
               </div>
             </li>
           ))}

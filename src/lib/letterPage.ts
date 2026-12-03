@@ -87,46 +87,13 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 }
 
 export function openLetterPrintWindow(html: string): boolean {
-  const printWindow = window.open('', '_blank', 'width=900,height=1000');
-  if (!printWindow) return false;
-
-  const showPrintError = (message: string) => {
-    if (printWindow.closed) return;
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Tahoma,Arial,sans-serif;padding:32px;text-align:center;line-height:2">${escapeHtml(message)}</body></html>`);
-    printWindow.document.close();
-  };
-
-  const writeAndPrint = async () => {
-    try {
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      if (html.includes('class="template-image"')) {
-        const image = printWindow.document.querySelector<HTMLImageElement>('.template-image');
-        if (!image) throw new Error('تصویر سربرگ رسمی پیدا نشد.');
-        if (!image.complete) await new Promise<void>((resolve, reject) => {
-          image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener('error', () => reject(new Error('بارگذاری سربرگ ناموفق بود.')), { once: true });
-        });
-        if (image.naturalWidth === 0) throw new Error('تصویر سربرگ رسمی بارگذاری نشد؛ چاپ متوقف شد.');
-        if (typeof image.decode === 'function') {
-          await image.decode().catch(() => {
-            if (image.naturalWidth === 0) throw new Error('رمزگشایی تصویر سربرگ ناموفق بود.');
-          });
-        }
-      }
-      if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
-      if (printWindow.closed) return;
-      printWindow.focus();
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        if (!printWindow.closed) printWindow.print();
-      }));
-    } catch (error) {
-      showPrintError(error instanceof Error ? error.message : 'آماده‌سازی چاپ ناموفق بود.');
-    }
-  };
-
-  void writeAndPrint();
-  return true;
+  try {
+    // Avoid target=_blank: Android WebViews may route popup windows to an unrelated page.
+    // Open the print document in the current tab; Android/browser Back returns to the app.
+    const printUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    window.location.assign(printUrl);
+    return true;
+  } catch {
+    return false;
+  }
 }

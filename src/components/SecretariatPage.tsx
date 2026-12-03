@@ -14,6 +14,8 @@ import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerAp
 import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowActions';
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
 import AdministrativeWritingAssistant from '@/components/AdministrativeWritingAssistant';
+import DriverServiceRequests from '@/components/DriverServiceRequests';
+import DriverAppointmentBooking from '@/components/DriverAppointmentBooking';
 
 type Props = {
   profile: Profile;
@@ -43,6 +45,54 @@ const PRIORITY_LABELS: Record<string, string> = { normal: 'عادی', urgent: '�
 const EVENT_LABELS: Record<string, string> = { letter_registered: 'ثبت نامه', letter_edited: 'ویرایش محتوای نامه', priority_changed: 'تغییر فوریت', status_changed: 'تغییر وضعیت', referred: 'ارجاع به کارشناس', referral_completed: 'ثبت انجام ارجاع', deadline_changed: 'تغییر سررسید اقدام' };
 const FIELD_LABELS: Record<string, string> = { subject: 'موضوع', body: 'متن', correspondent: 'فرستنده/گیرنده', letter_no: 'شماره نامه', letter_date: 'تاریخ نامه', attachment_path: 'پیوست' };
 const formatTehranDateTime = (value: string) => new Date(value).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' });
+const SECRETARIAT_PAGE_SIZE = 500;
+
+async function fetchAllLetters(includeDeleted: boolean): Promise<LetterRecord[]> {
+  const rows: LetterRecord[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    let query = supabase.from('letters').select('*');
+    query = includeDeleted ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
+    const { data, error } = await query
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as LetterRecord[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
+async function fetchAllReferrals(): Promise<ReferralRow[]> {
+  const rows: ReferralRow[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    const { data, error } = await supabase.from('letter_referrals')
+      .select('id, letter_id, referred_to, action, note, status, created_at, due_at, reviewer:referred_to(full_name)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as ReferralRow[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
+async function fetchAllWorkflowEvents(): Promise<WorkflowEvent[]> {
+  const rows: WorkflowEvent[] = [];
+  for (let offset = 0; ; offset += SECRETARIAT_PAGE_SIZE) {
+    const { data, error } = await supabase.from('letter_workflow_events')
+      .select('id, letter_id, event_type, details, created_at, actor_id, actor:actor_id(full_name)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SECRETARIAT_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as WorkflowEvent[];
+    rows.push(...page);
+    if (page.length < SECRETARIAT_PAGE_SIZE) return rows;
+  }
+}
+
 const workflowValue = (value: unknown) => {
   if (typeof value !== 'string') return value == null ? '—' : String(value);
   const priorities: Record<string, string> = { normal: 'عادی', urgent: 'فوری', immediate: 'آنی' };
@@ -67,37 +117,30 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showArchived, setShowArchived] = useState(false);
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
-  const isManager = profile.role === 'manager';
-  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
+  const isManager = profile.role === 'manager' || profile.role === 'admin';
+  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && profile.is_secretariat_expert !== true;
 
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
     setLoadError(null);
     try {
-      const [lettersResult, referralsResult, eventsResult, staffResult] = await Promise.all([
-        (showArchived ? supabase.from('letters').select('*').not('deleted_at', 'is', null) : supabase.from('letters').select('*').is('deleted_at', null)).order('created_at', { ascending: false }),
-        supabase
-          .from('letter_referrals')
-          .select('id, letter_id, referred_to, action, note, status, created_at, due_at, reviewer:referred_to(full_name)')
-          .order('created_at', { ascending: false }),
-        supabase.from('letter_workflow_events').select('id, letter_id, event_type, details, created_at, actor_id, actor:actor_id(full_name)').order('created_at', { ascending: false }).limit(1000),
+      const [letterRows, referralRows, eventRows, staffResult] = await Promise.all([
+        fetchAllLetters(showArchived),
+        fetchAllReferrals(),
+        fetchAllWorkflowEvents(),
         callStaffApi<{ items: StaffOption[] }>('list-staff'),
       ]);
-      if (lettersResult.error || referralsResult.error) {
-        setLoadError(LOAD_ERROR);
-        return;
-      }
-      setLetters(lettersResult.data as LetterRecord[]);
+      setLetters(letterRows);
 
       const referralMap = new Map<string, ReferralRow[]>();
-      for (const row of (referralsResult.data ?? []) as unknown as ReferralRow[]) {
+      for (const row of referralRows) {
         const list = referralMap.get(row.letter_id) ?? [];
         list.push(row);
         referralMap.set(row.letter_id, list);
       }
       setReferrals(referralMap);
       const eventMap = new Map<string, WorkflowEvent[]>();
-      for (const event of (eventsResult.data ?? []) as WorkflowEvent[]) {
+      for (const event of eventRows) {
         const list = eventMap.get(event.letter_id) ?? [];
         list.push(event);
         list.sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -149,7 +192,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function permanentlyDelete(letter: LetterRecord) {
-    if (profile.role !== 'manager' || !showArchived) return;
+    if (!isManager || !showArchived) return;
     if (!window.confirm(`هشدار: نامه شماره ${letter.letter_no}، سوابق وابسته و فایل‌های پیوست آن برای همیشه حذف می‌شود. سابقه ممیزی حذف برای پیگیری اداری باقی می‌ماند. ادامه می‌دهید؟`)) return;
     const confirmation = window.prompt(`برای تأیید حذف دائمی، شماره نامه ${letter.letter_no} را وارد کنید:`);
     const normalized = (confirmation ?? '').replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).trim();
@@ -208,8 +251,9 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     <section className="flex flex-col gap-5">
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
-      {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
-      {profile.role === 'manager' && <DisciplinaryManagerApprovalPanel profile={profile} />}
+      <DriverServiceRequests profile={profile} />
+      <DriverAppointmentBooking profile={profile} />
+      {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       <AdministrativeWritingAssistant />
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -330,8 +374,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   letterId={letter.id}
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
-                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={!showArchived && !showClosedArchive && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !isCommitteeOnly && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canDelete={!showArchived && !showClosedArchive && isManager && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                 />
 
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
@@ -446,19 +490,19 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
-                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
+                  {!showArchived && !showClosedArchive && !isCommitteeOnly && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
                       ارجاع
                     </button>
                   )}
-                  {showArchived && profile.role !== 'driver' && (
+                  {showArchived && profile.role !== 'driver' && !isCommitteeOnly && (
                     <button type="button" className="btn-tiny" disabled={busyId === letter.id} onClick={() => void restore(letter)}>
                       <RotateCcw size={13} />
                       بازیابی نامه
                     </button>
                   )}
-                  {showArchived && isManager && (
+                  {showArchived && profile.role === 'manager' && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void permanentlyDelete(letter)}>
                       <Trash2 size={13} />
                       حذف دائمی
