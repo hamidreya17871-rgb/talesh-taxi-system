@@ -102,12 +102,12 @@ BEGIN
   VALUES (
     auth.uid(),
     p_driver_id,
-    'ابلاغ رأی کمیته انضباطی' || E'\\n'
-      || 'موضوع: ' || v_case.violation_type || E'\\n'
-      || 'شماره تاکسی: ' || v_case.taxi_identifier || E'\\n'
-      || 'نتیجه رأی: ' || coalesce(v_case.committee_decision, 'ثبت نشده') || E'\\n'
+    'ابلاغ رأی کمیته انضباطی' || E'\n'
+      || 'موضوع: ' || v_case.violation_type || E'\n'
+      || 'شماره تاکسی: ' || v_case.taxi_identifier || E'\n'
+      || 'نتیجه رأی: ' || coalesce(v_case.committee_decision, 'ثبت نشده') || E'\n'
       || left(coalesce(v_case.committee_verdict_draft, v_case.committee_note, ''), 1400)
-      || E'\\n' || 'برای دریافت نسخه رسمی و پیگیری، به سازمان تاکسیرانی مراجعه کنید.'
+      || E'\n' || 'برای دریافت نسخه رسمی و پیگیری، به سازمان تاکسیرانی مراجعه کنید.'
   );
 
   UPDATE public.line_violation_reports
