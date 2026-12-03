@@ -1,5 +1,5 @@
 const PROVIDERS = {
-  irna: { label: 'ایرنا', url: 'https://www.irna.ir/rss/tp/1018', host: 'www.irna.ir' },
+  irna: { label: 'ایرنا', urls: ['https://www.irna.ir/rss/tp/1018', 'https://www.irna.ir/rss'], host: 'www.irna.ir' },
   isna: { label: 'ایسنا', url: 'https://www.isna.ir/rss', host: 'www.isna.ir' },
   mehr: { label: 'مهر', url: 'https://www.mehrnews.com/rss', host: 'www.mehrnews.com' },
 };
@@ -115,18 +115,21 @@ function isSafeHttpsUrl(value) {
 async function fetchPublicText(value, accept) {
   if (!isSafeHttpsUrl(value)) throw new Error('نشانی منبع باید HTTPS و متعلق به یک میزبان عمومی معتبر باشد');
   const initial = new URL(value);
-  const headers = { Accept: accept, 'User-Agent': 'TaleshTaxiNews/2.0' };
-  let response = await fetch(initial.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
-  if (response.status >= 300 && response.status < 400) {
+  const headers = { Accept: accept, 'User-Agent': 'TaleshTaxiNews/2.1' };
+  let current = initial;
+  let response = null;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    response = await fetch(current.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
+    if (response.status < 300 || response.status >= 400) break;
     const location = response.headers.get('Location');
-    if (!location) throw new Error('تغییر مسیر منبع نامعتبر است');
-    const redirected = new URL(location, initial);
+    if (!location || hop === 3) throw new Error('تغییر مسیر منبع خبری کامل نشد');
+    const redirected = new URL(location, current);
     if (!isSafeHttpsUrl(redirected.href) || redirected.hostname !== initial.hostname) {
       throw new Error('تغییر مسیر به میزبان دیگر مجاز نیست');
     }
-    response = await fetch(redirected.href, { headers, redirect: 'manual', signal: AbortSignal.timeout(9000) });
+    current = redirected;
   }
-  if (!response.ok || (response.status >= 300 && response.status < 400)) throw new Error('منبع خبر پاسخ معتبر نداد');
+  if (!response || !response.ok || (response.status >= 300 && response.status < 400)) throw new Error('منبع خبر پاسخ معتبر نداد');
   const length = Number(response.headers.get('content-length') || 0);
   if (length > 1500000) throw new Error('حجم منبع خبر بیش از حد مجاز است');
   const body = await response.text();
@@ -206,17 +209,20 @@ export async function onRequestGet({ request }) {
       let lastProviderError = null;
       for (const candidateId of providerOrder) {
         const candidate = PROVIDERS[candidateId];
-        try {
-          const xml = await fetchPublicText(candidate.url, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
-          const candidateItems = parseItems(xml, candidate.url, candidate.host);
-          if (candidateItems.length) {
-            items = candidateItems;
-            label = candidate.label;
-            break;
+        for (const feedUrl of (candidate.urls || [candidate.url])) {
+          try {
+            const xml = await fetchPublicText(feedUrl, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
+            const candidateItems = parseItems(xml, feedUrl, candidate.host);
+            if (candidateItems.length) {
+              items = candidateItems;
+              label = candidate.label;
+              break;
+            }
+          } catch (error) {
+            lastProviderError = error;
           }
-        } catch (error) {
-          lastProviderError = error;
         }
+        if (items.length) break;
       }
       if (!items.length && lastProviderError) throw lastProviderError;
     }
