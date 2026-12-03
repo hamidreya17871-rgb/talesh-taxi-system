@@ -81,7 +81,7 @@ export default function NotificationsPage(props: Props) {
     setBusy(true);
     let uploadedPath: string | null = null;
     try {
-      const safeName = file.name.replace(/[^\\w.\\-\\u0600-\\u06FF]/g, '_');
+      const safeName = file.name.replace(/[^\w.\-\u0600-\u06FF]/g, '_');
       const path = `${crypto.randomUUID()}-${safeName}`;
       const upload = await supabase.storage.from('organization-circulars').upload(path, file, { contentType, upsert: false });
       if (upload.error) throw new Error(`بارگذاری فایل ناموفق بود: ${upload.error.message}`);
