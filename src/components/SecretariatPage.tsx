@@ -67,7 +67,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showArchived, setShowArchived] = useState(false);
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
-  const isManager = profile.role === 'manager';
+  const isManager = profile.role === 'manager' || profile.role === 'admin';
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
 
   const load = useCallback(async () => {
@@ -149,7 +149,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function permanentlyDelete(letter: LetterRecord) {
-    if (profile.role !== 'manager' || !showArchived) return;
+    if (!isManager || !showArchived) return;
     if (!window.confirm(`هشدار: نامه شماره ${letter.letter_no}، سوابق وابسته و فایل‌های پیوست آن برای همیشه حذف می‌شود. سابقه ممیزی حذف برای پیگیری اداری باقی می‌ماند. ادامه می‌دهید؟`)) return;
     const confirmation = window.prompt(`برای تأیید حذف دائمی، شماره نامه ${letter.letter_no} را وارد کنید:`);
     const normalized = (confirmation ?? '').replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).trim();
@@ -209,7 +209,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
       {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
-      {profile.role === 'manager' && <DisciplinaryManagerApprovalPanel profile={profile} />}
+      {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       <AdministrativeWritingAssistant />
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -331,7 +331,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
                   canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={!showArchived && !showClosedArchive && profile.role === 'manager' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canDelete={!showArchived && !showClosedArchive && isManager && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
                 />
 
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
