@@ -1,6 +1,14 @@
 export const ARCHIVE_BUCKET = 'archive-documents';
 export const ARCHIVE_FILE_MAX_BYTES = 10 * 1024 * 1024;
 
+export const ARCHIVE_DOCUMENT_TYPES = ['incoming_letter','attachment','identity','license','vehicle_card','insurance','ownership_transfer','inspection_report','committee_decision','other'] as const;
+export type ArchiveDocumentType = (typeof ARCHIVE_DOCUMENT_TYPES)[number];
+export const ARCHIVE_DOCUMENT_TYPE_LABELS: Record<ArchiveDocumentType, string> = {
+  incoming_letter: 'نامه وارده', attachment: 'پیوست', identity: 'مدرک هویتی', license: 'پروانه',
+  vehicle_card: 'مدرک خودرو', insurance: 'بیمه', ownership_transfer: 'انتقال مالکیت',
+  inspection_report: 'گزارش بازرسی', committee_decision: 'رأی کمیته', other: 'سایر',
+};
+
 export const ARCHIVE_CATEGORIES = ['driver', 'vehicle', 'ownership_transfer', 'inspection', 'committee', 'other'] as const;
 export type ArchiveCategory = (typeof ARCHIVE_CATEGORIES)[number];
 
@@ -23,6 +31,9 @@ export type ArchiveDocument = {
   file_name: string;
   mime_type: string;
   created_at: string;
+  document_type: ArchiveDocumentType;
+  archived_at?: string | null;
+  archived_by?: string | null;
   drivers: { name: string | null } | null;
   vehicles: { plate: string | null; model: string | null } | null;
 };
