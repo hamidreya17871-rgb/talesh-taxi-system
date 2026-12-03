@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Download, ExternalLink, FileText, Plus, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import ArchiveUploadModal, { type ArchiveOwnerOption } from '@/components/ArchiveUploadModal';
 import {
   ARCHIVE_BUCKET,
   ARCHIVE_CATEGORIES,
   ARCHIVE_CATEGORY_LABELS,
+  ARCHIVE_DOCUMENT_TYPE_LABELS,
   type ArchiveCategory,
   type ArchiveDocument,
 } from '@/lib/archive';
@@ -37,6 +38,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : [...ARCHIVE_CATEGORIES];
   const [category, setCategory] = useState<ArchiveCategory>(committeeOnly ? 'committee' : 'driver');
   const [ownerFilter, setOwnerFilter] = useState('');
+  const [archivedView, setArchivedView] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const [documents, setDocuments] = useState<ArchiveDocument[] | null>(null);
   const [drivers, setDrivers] = useState<DriverOwner[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOwner[]>([]);
@@ -46,8 +49,14 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setLoadError(null);
+    let documentQuery = supabase.from('archive_documents')
+      .select('*, drivers(name), vehicles(plate, model)')
+      .order('created_at', { ascending: false });
+    documentQuery = archivedView
+      ? documentQuery.not('archived_at', 'is', null)
+      : documentQuery.is('archived_at', null);
     const [documentResult, driverResult, vehicleResult] = await Promise.all([
-      supabase.from('archive_documents').select('*, drivers(name), vehicles(plate, model)').is('archived_at', null).order('created_at', { ascending: false }),
+      documentQuery,
       committeeOnly ? Promise.resolve({ data: [] as DriverOwner[], error: null }) : supabase.from('drivers').select('id, name').order('name'),
       committeeOnly ? Promise.resolve({ data: [] as VehicleOwner[], error: null }) : supabase.from('vehicles').select('id, plate, model').order('plate'),
     ]);
@@ -58,7 +67,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     setDocuments(documentResult.data as ArchiveDocument[]);
     setDrivers(driverResult.data as DriverOwner[]);
     setVehicles(vehicleResult.data as VehicleOwner[]);
-  }, [committeeOnly]);
+  }, [committeeOnly, archivedView]);
 
   useEffect(() => {
     void load();
@@ -76,12 +85,15 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
   const visibleDocuments = useMemo(() => {
     if (!documents) return null;
+    const needle = searchText.trim().toLocaleLowerCase();
     return documents.filter(doc => {
       if (doc.category !== category) return false;
-      if (!ownerFilter) return true;
-      return doc.category === 'driver' ? doc.driver_id === ownerFilter : doc.vehicle_id === ownerFilter;
+      if (ownerFilter && !(doc.category === 'driver' ? doc.driver_id === ownerFilter : doc.vehicle_id === ownerFilter)) return false;
+      if (!needle) return true;
+      return [doc.title, doc.file_name, ownerLabel(doc), ARCHIVE_DOCUMENT_TYPE_LABELS[doc.document_type]]
+        .filter(Boolean).join(' ').toLocaleLowerCase().includes(needle);
     });
-  }, [documents, category, ownerFilter]);
+  }, [documents, category, ownerFilter, searchText]);
 
   const showOwnerFilter = category === 'driver' || category === 'vehicle' || category === 'ownership_transfer';
 
@@ -136,12 +148,25 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     void load();
   }
 
+  async function restoreDocument(doc: ArchiveDocument) {
+    if (!window.confirm(`مدرک «${doc.title}» به فهرست فعال بازگردانده شود؟`)) return;
+    setBusyId(doc.id);
+    const { error } = await supabase.rpc('restore_archive_document', { p_document_id: doc.id });
+    setBusyId(null);
+    if (error) {
+      onNotify('بازگردانی مدرک انجام نشد؛ سطح دسترسی یا وضعیت مدرک را بررسی کنید.', 'error');
+      return;
+    }
+    onNotify('مدرک با ثبت رویداد بازگردانی شد');
+    void load();
+  }
+
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">بایگانی مدارک</h2>
-          <p className="mt-1 text-sm text-ink-600">اسکن مدارک، چاپ و نگهداری در بخش‌های مختلف</p>
+          <p className="mt-1 text-sm text-ink-600">ثبت، دسته‌بندی، جست‌وجو، چاپ و بازیابی مدارک</p>
         </div>
         <div className="flex gap-2">
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
@@ -154,6 +179,16 @@ export default function ArchivePage({ profile, onNotify }: Props) {
           </button>
         </div>
       </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
+        <button type="button" className={'btn-tiny ' + (archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={archivedView} onClick={() => setArchivedView(true)}>بایگانی‌شده‌ها</button>
+      </div>
+
+      <div className="flex items-center gap-2 md:max-w-[420px]">
+        <Search size={16} className="text-ink-500" />
+        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="جست‌وجوی عنوان، نام فایل یا صاحب پرونده" />
+      </div>
 
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="بخش‌های بایگانی">
         {allowedCategories.map(item => (
@@ -211,7 +246,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                 <div className="min-w-0">
                   <p className="truncate font-bold">{doc.title}</p>
                   <p className="mt-1 truncate text-xs text-ink-600">
-                    {ownerLabel(doc)} · {formatPersianDate(doc.created_at)} · {doc.file_name}
+                    {ownerLabel(doc)} · {ARCHIVE_DOCUMENT_TYPE_LABELS[doc.document_type]} · {formatPersianDate(doc.created_at)} · {doc.file_name}
                   </p>
                 </div>
               </div>
@@ -228,10 +263,17 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                   <Printer size={13} />
                   چاپ
                 </button>
-                <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === doc.id} onClick={() => void removeDocument(doc)}>
-                  <Trash2 size={13} />
-                  انتقال به بایگانی
-                </button>
+                {archivedView ? (
+                  <button type="button" className="btn-tiny" disabled={busyId === doc.id} onClick={() => void restoreDocument(doc)}>
+                    <ArchiveRestore size={13} />
+                    بازگردانی
+                  </button>
+                ) : (
+                  <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === doc.id} onClick={() => void removeDocument(doc)}>
+                    <Trash2 size={13} />
+                    انتقال به بایگانی
+                  </button>
+                )}
               </div>
             </li>
           ))}
