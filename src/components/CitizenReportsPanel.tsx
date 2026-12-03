@@ -42,14 +42,15 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
 
   async function updateStatus(report: Report, status: string) {
     setBusyId(report.id);
-    const { error: updateError } = await supabase.from('citizen_violation_reports').update({
+    const { data, error: updateError } = await supabase.from('citizen_violation_reports').update({
       status,
       reviewed_at: new Date().toISOString(),
       reviewed_by: profile.user_id,
-    }).eq('id', report.id);
+    }).eq('id', report.id).select('id').maybeSingle();
     setBusyId(null);
-    if (updateError) {
+    if (updateError || !data) {
       setError(true);
+      window.alert(updateError?.message || 'تغییر وضعیت انجام نشد؛ حساب شما مجوز رسیدگی به این گزارش را ندارد یا گزارش تغییر کرده است.');
       return;
     }
     await load();
