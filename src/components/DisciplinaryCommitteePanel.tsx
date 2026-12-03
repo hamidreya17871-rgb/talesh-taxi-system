@@ -143,6 +143,16 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     await load();
   }
 
+  async function updateDocumentType(item: CommitteeCase, doc: CaseDocument, documentType: string) {
+    setBusyId(item.id); setError('');
+    const { error: updateError } = await supabase.from('line_violation_report_documents')
+      .update({ document_type: documentType }).eq('id', doc.id).eq('report_id', item.id);
+    setBusyId(null);
+    if (updateError) { setError('ویرایش نوع سند انجام نشد.'); return; }
+    setNotice('مشخصات سند ویرایش شد.');
+    await load();
+  }
+
   async function deleteDocument(item: CommitteeCase, doc: CaseDocument) {
     if (!window.confirm(`فایل «${doc.file_name}» از پرونده حذف شود؟`)) return;
     setBusyId(item.id); setError('');
@@ -233,7 +243,12 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
             {doc.mime_type.startsWith('video/') ? <FileVideo size={15}/> : doc.mime_type.startsWith('image/') ? <FileImage size={15}/> : <FileText size={15}/>}
             <span className="truncate">{doc.file_name}</span><span className="text-ink-500 no-underline">({doc.document_type})</span>
           </button>
-          <button type="button" disabled={busyId === item.id} onClick={() => void deleteDocument(item, doc)} className="btn-tiny btn-tiny-danger"><Trash2 size={13}/> حذف</button>
+          <div className="flex items-center gap-2">
+            <select aria-label="ویرایش نوع سند" value={doc.document_type} disabled={busyId === item.id} onChange={e => void updateDocumentType(item, doc, e.target.value)} className="field-input text-[11px]">
+              {DOCUMENT_TYPES.map(type => <option key={type}>{type}</option>)}
+            </select>
+            <button type="button" disabled={busyId === item.id} onClick={() => void deleteDocument(item, doc)} className="btn-tiny btn-tiny-danger"><Trash2 size={13}/> حذف</button>
+          </div>
         </div>)}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr]">
           <select value={docTypes[item.id] ?? 'مدرک پرونده'} onChange={e => setDocTypes(old => ({...old,[item.id]:e.target.value}))} className="field-input text-xs">
