@@ -23,7 +23,8 @@ GRANT UPDATE (
   committee_minutes_draft, committee_verdict_draft, committee_note,
   accused_driver_id, driver_notified_at, driver_notified_by
 ) ON public.line_violation_reports TO authenticated;
-GRANT DELETE ON public.line_violation_reports TO authenticated;
+REVOKE DELETE ON public.line_violation_reports FROM authenticated;
+DROP POLICY IF EXISTS staff_delete_unreferred_in_person_report ON public.line_violation_reports;
 
 DROP POLICY IF EXISTS staff_create_in_person_violation_report ON public.line_violation_reports;
 CREATE POLICY staff_create_in_person_violation_report
@@ -126,7 +127,7 @@ CREATE INDEX IF NOT EXISTS line_violation_report_documents_report_idx
 
 ALTER TABLE public.line_violation_report_documents ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.line_violation_report_documents FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, DELETE ON public.line_violation_report_documents TO authenticated;
+GRANT SELECT, INSERT, UPDATE (document_type), DELETE ON public.line_violation_report_documents TO authenticated;
 
 DROP POLICY IF EXISTS disciplinary_documents_read_case ON public.line_violation_report_documents;
 CREATE POLICY disciplinary_documents_read_case
@@ -177,6 +178,37 @@ CREATE POLICY disciplinary_documents_upload_case
                 AND p.is_organization_inspector AND NOT p.is_disciplinary_committee
             )
           ))
+        )
+    )
+  );
+
+
+DROP POLICY IF EXISTS disciplinary_documents_edit_draft ON public.line_violation_report_documents;
+CREATE POLICY disciplinary_documents_edit_draft
+  ON public.line_violation_report_documents FOR UPDATE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.line_violation_reports r
+      WHERE r.id = report_id
+        AND r.status = 'ارجاع به کمیته انضباطی'
+        AND EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = auth.uid() AND p.role = 'expert'
+            AND p.is_active AND p.approval_status = 'approved'
+            AND p.is_disciplinary_committee
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.line_violation_reports r
+      WHERE r.id = report_id
+        AND r.status = 'ارجاع به کمیته انضباطی'
+        AND EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = auth.uid() AND p.role = 'expert'
+            AND p.is_active AND p.approval_status = 'approved'
+            AND p.is_disciplinary_committee
         )
     )
   );
