@@ -284,11 +284,15 @@ export default function TaxiPermitPage({ profile, onNotify }: Props) {
     if (!canIssue || (profile.role !== 'admin' && row.issued_by !== profile.user_id) || !['draft', 'rejected'].includes(row.permit_status)) return;
     if (!window.confirm(`پیش‌نویس پروانه شماره «${String(row.number ?? 'بدون شماره')}» حذف شود؟ این عملیات قابل بازگشت نیست.`)) return;
     const deleteQuery = supabase.from('licenses').delete().eq('id', row.id).in('permit_status', ['draft', 'rejected']);
-    const { error } = profile.role === 'admin'
-      ? await deleteQuery
-      : await deleteQuery.eq('issued_by', profile.user_id);
-    if (error) {
-      onNotify(`حذف پیش‌نویس انجام نشد: ${error.message}`, 'error');
+    const result = profile.role === 'admin'
+      ? await deleteQuery.select('id').maybeSingle()
+      : await deleteQuery.eq('issued_by', profile.user_id).select('id').maybeSingle();
+    if (result.error) {
+      onNotify(`حذف پیش‌نویس انجام نشد: ${result.error.message}`, 'error');
+      return;
+    }
+    if (!result.data?.id) {
+      onNotify('پیش‌نویس حذف نشد؛ ممکن است مجوز حذف نصب نشده باشد یا وضعیت پرونده تغییر کرده باشد. پس از به‌روزرسانی پایگاه داده دوباره تلاش کنید.', 'error');
       return;
     }
     if (editing?.id === row.id) {
