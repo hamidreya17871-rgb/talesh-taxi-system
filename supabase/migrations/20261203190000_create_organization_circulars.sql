@@ -23,7 +23,10 @@ GRANT SELECT, INSERT, DELETE ON public.organization_circulars TO authenticated;
 DROP POLICY IF EXISTS authenticated_read_organization_circulars ON public.organization_circulars;
 CREATE POLICY authenticated_read_organization_circulars
   ON public.organization_circulars FOR SELECT TO authenticated
-  USING (auth.uid() IS NOT NULL);
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles AS p
+    WHERE p.user_id = auth.uid() AND p.is_active AND p.approval_status = 'approved'
+  ));
 
 DROP POLICY IF EXISTS system_admin_upload_organization_circulars ON public.organization_circulars;
 CREATE POLICY system_admin_upload_organization_circulars
@@ -46,7 +49,10 @@ ON CONFLICT (id) DO UPDATE SET
 DROP POLICY IF EXISTS authenticated_read_organization_circular_files ON storage.objects;
 CREATE POLICY authenticated_read_organization_circular_files
   ON storage.objects FOR SELECT TO authenticated
-  USING (bucket_id = 'organization-circulars' AND auth.uid() IS NOT NULL);
+  USING (bucket_id = 'organization-circulars' AND EXISTS (
+    SELECT 1 FROM public.profiles AS p
+    WHERE p.user_id = auth.uid() AND p.is_active AND p.approval_status = 'approved'
+  ));
 
 DROP POLICY IF EXISTS system_admin_upload_organization_circular_files ON storage.objects;
 CREATE POLICY system_admin_upload_organization_circular_files
