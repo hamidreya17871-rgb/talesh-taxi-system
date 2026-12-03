@@ -306,3 +306,26 @@ CREATE POLICY disciplinary_case_files_delete ON storage.objects
         )
     )
   );
+
+
+-- Committee may register an incoming external file, but it remains in the manager's
+-- referral-approval queue before it can enter the committee hearing docket.
+DROP POLICY IF EXISTS committee_register_incoming_case ON public.line_violation_reports;
+CREATE POLICY committee_register_incoming_case
+  ON public.line_violation_reports FOR INSERT TO authenticated
+  WITH CHECK (
+    report_source = 'ورود کمیته'
+    AND reporter_user_id = auth.uid()
+    AND reporter_driver_id IS NULL
+    AND status = 'در انتظار دستور مدیر برای ارجاع'
+    AND settlement_attempted_at IS NOT NULL
+    AND length(trim(coalesce(settlement_note,''))) >= 5
+    AND reviewed_by = auth.uid()
+    AND reviewed_at IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid() AND p.role = 'expert'
+        AND p.is_active AND p.approval_status = 'approved'
+        AND p.is_disciplinary_committee
+    )
+  );
