@@ -6,15 +6,14 @@ import { isValidPhone, normalizePhone, phoneToAccountEmail } from '@/lib/phone';
 import DriverRegisterForm from '@/components/DriverRegisterForm';
 import DriverActivateForm from '@/components/DriverActivateForm';
 import StaffRegisterForm from '@/components/StaffRegisterForm';
-import CitizenViolationReportForm from '@/components/CitizenViolationReportForm';
 
 const LOGIN_ERROR = 'ورود ناموفق بود. شماره موبایل یا رمز عبور را بررسی کنید.';
 const PHONE_ERROR = 'شماره موبایل معتبر نیست. نمونه: ۰۹۱۲۳۴۵۶۷۸۹';
 
-type Mode = 'checking' | 'login' | 'register' | 'activate-driver' | 'staff-register' | 'setup' | 'citizen-report';
+type Mode = 'checking' | 'login' | 'register' | 'activate-driver' | 'staff-register' | 'setup';
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('report') === '1' ? 'citizen-report' : 'checking');
+  const [mode, setMode] = useState<Mode>('checking');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -23,7 +22,6 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('report') === '1') return;
     let active = true;
     callStaffApi<{ needsSetup: boolean }>('needs-setup')
       .then(result => {
@@ -96,9 +94,7 @@ export default function LoginPage() {
           ? 'فعال‌سازی حساب راننده'
           : mode === 'staff-register'
           ? 'ثبت‌نام کارشناس'
-          : mode === 'citizen-report'
-            ? 'ثبت گزارش شهروندی بدون ثبت‌نام'
-            : 'ورود به سامانه';
+          : 'ورود به سامانه';
 
   return (
     <div className="relative grid min-h-screen place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#dcefe7_0%,_transparent_42%),radial-gradient(ellipse_at_bottom_left,_#f7ecd6_0%,_transparent_38%),#f3f6f5] p-5">
@@ -116,7 +112,6 @@ export default function LoginPage() {
         {mode === 'register' && <DriverRegisterForm onBack={() => switchMode('login')} />}
         {mode === 'activate-driver' && <DriverActivateForm onBack={() => switchMode('login')} />}
         {mode === 'staff-register' && <StaffRegisterForm onBack={() => switchMode('login')} />}
-        {mode === 'citizen-report' && <CitizenViolationReportForm onBack={() => switchMode('login')} />}
 
         {(mode === 'login' || mode === 'setup') && (
           <form onSubmit={mode === 'setup' ? handleSetup : handleLogin} className="flex flex-col gap-4">
@@ -177,13 +172,8 @@ export default function LoginPage() {
               </button>
             )}
             {mode === 'login' && (
-              <button type="button" className="text-sm font-bold text-brand-700 underline-offset-4 hover:underline" onClick={() => switchMode('citizen-report')}>
-                شهروند هستید؟ گزارش تخلف ثبت کنید
-              </button>
-            )}
-            {mode === 'login' && (
               <button type="button" className="btn btn-secondary w-full" onClick={() => { window.location.assign('/?citizens=1'); }}>
-                ورود به درگاه کامل خدمات شهروندان
+شهروند هستید؟ ورود به درگاه کامل خدمات شهروندان و ثبت گزارش تخلف
               </button>
             )}
             {mode === 'login' && (
