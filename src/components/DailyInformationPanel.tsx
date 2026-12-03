@@ -140,7 +140,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
           response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
           if (response.ok) break;
           const errorPayload = await response.json().catch(() => ({})) as { error?: string };
-          if (response.status < 500) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
+          if (response.status < 500 && response.status !== 404) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
           networkError = new Error(errorPayload.error || `سرویس خبر موقتاً در دسترس نیست (${response.status}).`);
           response = null;
         } catch (requestError) {
