@@ -73,7 +73,7 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
     <div className="fixed inset-0 z-40">
       <button type="button" aria-label="بستن منو" className="absolute inset-0 bg-ink-900/45" onClick={onClose} />
       <aside role="dialog" aria-modal="true" aria-label="منوی اصلی" dir="rtl"
-        className="absolute left-0 top-0 flex h-full w-[min(88vw,440px)] flex-col overflow-y-auto bg-brand-800 px-4 py-5 text-brand-50 shadow-2xl animate-pop-in">
+        className="absolute left-0 top-0 flex h-full w-[min(88vw,360px)] flex-col overflow-y-auto bg-brand-800 px-4 py-5 text-brand-50 shadow-2xl animate-pop-in">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/15 pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <img src="/talesh-taxi-logo.webp" alt="نشان سازمان تاکسیرانی تالش" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm" />
