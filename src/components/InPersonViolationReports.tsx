@@ -48,6 +48,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
   const [items, setItems] = useState<InPersonCase[]>([]);
   const [taxi, setTaxi] = useState('');
   const [driver, setDriver] = useState('');
+  const [reporterName, setReporterName] = useState('');
   const [phone, setPhone] = useState('');
   const [kind, setKind] = useState(VIOLATION_TYPES[0]);
   const [customKind, setCustomKind] = useState('');
@@ -110,8 +111,8 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
     const { data, error: insertError } = await supabase.from('line_violation_reports').insert({
       reporter_user_id: profile.user_id,
       reporter_driver_id: null,
-      reporter_name: profile.full_name,
-      reporter_phone: phone.trim() || profile.phone || null,
+      reporter_name: reporterName.trim(),
+      reporter_phone: phone.trim() || null,
       accused_driver_name: driver.trim() || null,
       taxi_identifier: taxi.trim(),
       violation_type: violation,
@@ -129,7 +130,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
       return;
     }
     const docsOk = files.length === 0 || await uploadDocuments(data.id, files, 'گزارش حضوری');
-    setTaxi(''); setDriver(''); setPhone(''); setKind(VIOLATION_TYPES[0]); setCustomKind('');
+    setTaxi(''); setDriver(''); setReporterName(''); setPhone(''); setKind(VIOLATION_TYPES[0]); setCustomKind('');
     setLocation(''); setOccurredAt(''); setDescription(''); setFiles([]);
     setBusy(false);
     setNotice(docsOk ? 'گزارش حضوری ثبت شد و در کارتابل بازرسی قرار گرفت.' : 'گزارش ثبت شد؛ بارگذاری بعضی پیوست‌ها ناموفق بود و باید دوباره بارگذاری شوند.');
@@ -189,6 +190,9 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-600">نام راننده مورد گزارش
         <input maxLength={120} value={driver} onChange={e => setDriver(e.target.value)} className="field-input"/>
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-ink-600">نام و نام خانوادگی گزارش‌دهنده
+        <input required minLength={2} maxLength={120} value={reporterName} onChange={e => setReporterName(e.target.value)} className="field-input"/>
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-600">شماره تماس گزارش‌دهنده (اختیاری)
         <input dir="ltr" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} className="field-input"/>
