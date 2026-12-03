@@ -438,7 +438,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </footer>
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
-      <MobileDrawer page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
+      <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
       <MainMenuDrawer items={items} page={page} open={mainMenuOpen} onNavigate={setPage} onClose={() => setMainMenuOpen(false)} />
       {editor && (
         <RecordFormModal
