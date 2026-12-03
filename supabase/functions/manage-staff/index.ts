@@ -635,11 +635,12 @@ async function handlePermanentlyDeleteArchivedLetter(req: Request, body: Record<
 }
 
 async function handleCreateSingleDriver(req: Request, body: Record<string, unknown>): Promise<Response> {
-  await requireStaff(req, ["manager"]);
+  await requireStaff(req, ["manager", "admin"]);
   const phone = readPhone(body);
   const nationalCode = normalizeDigits(readText(body, "national_code", 10));
   if (!NATIONAL_CODE_PATTERN.test(nationalCode)) throw new RequestError("کد ملی باید ۱۰ رقم باشد.", 400);
   const fullName = readText(body, "full_name", 100);
+  const auxiliaryDriverName = typeof body.auxiliary_driver_name === "string" ? body.auxiliary_driver_name.trim().slice(0, 100) : "";
   const plate = readText(body, "plate", 40);
   if (!PLATE_PATTERN.test(plate)) throw new RequestError("شماره پلاک معتبر نیست.", 400);
   const model = readText(body, "model", 100);
@@ -663,7 +664,7 @@ async function handleCreateSingleDriver(req: Request, body: Record<string, unkno
   let driverId: string | null = null;
   try {
     const driver = await admin.from("drivers").insert({
-      name: fullName, national_code: nationalCode, phone, status: PENDING_DRIVER_STATUS,
+      name: fullName, national_code: nationalCode, phone, auxiliary_driver_name: auxiliaryDriverName || null, status: PENDING_DRIVER_STATUS,
     }).select("id").single();
     if (driver.error) throw driver.error;
     driverId = driver.data.id;

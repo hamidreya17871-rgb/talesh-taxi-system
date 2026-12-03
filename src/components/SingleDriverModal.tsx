@@ -11,6 +11,7 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
   const [name, setName] = useState('');
   const [nationalCode, setNationalCode] = useState('');
   const [phone, setPhone] = useState('');
+  const [auxiliaryDriverName, setAuxiliaryDriverName] = useState('');
   const [plate, setPlate] = useState('');
   const [model, setModel] = useState('');
   const [row, setRow] = useState('');
@@ -27,7 +28,7 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
     setError(null);
     try {
       const result = await callStaffApi<Activation>('create-driver-single', {
-        full_name: name.trim(), national_code: national, phone: mobile, plate, model: model.trim(), taxi_row_no: normalizePhone(row),
+        full_name: name.trim(), national_code: national, phone: mobile, auxiliary_driver_name: auxiliaryDriverName.trim(), plate, model: model.trim(), taxi_row_no: normalizePhone(row),
       });
       onNotify('پرونده راننده و حساب کاربری در انتظار تأیید ایجاد شد.');
       onCreated(result);
@@ -47,6 +48,9 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">نام و نام خانوادگی
             <input required maxLength={100} className="field-input" value={name} onChange={e => setName(e.target.value)}/>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">نام راننده کمکی (اختیاری)
+            <input maxLength={100} className="field-input" value={auxiliaryDriverName} onChange={e => setAuxiliaryDriverName(e.target.value)}/>
           </label>
           <label className="flex flex-col gap-1 text-xs text-ink-600">کد ملی
             <input required inputMode="numeric" maxLength={10} dir="ltr" className="field-input" value={nationalCode} onChange={e => setNationalCode(e.target.value)}/>

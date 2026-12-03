@@ -13,6 +13,9 @@ import ObjectionReviewModal from '@/components/ObjectionReviewModal';
 import LoginPage from '@/components/LoginPage';
 import MobileNav from '@/components/MobileNav';
 import MobileDrawer from '@/components/MobileDrawer';
+import QuickMenuDrawer from '@/components/QuickMenuDrawer';
+import TaxiLinesPage from '@/components/TaxiLinesPage';
+import CitizenPortal from '@/components/CitizenPortal';
 import RecordFormModal from '@/components/RecordFormModal';
 import RecordsPage from '@/components/RecordsPage';
 import RegistrationsPage from '@/components/RegistrationsPage';
@@ -53,6 +56,7 @@ type EditorState = { entity: EntityKey; record: FleetRecord | null };
 
 // Keep public QR entry completely separate from staff authentication.
 export default function App() {
+  if (new URLSearchParams(window.location.search).get('citizens') === '1') return <CitizenPortal />;
   if (new URLSearchParams(window.location.search).get('report') === '1') {
     return <PublicReportRedirect />;
   }
@@ -143,6 +147,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [messageSection, setMessageSection] = useState<'messages' | 'reminders'>('messages');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
@@ -278,6 +283,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       );
     }
     if (page === 'entertainment') return <EntertainmentPage />;
+    if (page === 'lines') return <TaxiLinesPage profile={profile} />;
     if (page === 'news') return <NewsPage />;
     if (page === 'dashboard') {
       return profile.role === 'driver' ? (
@@ -440,7 +446,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       <Sidebar items={items} page={page} onNavigate={setPage} />
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
         <IOSInstallGuide />
-        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => setDrawerOpen(true)} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
+        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => { setQuickMenuOpen(false); setDrawerOpen(true); }} onQuickMenuClick={() => { setDrawerOpen(false); setQuickMenuOpen(true); }} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
         <div className="mx-auto w-full max-w-[1560px] flex-1 p-7 max-[1000px]:p-[18px] max-[650px]:px-3 max-[650px]:pb-[85px] max-[650px]:pt-[15px]">
           {renderPage()}
         </div>
@@ -450,6 +456,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
       <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
+      <QuickMenuDrawer page={page} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
       {editor && (
         <RecordFormModal
           entity={editor.entity}
