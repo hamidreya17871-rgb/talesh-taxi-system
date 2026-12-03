@@ -265,7 +265,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
                 </div>
               )}
               {report.settlement_note && <p className="rounded-lg bg-ink-50 p-2 text-xs text-ink-600">نتیجه تلاش برای سازش: {report.settlement_note}</p>}
-              <ReportActivity reportId={report.id} />
+              <ReportActivity reportId={report.id} profile={profile} />
               {mode === 'staff' && report.status === 'در حال بررسی' && (
                 <button type="button" className="btn self-start" onClick={() => void updateStatus(report, 'در انتظار دستور مدیر برای ارجاع')}>
                   <Send size={14} /> ارسال برای دستور مدیر
