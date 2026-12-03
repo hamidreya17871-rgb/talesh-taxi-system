@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, LogOut, Newspaper, UserCircle, X } from 'lucide-react';
-import type { NavItem, PageKey } from '@/lib/fleetConfig';
+import { CalendarDays, Clapperboard, LogOut, MessageSquare, Newspaper, UserCircle, X, type LucideIcon } from 'lucide-react';
+import type { PageKey } from '@/lib/fleetConfig';
 
 type Props = {
-  items: NavItem[];
   page: PageKey;
   profileName: string;
   open: boolean;
@@ -14,7 +13,7 @@ type Props = {
 
 type PrayerData = { Fajr?: string; Dhuhr?: string; Asr?: string; Maghrib?: string; Isha?: string };
 
-export default function MobileDrawer({ items, page, profileName, open, onNavigate, onSignOut, onClose }: Props) {
+export default function MobileDrawer({ page, profileName, open, onNavigate, onSignOut, onClose }: Props) {
   const [prayers, setPrayers] = useState<PrayerData | null>(null);
   const [prayerUnavailable, setPrayerUnavailable] = useState(false);
   const today = useMemo(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -48,25 +47,20 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
 
   if (!open) return null;
 
-  const profileItem = items.find(item => item.key === 'profile');
-  const entertainmentItem = items.find(item => item.key === 'entertainment');
-  const otherItems = items.filter(item => item.key !== 'profile' && item.key !== 'entertainment');
-  const isNewsActive = page === 'news';
 
   function navigate(next: PageKey) {
     onNavigate(next);
     onClose();
   }
 
-  function MenuButton({ item }: { item: NavItem }) {
-    const Icon = item.icon;
-    const active = page === item.key;
+  function QuickButton({ target, label, icon: Icon }: { target: PageKey; label: string; icon: LucideIcon }) {
+    const active = page === target;
     return (
-      <button key={item.key} type="button" aria-current={active ? 'page' : undefined}
-        onClick={() => navigate(item.key)}
+      <button type="button" aria-current={active ? 'page' : undefined}
+        onClick={() => navigate(target)}
         className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition ${active ? 'bg-white/15 font-bold text-white' : 'text-brand-100 hover:bg-white/10'}`}>
         <Icon size={18} />
-        {item.label}
+        {label}
       </button>
     );
   }
@@ -74,31 +68,29 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
   return (
     <div className="fixed inset-0 z-40">
       <button type="button" aria-label="بستن منو" className="absolute inset-0 bg-ink-900/45" onClick={onClose} />
-      <aside role="dialog" aria-modal="true" aria-label="منوی اصلی" dir="rtl"
+      <aside role="dialog" aria-modal="true" aria-label="دسترسی سریع" dir="rtl"
         className="absolute left-0 top-0 flex h-full w-[min(88vw,360px)] flex-col overflow-y-auto bg-brand-800 px-4 py-5 text-brand-50 shadow-2xl animate-pop-in">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/15 pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <img src="/talesh-taxi-logo.webp" alt="نشان سازمان تاکسیرانی تالش" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm" />
             <div className="min-w-0">
-              <p className="font-bold leading-6 text-white">سازمان تاکسیرانی تالش</p>
-              <p className="mt-1 text-xs text-brand-200">منوی اصلی سامانه</p>
+              <p className="font-bold leading-6 text-white">دسترسی سریع</p>
+              <p className="mt-1 text-xs text-brand-200">میانبرهای منتخب و اطلاعات روز</p>
             </div>
           </div>
           <button type="button" className="shrink-0 rounded-lg p-2 hover:bg-white/10" onClick={onClose} aria-label="بستن منو"><X size={20} /></button>
         </div>
 
-        {profileItem && (
-          <div className="mb-3 rounded-2xl border border-white/20 bg-white/10 p-2">
-            <button type="button" onClick={() => navigate('profile')}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right ${page === 'profile' ? 'bg-white/15 text-white' : 'text-white hover:bg-white/10'}`}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15"><UserCircle size={23} /></span>
-              <span className="min-w-0">
-                <span className="block text-xs text-brand-200">پروفایل کاربری</span>
-                <span className="mt-1 block truncate font-bold">{profileName || 'مشاهده پروفایل من'}</span>
-              </span>
-            </button>
-          </div>
-        )}
+        <div className="mb-3 rounded-2xl border border-white/20 bg-white/10 p-2">
+          <button type="button" onClick={() => navigate('profile')}
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right ${page === 'profile' ? 'bg-white/15 text-white' : 'text-white hover:bg-white/10'}`}>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15"><UserCircle size={23} /></span>
+            <span className="min-w-0">
+              <span className="block text-xs text-brand-200">پروفایل کاربری</span>
+              <span className="mt-1 block truncate font-bold">{profileName || 'مشاهده پروفایل من'}</span>
+            </span>
+          </button>
+        </div>
 
         <section className="mb-3 rounded-2xl bg-white/10 p-3">
           <div className="mb-2 flex items-center gap-2 font-bold text-white"><CalendarDays size={17} /> {today}</div>
@@ -118,13 +110,10 @@ export default function MobileDrawer({ items, page, profileName, open, onNavigat
           ) : <p className="text-xs leading-6 text-brand-200">{prayerUnavailable ? 'دریافت اوقات شرعی در حال حاضر ممکن نیست.' : 'در حال دریافت اوقات شرعی…'}</p>}
         </section>
 
-        <nav className="flex flex-col gap-1">
-          {entertainmentItem && <MenuButton item={entertainmentItem} />}
-          {otherItems.map(item => <MenuButton key={item.key} item={item} />)}
-          <button type="button" aria-current={isNewsActive ? 'page' : undefined} onClick={() => navigate('news')}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right transition ${isNewsActive ? 'bg-white/15 font-bold text-white' : 'text-brand-100 hover:bg-white/10'}`}>
-            <Newspaper size={18} /> اخبار روز
-          </button>
+        <nav className="flex flex-col gap-1" aria-label="میانبرهای دسترسی سریع">
+          <QuickButton target="messages" label="پیام‌ها" icon={MessageSquare} />
+          <QuickButton target="entertainment" label="سرگرمی" icon={Clapperboard} />
+          <QuickButton target="news" label="اخبار روز" icon={Newspaper} />
           <div className="my-2 border-t border-white/15" />
           <button type="button" onClick={() => { onClose(); onSignOut(); }}
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-right text-red-100 transition hover:bg-red-500/20">

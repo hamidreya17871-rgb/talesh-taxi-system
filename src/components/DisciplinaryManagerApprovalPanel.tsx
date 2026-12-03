@@ -47,6 +47,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
 
   async function approve(item: PendingCase) {
     const order = orders[item.id]?.trim() ?? '';
+    if (profile.role !== 'manager') { setError('دسترسی مشاهده برای مدیرکل سامانه است؛ صدور دستور فقط با حساب مدیر سازمان انجام می‌شود.'); return; }
     if (order.length < 5) { setError('شرح دستور مدیر حداقل باید ۵ نویسه باشد.'); return; }
     const now = new Date().toISOString();
     let patch: Record<string, string>;
@@ -86,7 +87,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
           <ShieldCheck size={19} className="text-brand-600" />
           <div>
             <h3 className="font-bold">کارتابل تأیید و دستور مدیر سازمان</h3>
-            <p className="text-xs text-ink-600">هیچ ارجاع، مختومه‌سازی یا اجرای رأی بدون دستور ثبت‌شده مدیر نهایی نمی‌شود.</p>
+            <p className="text-xs text-ink-600">{profile.role === 'admin' ? 'دسترسی مدیرکل سامانه در این کارتابل فقط برای مشاهده و پیگیری است؛ صدور دستور و تأیید نهایی فقط با حساب مدیر سازمان انجام می‌شود.' : 'هیچ ارجاع، مختومه‌سازی یا اجرای رأی بدون دستور ثبت‌شده مدیر نهایی نمی‌شود.'}</p>
           </div>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={15} /> تازه‌سازی</button>
@@ -116,12 +117,16 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
               </div>
             )}
             <ReportActivity reportId={item.id} />
-            <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
+            {profile.role === 'manager' && <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
-            </label>
-            <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void approve(item)}>
-              <CheckCheck size={15} /> {busyId === item.id ? 'در حال ثبت…' : action}
-            </button>
+            </label>}
+            {profile.role === 'manager' ? (
+              <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void approve(item)}>
+                <CheckCheck size={15} /> {busyId === item.id ? 'در حال ثبت…' : action}
+              </button>
+            ) : (
+              <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-600">حالت مشاهده: برای ثبت دستور یا امضای مدیر، با حساب مدیر سازمان وارد شوید.</p>
+            )}
           </article>
         );
       })}
