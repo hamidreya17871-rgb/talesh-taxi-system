@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { FileImage, FileText, FileVideo, Gavel, Paperclip, Plus, RefreshCw, Save, Send, Trash2, Upload } from 'lucide-react';
+import { FileImage, FileText, FileVideo, Gavel, Paperclip, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
