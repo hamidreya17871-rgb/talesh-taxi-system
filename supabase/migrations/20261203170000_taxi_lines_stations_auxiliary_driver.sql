@@ -27,7 +27,7 @@ grant select on public.taxi_lines to anon, authenticated;
 grant select on public.taxi_stations to anon, authenticated;
 -- A narrow public view exposes only fields intended for citizen display, including to a signed-in driver.
 create or replace view public.citizen_taxi_stations with (security_invoker = false) as
- select id, line_name, name, address, description, display_order
+ select s.id, s.line_name, s.name, s.address, s.description, s.display_order
  from public.taxi_stations s join public.taxi_lines l on l.id = s.line_id where s.is_active = true and l.is_active = true;
 grant select on public.citizen_taxi_stations to anon, authenticated;
 -- Admin/system manager needs read access to the driver names used in assignment controls.
