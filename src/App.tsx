@@ -290,10 +290,21 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       );
     }
     if (page === 'disciplinary') {
+      if (profile.role === 'admin') {
+        return (
+          <section className="flex flex-col gap-5">
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+              مدیر کل سامانه به تمام مراحل پرونده‌های تخلف دسترسی مدیریتی دارد؛ همه اقدامات با حساب کاربری شما در سوابق پرونده ثبت می‌شود.
+            </div>
+            <DisciplinaryManagerApprovalPanel profile={profile} />
+            <DisciplinaryCommitteePanel profile={profile} />
+          </section>
+        );
+      }
       if (profile.is_disciplinary_committee) {
         return <DisciplinaryCommitteePanel profile={profile} />;
       }
-      if (profile.role === 'admin' || profile.role === 'manager') {
+      if (profile.role === 'manager') {
         return <DisciplinaryManagerApprovalPanel profile={profile} />;
       }
       return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
