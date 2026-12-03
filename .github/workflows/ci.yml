@@ -45,6 +45,8 @@ jobs:
         run: node scripts/verify-news-feed.mjs
       - name: Verify Secretariat admin access and attachment cleanup
         run: node scripts/verify-secretariat-admin-access.mjs
+      - name: Verify driver access to issued Secretariat letters
+        run: node scripts/verify-driver-secretariat-letters.mjs
       - name: System administrator authorization regression checks
         run: node scripts/verify-admin-access.mjs
       - name: Archive and taxi-line privileged-function checks
