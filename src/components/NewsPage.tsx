@@ -58,9 +58,12 @@ export default function NewsPage() {
       const data = await response.json() as { items?: Article[]; error?: string };
       if (!Array.isArray(data.items)) throw new Error(data.error || 'پاسخ سرویس خبر معتبر نیست.');
       setArticles(data.items.slice(0, 25));
-    } catch {
+    } catch (requestError) {
       setArticles([]);
-      setError('در حال حاضر دریافت خودکار خبرها ممکن نیست. اتصال اینترنت را بررسی کنید یا از منابع خبری پایین صفحه استفاده کنید.');
+      const message = requestError instanceof Error ? requestError.message : '';
+      setError(/Failed to fetch|NetworkError|Load failed/i.test(message)
+        ? 'اتصال به سرویس اخبار برقرار نشد. اینترنت گوشی یا دسترسی مرورگر به سرویس اخبار را بررسی کنید.'
+        : message || 'در حال حاضر دریافت خودکار خبرها ممکن نیست.');
     } finally {
       setLoading(false);
     }
