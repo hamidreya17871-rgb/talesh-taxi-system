@@ -119,3 +119,122 @@ $$;
 
 REVOKE ALL ON FUNCTION public.restore_archive_document(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.restore_archive_document(uuid) TO authenticated;
+
+
+-- Keep the archive role model consistent for the system administrator.
+DROP POLICY IF EXISTS staff_select_archive_documents ON public.archive_documents;
+CREATE POLICY staff_select_archive_documents ON public.archive_documents
+  FOR SELECT TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_insert_archive_documents ON public.archive_documents;
+CREATE POLICY staff_insert_archive_documents ON public.archive_documents
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    uploaded_by = (SELECT auth.uid())
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR category = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_archive_archive_documents ON public.archive_documents;
+CREATE POLICY staff_archive_archive_documents ON public.archive_documents
+  FOR UPDATE TO authenticated
+  USING (
+    public.current_app_role() IN ('manager','admin')
+    OR (
+      public.current_app_role() = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee,false) = true
+        )
+        OR category = 'committee'
+      )
+    )
+  )
+  WITH CHECK (
+    archived_at IS NOT NULL
+    AND archived_by = (SELECT auth.uid())
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR category = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_read_archive_files ON storage.objects;
+CREATE POLICY staff_read_archive_files ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'archive-documents'
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR (storage.foldername(name))[1] = 'committee'
+        )
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_upload_archive_files ON storage.objects;
+CREATE POLICY staff_upload_archive_files ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'archive-documents'
+    AND (
+      public.current_app_role() IN ('manager','admin')
+      OR (
+        public.current_app_role() = 'expert'
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM public.profiles p
+            WHERE p.user_id = (SELECT auth.uid())
+              AND COALESCE(p.is_disciplinary_committee,false) = true
+          )
+          OR (storage.foldername(name))[1] = 'committee'
+        )
+      )
+    )
+  );
