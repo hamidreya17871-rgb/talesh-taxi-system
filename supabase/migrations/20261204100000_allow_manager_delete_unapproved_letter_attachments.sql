@@ -27,4 +27,14 @@ CREATE POLICY letter_attachments_manager_delete
   ON public.letter_attachments
   FOR DELETE
   TO authenticated
-  USING (public.current_app_role() IN ('manager', 'admin'));
+  USING (
+    public.current_app_role() IN ('manager', 'admin')
+    AND EXISTS (
+      SELECT 1
+      FROM public.letters AS l
+      WHERE l.id = letter_attachments.letter_id
+        AND l.deleted_at IS NULL
+        AND l.manager_signed_at IS NULL
+        AND l.status NOT IN ('امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه')
+    )
+  );
