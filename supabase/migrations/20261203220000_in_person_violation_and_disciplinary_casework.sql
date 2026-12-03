@@ -338,13 +338,13 @@ CREATE OR REPLACE FUNCTION public.notify_driver_of_final_verdict(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
   v_case public.line_violation_reports%ROWTYPE;
 BEGIN
-  IF auth.uid() IS NULL OR public.current_app_role() NOT IN ('manager','admin') THEN
+  IF auth.uid() IS NULL OR public.current_app_role() <> 'manager' THEN
     RAISE EXCEPTION 'Only an organization manager may issue the driver notice';
   END IF;
 
