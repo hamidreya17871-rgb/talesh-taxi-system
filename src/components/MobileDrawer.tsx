@@ -47,7 +47,6 @@ export default function MobileDrawer({ page, profileName, open, onNavigate, onSi
 
   if (!open) return null;
 
-  const isNewsActive = page === 'news';
 
   function navigate(next: PageKey) {
     onNavigate(next);
