@@ -38,14 +38,6 @@ GRANT INSERT, UPDATE, DELETE ON public.daily_information_sources TO authenticate
 GRANT SELECT ON public.daily_information_settings TO authenticated;
 GRANT INSERT, UPDATE ON public.daily_information_settings TO authenticated;
 
-DROP POLICY IF EXISTS daily_information_sources_read_approved ON public.daily_information_sources;
-CREATE POLICY daily_information_sources_read_approved
-  ON public.daily_information_sources FOR SELECT TO authenticated
-  USING (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.user_id = auth.uid() AND p.is_active AND p.approval_status = 'approved'
-  ));
-
 DROP POLICY IF EXISTS daily_information_sources_insert_system_admin ON public.daily_information_sources;
 CREATE POLICY daily_information_sources_insert_system_admin
   ON public.daily_information_sources FOR INSERT TO authenticated
@@ -61,14 +53,6 @@ DROP POLICY IF EXISTS daily_information_sources_delete_system_admin ON public.da
 CREATE POLICY daily_information_sources_delete_system_admin
   ON public.daily_information_sources FOR DELETE TO authenticated
   USING (public.is_system_admin());
-
-DROP POLICY IF EXISTS daily_information_settings_read_approved ON public.daily_information_settings;
-CREATE POLICY daily_information_settings_read_approved
-  ON public.daily_information_settings FOR SELECT TO authenticated
-  USING (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.user_id = auth.uid() AND p.is_active AND p.approval_status = 'approved'
-  ));
 
 DROP POLICY IF EXISTS daily_information_insert_system_admin ON public.daily_information_settings;
 CREATE POLICY daily_information_insert_system_admin
