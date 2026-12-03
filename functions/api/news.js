@@ -138,7 +138,8 @@ function parseItems(xml, feedUrl, allowedHost = null) {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].slice(0, 12);
   return blocks.map(([raw]) => {
     const title = readTag(raw, 'title');
-    const description = (readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content')).slice(0, 360);
+    const rawDescription = readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content');
+    const description = hasPersianText(rawDescription) ? rawDescription.slice(0, 360) : '';
     let href = readTag(raw, 'link');
     if (!href) href = raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] ?? '';
     let link = '';
