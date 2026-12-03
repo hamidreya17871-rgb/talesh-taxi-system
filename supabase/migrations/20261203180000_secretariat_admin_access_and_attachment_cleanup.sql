@@ -573,3 +573,68 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_monthly_secretariat_performance(date, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_monthly_secretariat_performance(date, date) TO authenticated;
+
+
+-- Final immutability guard: metadata and object uploads must both reject
+-- attachments to signed, dispatched, closed, or deleted letters. UI checks are
+-- not a security boundary; enforce this at the database and Storage layers.
+DROP POLICY IF EXISTS letter_attachments_staff_insert ON public.letter_attachments;
+CREATE POLICY letter_attachments_staff_insert
+ON public.letter_attachments FOR INSERT TO authenticated
+WITH CHECK (
+  created_by = (SELECT auth.uid())
+  AND EXISTS (
+    SELECT 1
+    FROM public.letters l
+    WHERE l.id = letter_id
+      AND l.deleted_at IS NULL
+      AND l.manager_signed_at IS NULL
+      AND COALESCE(l.status, '') NOT IN ('امضا شده','صادر شده','در انتظار پاسخ','مختومه')
+  )
+  AND (
+    (SELECT public.current_app_role()) IN ('manager','admin')
+    OR (
+      (SELECT public.current_app_role()) = 'expert'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.user_id = (SELECT auth.uid())
+          AND COALESCE(p.is_disciplinary_committee, false)
+          AND COALESCE(p.is_secretariat_expert, false) IS NOT TRUE
+      )
+    )
+  )
+);
+
+-- The bucket-wide archive upload policy is permissive by default. Narrow its
+-- letters/ path so direct Storage API calls cannot bypass letter immutability.
+DROP POLICY IF EXISTS staff_upload_archive_files ON storage.objects;
+CREATE POLICY staff_upload_archive_files
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'archive-documents'
+  AND (
+    (SELECT public.current_app_role()) IN ('manager','admin')
+    OR (
+      (SELECT public.current_app_role()) = 'expert'
+      AND (
+        NOT EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.user_id = (SELECT auth.uid())
+            AND COALESCE(p.is_disciplinary_committee, false)
+        )
+        OR (storage.foldername(name))[1] = 'committee'
+      )
+    )
+  )
+  AND (
+    COALESCE((storage.foldername(name))[1], '') <> 'letters'
+    OR EXISTS (
+      SELECT 1
+      FROM public.letters l
+      WHERE l.id::text = (storage.foldername(name))[2]
+        AND l.deleted_at IS NULL
+        AND l.manager_signed_at IS NULL
+        AND COALESCE(l.status, '') NOT IN ('امضا شده','صادر شده','در انتظار پاسخ','مختومه')
+    )
+  )
+);
