@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
-type Article = { title: string; link: string; description?: string; pubDate?: string; author?: string };
+type Article = { title: string; link: string; description?: string; publishedAt?: string | null };
 
 const FEEDS = [
-  { label: 'اخبار ایران', url: 'https://news.google.com/rss?hl=fa&gl=IR&ceid=IR:fa' },
-  { label: 'اخبار گیلان و تالش', url: 'https://news.google.com/rss/search?q=%D8%AA%D8%A7%D9%84%D8%B4+OR+%DA%AF%DB%8C%D9%84%D8%A7%D9%86&hl=fa&gl=IR&ceid=IR:fa' },
+  { label: 'اخبار ایران · ایرنا', provider: 'irna' },
+  { label: 'اخبار ایران · ایسنا', provider: 'isna' },
 ];
 
 function cleanText(value = '') {
@@ -22,10 +23,18 @@ export default function NewsPage() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(FEEDS[activeFeed].url)}`);
-      if (!response.ok) throw new Error('news-feed-unavailable');
-      const data = await response.json() as { status?: string; items?: Article[] };
-      if (data.status !== 'ok' || !Array.isArray(data.items)) throw new Error('news-feed-invalid');
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
+      const endpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
+        ? 'https://talesh-taxi-system.pages.dev/api/news'
+        : '/api/news';
+      const response = await fetch(`${endpoint}?provider=${encodeURIComponent(FEEDS[activeFeed].provider)}`, {
+        headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken },
+        cache: 'no-store',
+      });
+      const data = await response.json() as { items?: Article[]; error?: string };
+      if (!response.ok || !Array.isArray(data.items)) throw new Error(data.error || 'دریافت خبر انجام نشد.');
       setArticles(data.items.slice(0, 25));
     } catch {
       setArticles([]);
@@ -42,7 +51,7 @@ export default function NewsPage() {
       <header className="rounded-2xl border border-brand-100 bg-gradient-to-l from-brand-800 to-brand-600 p-5 text-white shadow-sm">
         <p className="mb-2 text-sm text-brand-100">بخش عمومی سامانه</p>
         <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Newspaper size={25} /> اخبار روز</h2>
-        <p className="mt-2 text-sm leading-7 text-brand-100">تیترهای تازه از منابع خبری ایران و خبرهای مرتبط با گیلان و تالش.</p>
+        <p className="mt-2 text-sm leading-7 text-brand-100">تیترهای تازه از منابع خبری ایران و خبرهای فارسی از خبرگزاری‌های معتبر ایران.</p>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -68,7 +77,7 @@ export default function NewsPage() {
               <h3 className="font-bold leading-7">{cleanText(article.title)}</h3>
               {article.description && <p className="text-sm leading-7 text-ink-600">{cleanText(article.description).slice(0, 260)}</p>}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-2">
-                <span className="text-xs text-ink-500">{article.pubDate ? new Date(article.pubDate).toLocaleString('fa-IR') : 'خبر تازه'}</span>
+                <span className="text-xs text-ink-500">{article.publishedAt ? new Date(article.publishedAt).toLocaleString('fa-IR') : 'خبر تازه'}</span>
                 <a className="inline-flex items-center gap-1 text-sm font-bold text-brand-700" href={article.link} target="_blank" rel="noopener noreferrer">
                   ادامه خبر <ExternalLink size={14} />
                 </a>
@@ -86,7 +95,7 @@ export default function NewsPage() {
           ].map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 hover:underline">{name}</a>)}
         </div>
       </section>
-      <p className="text-xs leading-6 text-ink-500">تیترها از خوراک خبری Google News دریافت می‌شوند و برای مطالعه متن کامل، به وب‌سایت ناشر خبر منتقل می‌شوید.</p>
+      <p className="text-xs leading-6 text-ink-500">خبرها از فیدهای فارسی خبرگزاری‌ها دریافت می‌شوند و برای مطالعه متن کامل، به وب‌سایت ناشر خبر منتقل می‌شوید.</p>
     </section>
   );
 }
