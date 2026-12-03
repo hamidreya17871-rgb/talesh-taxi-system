@@ -135,6 +135,21 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
     await load();
   }
 
+  async function softRemoveOwnReport(report: Report) {
+    if (mode !== 'driver' || report.reporter_user_id !== profile.user_id || report.status !== 'ارسال‌شده') return;
+    if (!window.confirm('این گزارش از فهرست فعال شما خارج شود؟ سابقه گزارش در سامانه باقی می‌ماند.')) return;
+    const { data, error: removeError } = await supabase.from('line_violation_reports')
+      .update({ status: 'حذف‌شده', reviewed_by: profile.user_id, reviewed_at: new Date().toISOString() })
+      .eq('id', report.id).eq('reporter_user_id', profile.user_id).eq('status', 'ارسال‌شده')
+      .select('id').maybeSingle();
+    if (removeError || !data) {
+      setError('حذف از فهرست انجام نشد؛ فقط گزارش ارسال‌نشده و بررسی‌نشده قابل خروج از فهرست است.');
+      return;
+    }
+    setNotice('گزارش از فهرست فعال خارج شد و سابقه آن محفوظ ماند.');
+    await load();
+  }
+
   async function updateStatus(report: Report, status: string) {
     let settlementNote: string | undefined;
     if (status === 'در انتظار دستور مدیر برای ارجاع' || status === 'در انتظار تأیید سازش توسط مدیر') {
@@ -250,6 +265,11 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
               )}
               {report.settlement_note && <p className="rounded-lg bg-ink-50 p-2 text-xs text-ink-600">نتیجه تلاش برای سازش: {report.settlement_note}</p>}
               <ReportActivity reportId={report.id} />
+              {mode === 'staff' && report.status === 'در حال بررسی' && (
+                <button type="button" className="btn self-start" onClick={() => void updateStatus(report, 'در انتظار دستور مدیر برای ارجاع')}>
+                  <Send size={14} /> ارسال برای دستور مدیر
+                </button>
+              )}
               {mode === 'staff' && nextStatuses.length > 0 && (
                 <label className="flex flex-wrap items-center gap-2 text-xs text-ink-600">مرحله بعدی رسیدگی
                   <select value="" onChange={e => void updateStatus(report, e.target.value)} className="field-input min-w-[200px]">
@@ -257,6 +277,11 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
                     {nextStatuses.map(status => <option key={status}>{status}</option>)}
                   </select>
                 </label>
+              )}
+              {mode === 'driver' && report.reporter_user_id === profile.user_id && report.status === 'ارسال‌شده' && (
+                <button type="button" className="btn-tiny text-error-600 self-start" onClick={() => void softRemoveOwnReport(report)}>
+                  خارج کردن گزارش از فهرست
+                </button>
               )}
             </article>
           );
