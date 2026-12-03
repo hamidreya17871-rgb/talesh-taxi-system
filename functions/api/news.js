@@ -1,5 +1,5 @@
 const PROVIDERS = {
-  irna: { label: 'ایرنا', url: 'https://www.irna.ir/rss', host: 'www.irna.ir' },
+  irna: { label: 'ایرنا', url: 'https://www.irna.ir/rss/tp/1018', host: 'www.irna.ir' },
   isna: { label: 'ایسنا', url: 'https://www.isna.ir/rss', host: 'www.isna.ir' },
   mehr: { label: 'مهر', url: 'https://www.mehrnews.com/rss', host: 'www.mehrnews.com' },
 };
@@ -133,6 +133,7 @@ async function fetchPublicText(value, accept) {
   if (body.length > 1500000) throw new Error('حجم منبع خبر بیش از حد مجاز است');
   return body;
 }
+function hasPersianText(value) { return /[\u0600-\u06FF]/.test(String(value || '')); }
 function parseItems(xml, feedUrl, allowedHost = null) {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].slice(0, 12);
   return blocks.map(([raw]) => {
@@ -148,7 +149,7 @@ function parseItems(xml, feedUrl, allowedHost = null) {
     const published = readTag(raw, 'pubDate') || readTag(raw, 'published') || readTag(raw, 'updated');
     const parsedDate = published ? new Date(published) : null;
     return { title: title.slice(0, 240), link, publishedAt: parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : null, description };
-  }).filter(item => item.title && item.link);
+  }).filter(item => item.title && item.link && hasPersianText(item.title));
 }
 function parseEitaaItems(html, channel) {
   const wraps = [...html.matchAll(/<div\b(?=[^>]*class=["'][^"']*js-widget_message_wrap)[^>]*>([\s\S]*?)(?=<div\b(?=[^>]*class=["'][^"']*js-widget_message_wrap)|$)/gi)].slice(0, 12);
@@ -164,7 +165,7 @@ function parseEitaaItems(html, channel) {
       link: postId ? 'https://eitaa.com/' + channel + '/' + encodeURIComponent(postId) : 'https://eitaa.com/' + channel,
       publishedAt: parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate.toISOString() : null,
     };
-  }).filter(item => item.description || item.link);
+  }).filter(item => hasPersianText(item.title) && (item.description || item.link));
 }
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
@@ -205,7 +206,7 @@ export async function onRequestGet({ request }) {
       items = parseItems(xml, provider.url, provider.host);
       label = provider.label;
     }
-    if (!items.length) return json({ error: 'منبع در دسترس است، اما خبر قابل‌خواندنی در آن پیدا نشد' }, 502);
+    if (!items.length) return json({ error: 'در منبع انتخاب‌شده خبر فارسی قابل‌نمایشی پیدا نشد؛ منبع فارسی دیگری انتخاب کنید.' }, 502);
     const result = json({ provider: providerId, providerLabel: label, updatedAt: new Date().toISOString(), items }, 200, {
       'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
     });
