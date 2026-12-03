@@ -30,7 +30,7 @@ export default function MobileDrawer({ items, page, open, onNavigate, onSignOut,
   function MenuButton({ item }: { item: NavItem }) {
     const Icon = item.icon;
     const active = page === item.key;
-    const label = item.key === 'messages' ? 'پیام‌ها و اعلان‌ها' : item.label;
+    const label = item.label;
     return (
       <button key={item.key} type="button" aria-current={active ? 'page' : undefined}
         onClick={() => navigate(item.key)}
