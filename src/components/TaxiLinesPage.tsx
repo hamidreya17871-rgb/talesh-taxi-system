@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Trash2, Users, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
@@ -55,7 +55,7 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function addLine(event: React.FormEvent) {
+  async function addLine(event: FormEvent) {
     event.preventDefault(); setNotice(''); setError('');
     const { error: saveError } = await supabase.from('taxi_lines').insert({ name: lineName.trim(), code: lineCode.trim() || null, description: lineDescription.trim() || null });
     if (saveError) { setError('ثبت خط انجام نشد.'); return; }
