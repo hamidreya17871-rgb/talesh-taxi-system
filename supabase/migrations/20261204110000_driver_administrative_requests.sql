@@ -60,14 +60,14 @@ CREATE POLICY driver_requests_insert_own ON public.driver_requests
 
 DROP POLICY IF EXISTS driver_requests_staff_select ON public.driver_requests;
 CREATE POLICY driver_requests_staff_select ON public.driver_requests
-  FOR SELECT TO authenticated USING (public.current_app_role() IN ('manager', 'expert'));
+  FOR SELECT TO authenticated USING (public.current_app_role() IN ('admin', 'manager', 'expert'));
 
 DROP POLICY IF EXISTS driver_requests_staff_update ON public.driver_requests;
 CREATE POLICY driver_requests_staff_update ON public.driver_requests
   FOR UPDATE TO authenticated
-  USING (public.current_app_role() IN ('manager', 'expert') AND status IN ('pending', 'in_review'))
+  USING (public.current_app_role() IN ('admin', 'manager', 'expert') AND status IN ('pending', 'in_review'))
   WITH CHECK (
-    public.current_app_role() IN ('manager', 'expert')
+    public.current_app_role() IN ('admin', 'manager', 'expert')
     AND (
       (status = 'in_review' AND responded_by IS NULL AND responded_at IS NULL)
       OR (status IN ('answered', 'rejected') AND responded_by = auth.uid() AND responded_at IS NOT NULL AND response IS NOT NULL)
@@ -77,7 +77,7 @@ CREATE POLICY driver_requests_staff_update ON public.driver_requests
 DROP POLICY IF EXISTS driver_request_attachments_select_own_or_staff ON public.driver_request_attachments;
 CREATE POLICY driver_request_attachments_select_own_or_staff ON public.driver_request_attachments
   FOR SELECT TO authenticated USING (
-    public.current_app_role() IN ('manager', 'expert')
+    public.current_app_role() IN ('admin', 'manager', 'expert')
     OR EXISTS (
       SELECT 1 FROM public.driver_requests r
       WHERE r.id = request_id AND r.user_id = auth.uid() AND r.driver_id = public.current_driver_id()
@@ -97,7 +97,7 @@ CREATE POLICY driver_request_attachments_insert_own ON public.driver_request_att
 DROP POLICY IF EXISTS driver_request_attachments_delete_own_pending ON public.driver_request_attachments;
 CREATE POLICY driver_request_attachments_delete_own_pending ON public.driver_request_attachments
   FOR DELETE TO authenticated USING (
-    public.current_app_role() IN ('manager', 'expert')
+    public.current_app_role() IN ('admin', 'manager', 'expert')
     OR EXISTS (
       SELECT 1 FROM public.driver_requests r
       WHERE r.id = request_id AND r.user_id = auth.uid() AND r.status = 'pending'
@@ -126,7 +126,7 @@ CREATE POLICY driver_request_files_read_own_or_staff ON storage.objects
   FOR SELECT TO authenticated USING (
     bucket_id = 'driver-request-files'
     AND (
-      public.current_app_role() IN ('manager', 'expert')
+      public.current_app_role() IN ('admin', 'manager', 'expert')
       OR EXISTS (
         SELECT 1 FROM public.driver_requests r
         WHERE r.id::text = (storage.foldername(name))[2] AND r.user_id = auth.uid()
@@ -139,7 +139,7 @@ CREATE POLICY driver_request_files_delete_own_or_staff ON storage.objects
   FOR DELETE TO authenticated USING (
     bucket_id = 'driver-request-files'
     AND (
-      public.current_app_role() IN ('manager', 'expert')
+      public.current_app_role() IN ('admin', 'manager', 'expert')
       OR EXISTS (
         SELECT 1 FROM public.driver_requests r
         WHERE r.id::text = (storage.foldername(name))[2] AND r.user_id = auth.uid() AND r.status = 'pending'
