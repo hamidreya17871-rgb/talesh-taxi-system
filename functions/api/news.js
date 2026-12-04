@@ -188,13 +188,16 @@ export async function onRequestGet({ request }) {
     if (url.searchParams.has('feedUrl') || url.searchParams.has('channel') || url.searchParams.has('platform')) {
       return json({ error: 'برای منابع سفارشی فقط شناسه منبع ثبت‌شده پذیرفته می‌شود' }, 400);
     }
-    const user = await requireAuthenticatedUser(request);
-    const source = sourceId ? await loadEnabledNewsSource(user, sourceId) : null;
+    // Built-in public news feeds do not require a Supabase auth round-trip.
+    // Saved/custom sources remain authenticated and are loaded with the user's token.
+    const source = sourceId
+      ? await loadEnabledNewsSource(await requireAuthenticatedUser(request), sourceId)
+      : null;
     if (cache) { const cached = await cache.match(cacheKey); if (cached) return cached; }
     if (source?.platform === 'website') {
       label = source.name || 'وب‌سایت';
       if (!isSafeHttpsUrl(String(source.channel_url || ''))) throw new Error('نشانی وب‌سایت ذخیره‌شده معتبر نیست');
-      if (!source.feed_url) return json({ error: 'این وب‌سایت به‌صورت لینک ذخیره شده است؛ برای مشاهده، گزینه «باز کردن مستقیم» را انتخاب کنید.' }, 422);
+      if (!source.feed_url) return json({ error: 'برای نمایش خبرهای این وب‌سایت داخل سامانه، ابتدا نشانی RSS یا Atom آن را ثبت کنید.' }, 422);
       if (!isSafeHttpsUrl(String(source.feed_url))) throw new Error('نشانی فید RSS/Atom معتبر نیست');
       const feed = new URL(source.feed_url);
       const xml = await fetchPublicText(feed.href, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
