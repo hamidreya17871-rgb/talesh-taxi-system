@@ -161,7 +161,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
         <button
           type="button"
           className="btn btn-secondary self-start"
-          disabled={busy}
+          disabled={busy || !managerUserId}
           onClick={() => void submitForManagerSignature()}
         >
           <FileCheck2 size={15} />
