@@ -145,10 +145,11 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
     profile.is_secretariat_expert === true &&
     profile.is_disciplinary_committee !== true &&
     ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا'].includes(letter.status);
-  const canManagerSign = ['manager', 'admin'].includes(profile.role) && letter.status === 'در انتظار تأیید مدیر';
-  const canDispatch = ['manager', 'admin'].includes(profile.role) && letter.status === 'امضا شده';
-  const canMarkAwaitingResponse = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده';
-  const canClose = ['manager', 'admin'].includes(profile.role) && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
+  const isSigningManager = profile.role === 'manager' && profile.user_id === managerUserId;
+  const canManagerSign = isSigningManager && letter.status === 'در انتظار تأیید مدیر';
+  const canDispatch = isSigningManager && letter.status === 'امضا شده';
+  const canMarkAwaitingResponse = isSigningManager && letter.status === 'صادر شده';
+  const canClose = isSigningManager && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const canAttachReceipt = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
 
   if (!canExpertReview && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
