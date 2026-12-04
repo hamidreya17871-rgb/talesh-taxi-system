@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Inbox, RefreshCw } from 'lucide-react';
 import DriverLettersInbox from '@/components/DriverLettersInbox';
+import DriverRequestsPanel from '@/components/DriverRequestsPanel';
+import type { Profile } from '@/lib/staff';
 import { supabase } from '@/lib/supabase';
 import { formatMessageDateTime, type DriverMessage } from '@/lib/messages';
 
@@ -8,13 +10,13 @@ const LOAD_ERROR = 'پیام‌ها دریافت نشد. لطفاً دوباره
 
 type MessageWithReadState = DriverMessage & { isRead: boolean; isExpanded: boolean };
 
-type Props = { driverId: string | null };
+type Props = { driverId: string | null; profile: Profile; onNotify: (message: string, kind?: 'success' | 'error') => void };
 
-export default function DriverMessagesPage({ driverId }: Props) {
+export default function DriverMessagesPage({ driverId, profile, onNotify }: Props) {
   const [messages, setMessages] = useState<MessageWithReadState[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'messages' | 'letters'>('messages');
+  const [activeTab, setActiveTab] = useState<'messages' | 'letters' | 'requests'>('messages');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -84,8 +86,9 @@ export default function DriverMessagesPage({ driverId }: Props) {
       <div className="inline-flex w-fit rounded-xl border border-ink-200 bg-white p-1">
         <button type="button" onClick={() => setActiveTab('messages')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
         <button type="button" onClick={() => setActiveTab('letters')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'letters' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>نامه‌های رسمی دریافتی</button>
+        <button type="button" onClick={() => setActiveTab('requests')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'requests' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>درخواست اداری</button>
       </div>
-      {activeTab === 'letters' ? <DriverLettersInbox driverId={driverId} /> : <>
+      {activeTab === 'letters' ? <DriverLettersInbox driverId={driverId} /> : activeTab === 'requests' ? <DriverRequestsPanel profile={profile} onNotify={onNotify} /> : <>
       {messages === null && !loadError && <p className="py-16 text-center text-ink-600">در حال بارگذاری…</p>}
 
       {loadError && (
