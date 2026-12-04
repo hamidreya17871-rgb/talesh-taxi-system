@@ -5,6 +5,7 @@ import type { PageKey } from '@/lib/fleetConfig';
 type Props = {
   page: PageKey;
   profileName: string;
+  isDriver: boolean;
   open: boolean;
   onNavigate: (page: PageKey) => void;
   onSignOut: () => void;
@@ -12,7 +13,7 @@ type Props = {
 };
 type PrayerData = { Fajr?: string; Dhuhr?: string; Asr?: string; Maghrib?: string; Isha?: string };
 
-export default function QuickMenuDrawer({ page, profileName, open, onNavigate, onSignOut, onClose }: Props) {
+export default function QuickMenuDrawer({ page, profileName, isDriver, open, onNavigate, onSignOut, onClose }: Props) {
   const [prayers, setPrayers] = useState<PrayerData | null>(null);
   const [prayerUnavailable, setPrayerUnavailable] = useState(false);
   const today = useMemo(() => new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -88,7 +89,7 @@ export default function QuickMenuDrawer({ page, profileName, open, onNavigate, o
       <nav className="flex flex-col gap-1">
         <button type="button" onClick={() => go('profile')} className={itemClass(page === 'profile')}><UserCircle size={19}/>پروفایل</button>
         <button type="button" onClick={() => go('entertainment')} className={itemClass(page === 'entertainment')}><Clapperboard size={19}/>سرگرمی</button>
-        <button type="button" onClick={() => { onClose(); window.location.assign('/?citizens=1'); }} className={itemClass(false)}><Users size={19}/>بخش شهروندان</button>
+        {!isDriver && <button type="button" onClick={() => { onClose(); window.location.assign('/?citizens=1'); }} className={itemClass(false)}><Users size={19}/>بخش شهروندان</button>}
         <button type="button" onClick={() => go('lines')} className={itemClass(page === 'lines')}><MapPinned size={19}/>خطوط و ایستگاه‌های تاکسی</button>
         <button type="button" onClick={() => go('news')} className={itemClass(page === 'news')}><Newspaper size={19}/>اخبار روز</button>
         <div className="my-2 border-t border-white/15"/>

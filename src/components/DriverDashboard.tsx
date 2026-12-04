@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import LineInspectorReports from '@/components/LineInspectorReports';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
+import DailyInformationPanel from '@/components/DailyInformationPanel';
 
 type Props = {
   data: FleetData;
@@ -74,6 +75,8 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
           </div>
         </div>
       </div>
+
+      <DailyInformationPanel canManage={false} />
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
 
