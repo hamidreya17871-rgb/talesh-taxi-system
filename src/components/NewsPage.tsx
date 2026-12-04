@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Newspaper, RefreshCw } from 'lucide-react';
+import { supabase, supabasePublicKey, supabaseUrl } from '@/lib/supabase';
 
 type Article = { title: string; link: string; description?: string; publishedAt?: string | null };
-type NewsPayload = { providerLabel?: string; updatedAt?: string; items?: Article[]; warning?: string };
+type NewsPayload = { providerLabel?: string; updatedAt?: string; items?: Article[]; error?: string };
 
 const FEEDS = [
   { label: 'ایرنا', provider: 'irna' },
@@ -29,21 +30,31 @@ export default function NewsPage() {
     setError('');
     try {
       const provider = FEEDS[activeFeed].provider;
-      const base = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
-        ? 'https://talesh-taxi-system.pages.dev'
-        : window.location.origin;
-      const response = await fetch(`${base}/news/${provider}.json?t=${Date.now()}`, {
-        headers: { Accept: 'application/json' },
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('برای دریافت اخبار، ابتدا دوباره وارد سامانه شوید.');
+
+      const endpoint = new URL('/functions/v1/daily-news', supabaseUrl);
+      endpoint.searchParams.set('provider', provider);
+      const response = await fetch(endpoint.toString(), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          apikey: supabasePublicKey,
+          Authorization: `Bearer ${accessToken}`,
+        },
         cache: 'no-store',
       });
-      if (!response.ok) throw new Error(`فایل خبرها در دسترس نیست (${response.status}).`);
       const data = await response.json() as NewsPayload;
-      if (!Array.isArray(data.items)) throw new Error(data.warning || 'ساختار فایل خبر معتبر نیست.');
+      if (!response.ok) throw new Error(data.error || `دریافت خبرها با خطا روبه‌رو شد (${response.status}).`);
+      if (!Array.isArray(data.items)) throw new Error(data.error || 'ساختار پاسخ خبر معتبر نیست.');
       setArticles(data.items.slice(0, 15));
       setUpdatedAt(data.updatedAt || '');
-      if (data.items.length === 0) setError(data.warning || 'در آخرین نوبت دریافت، خبری از این منبع پیدا نشد.');
+      if (data.items.length === 0) setError('در حال حاضر خبری از این منبع دریافت نشد؛ کمی بعد دوباره تلاش کنید.');
     } catch (requestError) {
       setArticles([]);
+      setUpdatedAt('');
       setError(requestError instanceof Error ? requestError.message : 'دریافت خبرها ممکن نشد.');
     } finally {
       setLoading(false);
@@ -57,7 +68,7 @@ export default function NewsPage() {
       <header className="rounded-2xl border border-brand-100 bg-gradient-to-l from-brand-800 to-brand-600 p-5 text-white shadow-sm">
         <p className="mb-2 text-sm text-brand-100">بخش عمومی سامانه</p>
         <h2 className="flex items-center gap-2 text-2xl font-extrabold"><Newspaper size={25} /> اخبار روز</h2>
-        <p className="mt-2 text-sm leading-7 text-brand-100">متن خبرهای دریافت‌شده در همین صفحه نمایش داده می‌شود و برای خواندن آن‌ها نیازی به بازکردن سایت دیگری نیست.</p>
+        <p className="mt-2 text-sm leading-7 text-brand-100">خبرها از مسیر امن اتصال سامانه دریافت و متن خلاصه آن‌ها در همین صفحه نمایش داده می‌شود.</p>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -74,7 +85,7 @@ export default function NewsPage() {
         </button>
       </div>
 
-      {loading && <div className="panel py-10 text-center text-sm text-ink-600">در حال دریافت خبرهای ذخیره‌شده…</div>}
+      {loading && <div className="panel py-10 text-center text-sm text-ink-600">در حال دریافت خبرها…</div>}
       {!loading && error && <div className="panel border-amber-200 bg-amber-50 py-5 text-sm leading-7 text-ink-700">{error}</div>}
       {!loading && articles.length > 0 && (
         <div className="grid gap-3">
@@ -97,9 +108,9 @@ export default function NewsPage() {
         </div>
       )}
       {updatedAt && !loading && (
-        <p className="text-xs leading-6 text-ink-500">آخرین به‌روزرسانی خودکار: {new Date(updatedAt).toLocaleString('fa-IR')}</p>
+        <p className="text-xs leading-6 text-ink-500">آخرین دریافت خبرها از منبع: {new Date(updatedAt).toLocaleString('fa-IR')}</p>
       )}
-      <p className="text-xs leading-6 text-ink-500">خبرها به‌صورت خودکار از فیدهای عمومی خبرگزاری‌ها دریافت و روی همان دامنه سامانه ذخیره می‌شوند. اگر خود فید فقط خلاصه خبر را ارائه کند، متن کامل مقاله در دسترس این روش نخواهد بود.</p>
+      <p className="text-xs leading-6 text-ink-500">اگر خبرگزاری فقط خلاصه خبر را در فید عمومی منتشر کند، متن کامل مقاله از این مسیر قابل نمایش نیست.</p>
     </section>
   );
 }
