@@ -143,7 +143,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       let networkError: unknown = null;
       for (const endpoint of endpoints) {
         try {
-          response = await fetch(endpoint, { headers: { Accept: 'application/json', apikey: supabasePublicKey, Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
+          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken, ...(endpoint === requestUrl ? { apikey: supabasePublicKey } : {}) }, cache: 'no-store' });
           if (response.ok) break;
           const errorPayload = await response.json().catch(() => ({})) as { error?: string };
           if (response.status < 500 && response.status !== 404) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
