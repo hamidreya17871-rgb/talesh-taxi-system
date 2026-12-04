@@ -106,20 +106,23 @@ export function openLetterPrintWindow(html: string): boolean {
       printWindow.document.open();
       printWindow.document.write(html);
       printWindow.document.close();
-      if (html.includes('class="template-image"')) {
-        const image = printWindow.document.querySelector<HTMLImageElement>('.template-image');
-        if (!image) throw new Error('تصویر سربرگ رسمی پیدا نشد.');
+      const images = Array.from(printWindow.document.images);
+      await Promise.all(images.map(async image => {
         if (!image.complete) await new Promise<void>((resolve, reject) => {
           image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener('error', () => reject(new Error('بارگذاری سربرگ ناموفق بود.')), { once: true });
+          image.addEventListener('error', () => reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.')), { once: true });
         });
-        if (image.naturalWidth === 0) throw new Error('تصویر سربرگ رسمی بارگذاری نشد؛ چاپ متوقف شد.');
+        if (image.naturalWidth === 0) {
+          throw new Error(image.classList.contains('template-image')
+            ? 'تصویر سربرگ رسمی بارگذاری نشد؛ چاپ متوقف شد.'
+            : 'تصویر مهر یا امضای رسمی بارگذاری نشد؛ چاپ متوقف شد.');
+        }
         if (typeof image.decode === 'function') {
           await image.decode().catch(() => {
-            if (image.naturalWidth === 0) throw new Error('رمزگشایی تصویر سربرگ ناموفق بود.');
+            if (image.naturalWidth === 0) throw new Error('آماده‌سازی تصویر مهر، امضا یا سربرگ ناموفق بود.');
           });
         }
-      }
+      }));
       if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
       if (printWindow.closed) return;
       printWindow.focus();
