@@ -24,7 +24,7 @@ type Tab = 'announcements' | 'reminders' | 'circulars' | 'messages';
 
 export default function NotificationsPage(props: Props) {
   const { profile, drivers, reminders, onNotify } = props;
-  const [tab, setTab] = useState<Tab>('announcements');
+  const [tab, setTab] = useState<Tab>(() => profile.role === 'driver' ? 'messages' : 'announcements');
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [circulars, setCirculars] = useState<Circular[]>([]);
   const [loading, setLoading] = useState(false);
@@ -147,8 +147,8 @@ export default function NotificationsPage(props: Props) {
 
   return <section className="flex flex-col gap-4" dir="rtl">
     <header>
-      <h2 className="text-lg font-bold">اعلان‌ها، یادآوری‌ها و بخشنامه‌ها</h2>
-      <p className="mt-1 text-sm text-ink-600">اطلاعیه‌های سازمان، موعدهای پیگیری و بخشنامه‌های رسمی در یک صفحه مستقل</p>
+      <h2 className="text-lg font-bold">{profile.role === 'driver' ? 'کارتابل راننده و ارسال مکاتبات' : 'اعلان‌ها، یادآوری‌ها و بخشنامه‌ها'}</h2>
+      <p className="mt-1 text-sm text-ink-600">{profile.role === 'driver' ? 'پیام‌های سازمان، نامه‌های رسمی و ارسال مستقیم نامه یا درخواست به دبیرخانه' : 'اطلاعیه‌های سازمان، موعدهای پیگیری و بخشنامه‌های رسمی در یک صفحه مستقل'}</p>
     </header>
     <div className="flex flex-wrap gap-2 rounded-xl border border-ink-200 bg-white p-2">
       {tabs.map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => setTab(key)}
