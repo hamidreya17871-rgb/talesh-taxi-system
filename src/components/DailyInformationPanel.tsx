@@ -104,9 +104,8 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     return () => { active = false; };
   }, []);
 
-  // Use the Supabase Edge Function first: Supabase is already required by the app
-  // for authentication and data, so news no longer depends on the Pages API route.
-  const newsEndpoint = `${supabaseUrl}/functions/v1/daily-news`;
+  // Route news through the app's same-origin Pages Function first.
+  // This avoids requiring browsers in restricted networks to reach Supabase directly.
   const legacyNewsEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
     ? 'https://talesh-taxi-system.pages.dev/api/news'
     : '/api/news';
@@ -134,16 +133,14 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       legacyUrl.search = new URL(requestUrl).search;
       const requestPath = '/api/news' + legacyUrl.search;
       const endpoints = [...new Set([
-        requestUrl,
         legacyUrl.href,
-        'https://feature-in-person-violations.talesh-taxi-system.pages.dev' + requestPath,
         'https://talesh-taxi-system.pages.dev' + requestPath,
       ])];
       let response: Response | null = null;
       let networkError: unknown = null;
       for (const endpoint of endpoints) {
         try {
-          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken, ...(endpoint === requestUrl ? { apikey: supabasePublicKey } : {}) }, cache: 'no-store' });
+          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
           if (response.ok) break;
           const errorPayload = await response.json().catch(() => ({})) as { error?: string };
           if (response.status < 500 && response.status !== 404) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
