@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, Clock3, ExternalLink, Newspaper, Plus, RefreshCw, Save, Sun, Trash2 } from 'lucide-react';
-import { supabase, supabaseUrl, supabasePublicKey } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 type Provider = 'irna' | 'isna' | 'mehr';
 type Platform = 'rss' | 'eitaa' | 'soroush';
@@ -168,7 +168,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         ? 'اتصال به سرویس اخبار برقرار نشد؛ اینترنت یا دسترسی مرورگر به سرویس اخبار را بررسی کنید.'
         : message || 'دریافت خبر موقتاً ممکن نیست.');
     }
-  }, [newsEndpoint, sources]);
+  }, [newsEndpoint, legacyNewsEndpoint, sources]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
