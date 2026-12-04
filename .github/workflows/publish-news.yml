@@ -1,0 +1,41 @@
+name: Publish static news feeds
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workflow and publisher
+        uses: actions/checkout@v4
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          ref: release/standalone-railway
+          path: app
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch RSS feeds into static JSON
+        working-directory: app
+        run: node ../scripts/update-news.mjs
+      - name: Commit and publish changed files
+        working-directory: app
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/news/*.json
+          if git diff --cached --quiet; then
+            echo "No news changes to publish."
+            exit 0
+          fi
+          git commit -m "chore: refresh static news feeds"
+          git push origin HEAD:release/standalone-railway
