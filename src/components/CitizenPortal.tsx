@@ -3,7 +3,7 @@ import { MapPin, MessageSquare, RefreshCw, Send, Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type Station = { id: string; line_name: string; name: string; address: string | null; description: string | null; display_order: number };
-type PublicDriver = { id: string; name: string; plate: string | null; taxi_row_no: string | null };
+type PublicDriver = { id: string; plate: string | null; taxi_row_no: string | null };
 type FeedbackType = 'نظر' | 'انتقاد' | 'پیشنهاد';
 type PublicFeedback = { id: string; driver_id: string; rating: number; feedback_type: FeedbackType; message: string; created_at: string };
 
@@ -28,7 +28,7 @@ export default function CitizenPortal() {
     setError(false);
     const [stationResult, driverResult, feedbackResult] = await Promise.all([
       supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').order('display_order'),
-      supabase.from('citizen_public_taxi_drivers').select('id,name,plate,taxi_row_no').order('taxi_row_no'),
+      supabase.from('citizen_public_taxi_drivers').select('id,plate,taxi_row_no').order('taxi_row_no'),
       supabase.from('citizen_driver_feedback').select('id,driver_id,rating,feedback_type,message,created_at').eq('status', 'تأییدشده').order('created_at', { ascending: false }).limit(300),
     ]);
     if (stationResult.error) setError(true);
@@ -114,7 +114,7 @@ export default function CitizenPortal() {
             <label className="flex flex-col gap-1 text-sm">راننده تاکسی
               <select className="field-input" value={driverId} onChange={event => setDriverId(event.target.value)} required>
                 <option value="">انتخاب راننده</option>
-                {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.name} · ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</option>)}
+                {drivers.map(driver => <option key={driver.id} value={driver.id}>ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</option>)}
               </select>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -147,7 +147,7 @@ export default function CitizenPortal() {
             return (
               <article key={driver.id} className="rounded-xl border border-ink-100 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div><p className="font-bold">{driver.name}</p><p className="text-xs text-ink-500">ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</p></div>
+                  <div><p className="font-bold">ردیف {driver.taxi_row_no || '—'}</p><p className="text-xs text-ink-500">شماره پلاک: {driver.plate || 'ثبت نشده'}</p></div>
                   <p className="flex items-center gap-1 text-sm font-bold text-gold-600"><Star size={15} fill="currentColor"/>{average.toLocaleString('fa-IR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} از ۵ · {rows.length.toLocaleString('fa-IR')} نظر</p>
                 </div>
                 <div className="mt-3 flex flex-col gap-2">
