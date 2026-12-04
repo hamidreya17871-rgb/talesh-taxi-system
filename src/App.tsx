@@ -65,6 +65,9 @@ export default function App() {
 function CitizenPortalRoute() {
   const { status, profile } = useSession();
   if (status === 'loading') return <p className="py-24 text-center text-ink-600">در حال بررسی دسترسی…</p>;
+  if (status !== 'signed-out' && status !== 'ready') {
+    return <p dir="rtl" className="py-24 text-center text-ink-600">بررسی دسترسی به بخش شهروندان ممکن نشد. لطفاً به صفحه اصلی بازگردید و دوباره تلاش کنید.</p>;
+  }
   if (status === 'ready' && profile?.role === 'driver') {
     return (
       <main dir="rtl" className="grid min-h-screen place-items-center bg-ink-100 p-5">
