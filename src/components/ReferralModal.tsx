@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { LetterRecord } from '@/components/LetterFormModal';
+import type { StaffRole } from '@/lib/staff';
 
 type StaffOption = { user_id: string; full_name: string; role: 'manager' | 'admin' | 'expert'; signature_data_url?: string | null; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
 
@@ -9,7 +10,7 @@ type Props = {
   letter: LetterRecord;
   staff: StaffOption[];
   currentUserId: string;
-  currentUserRole: 'admin' | 'manager' | 'expert';
+  currentUserRole: StaffRole;
   isSecretariatExpert?: boolean;
   isDisciplinaryCommittee?: boolean;
   onSaved: () => void;
