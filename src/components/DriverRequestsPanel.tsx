@@ -16,6 +16,7 @@ type Attachment = { id: string; storage_path: string; file_name: string; mime_ty
 type RequestRow = {
   id: string;
   request_no: number;
+  request_kind: 'letter' | 'request';
   user_id: string;
   driver_id: string;
   subject: string;
@@ -49,6 +50,7 @@ function formatDate(value: string) {
 export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   const isStaff = profile.role === 'manager' || profile.role === 'expert' || profile.role === 'admin';
   const [rows, setRows] = useState<RequestRow[] | null>(null);
+  const [requestKind, setRequestKind] = useState<'letter' | 'request'>('request');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -59,7 +61,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setError('');
-    const query = supabase.from('driver_requests').select('id, request_no, user_id, driver_id, subject, body, status, response, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
+    const query = supabase.from('driver_requests').select('id, request_no, request_kind, user_id, driver_id, subject, body, status, response, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
     const result = await query;
     if (result.error || !Array.isArray(result.data)) {
       setError('درخواست‌ها دریافت نشدند؛ پس از اجرای به‌روزرسانی پایگاه داده دوباره تلاش کنید.');
@@ -102,6 +104,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       const { data, error: insertError } = await supabase.from('driver_requests').insert({
         user_id: profile.user_id,
         driver_id: profile.driver_id,
+        request_kind: requestKind,
         subject: subject.trim(),
         body: body.trim(),
       }).select('id').single();
@@ -123,7 +126,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
           throw new Error(`ثبت پیوست «${file.name}» ناموفق بود.`);
         }
       }
-      setSubject(''); setBody(''); setFiles([]);
+      setRequestKind('request'); setSubject(''); setBody(''); setFiles([]);
       onNotify('درخواست شما با شماره پیگیری ثبت شد.');
       void load();
     } catch (cause) {
@@ -159,16 +162,22 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
     <section className="flex flex-col gap-4" dir="rtl">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold">{isStaff ? 'درخواست‌های اداری رانندگان' : 'ثبت نامه و درخواست اداری'}</h3>
-          <p className="mt-1 text-sm text-ink-600">{isStaff ? 'درخواست‌های ثبت‌شده رانندگان برای بررسی و پاسخ دبیرخانه.' : 'درخواست خود را برای سازمان ارسال کنید و شماره پیگیری و پاسخ دبیرخانه را ببینید.'}</p>
+          <h3 className="font-bold">{isStaff ? 'مکاتبات و درخواست‌های رانندگان' : 'ارسال نامه و درخواست به سازمان'}</h3>
+          <p className="mt-1 text-sm text-ink-600">{isStaff ? 'نامه‌ها و درخواست‌های ثبت‌شده رانندگان برای بررسی و پاسخ دبیرخانه.' : 'نامه یا درخواست خود را برای دبیرخانه بفرستید، پیوست اضافه کنید و پاسخ سازمان را پیگیری کنید.'}</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={15}/>به‌روزرسانی</button>
       </header>
 
       {!isStaff && (
         <form className="panel flex flex-col gap-3" onSubmit={submit}>
-          <label className="flex flex-col gap-1 text-sm">موضوع درخواست<input className="field-input" value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} required placeholder="مثلاً درخواست گواهی اشتغال یا تقاضای اداری"/></label>
-          <label className="flex flex-col gap-1 text-sm">شرح درخواست<textarea className="field-input" rows={5} value={body} onChange={e => setBody(e.target.value)} maxLength={10000} required placeholder="شرح کامل درخواست را بنویسید…"/></label>
+          <label className="flex flex-col gap-1 text-sm">نوع مکاتبه
+            <select className="field-input" value={requestKind} onChange={e => setRequestKind(e.target.value as 'letter' | 'request')}>
+              <option value="request">درخواست اداری</option>
+              <option value="letter">نامه خطاب به سازمان</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">{requestKind === 'letter' ? 'موضوع نامه' : 'موضوع درخواست'}<input className="field-input" value={subject} onChange={e => setSubject(e.target.value)} maxLength={200} required placeholder={requestKind === 'letter' ? 'موضوع نامه خطاب به مدیر سازمان' : 'مثلاً درخواست گواهی اشتغال یا تقاضای اداری'}/></label>
+          <label className="flex flex-col gap-1 text-sm">{requestKind === 'letter' ? 'متن نامه' : 'شرح درخواست'}<textarea className="field-input" rows={5} value={body} onChange={e => setBody(e.target.value)} maxLength={10000} required placeholder={requestKind === 'letter' ? 'متن نامه و خواسته خود را بنویسید…' : 'شرح کامل درخواست را بنویسید…'}/></label>
           <label className="flex flex-col gap-1 text-sm"><span className="flex items-center gap-2"><Paperclip size={15}/>پیوست‌ها (حداکثر ۵ فایل، PDF یا تصویر تا ۱۰ مگابایت)</span><input className="field-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple onChange={e => setFiles(Array.from(e.target.files ?? []))}/></label>
           {files.length > 0 && <p className="text-xs text-ink-600">{files.map(f => f.name).join('، ')}</p>}
           <button type="submit" className="btn self-start" disabled={busy}><Send size={15}/>{busy ? 'در حال ثبت…' : 'ثبت و ارسال درخواست'}</button>
@@ -182,7 +191,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       {rows?.map(row => (
         <article key={row.id} className="panel flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><p className="font-bold">شماره پیگیری {row.request_no} · {row.subject}</p><p className="mt-1 text-xs text-ink-500">{formatDate(row.created_at)}{isStaff ? ` · راننده: ${Array.isArray(row.driver) ? row.driver[0]?.name ?? 'نامشخص' : row.driver?.name ?? 'نامشخص'}` : ''}</p></div>
+            <div><p className="font-bold">شماره پیگیری {row.request_no} · {row.subject}</p><p className="mt-1 text-xs font-bold text-brand-700">{row.request_kind === "letter" ? "نامه ارسالی راننده" : "درخواست اداری"}</p><p className="mt-1 text-xs text-ink-500">{formatDate(row.created_at)}{isStaff ? ` · راننده: ${Array.isArray(row.driver) ? row.driver[0]?.name ?? 'نامشخص' : row.driver?.name ?? 'نامشخص'}` : ''}</p></div>
             <span className="rounded-full bg-ink-100 px-3 py-1 text-xs">{STATUS_LABELS[row.status] ?? row.status}</span>
           </div>
           <p className="whitespace-pre-wrap text-sm leading-7">{row.body}</p>
