@@ -4,7 +4,6 @@ import { buildDefaultLetterBody, printLeaveLetter } from '@/lib/leaveLetter';
 import JalaliDateInput from '@/components/JalaliDateInput';
 import type { LeaveRequest } from '@/lib/leave';
 import { supabase } from '@/lib/supabase';
-import { callStaffApi } from '@/lib/staffApi';
 
 type Props = {
   request: LeaveRequest;
@@ -33,16 +32,26 @@ export default function LeaveLetterModal({ request, onClose, onNotify }: Props) 
   const [customBody, setCustomBody] = useState<string | null>(null);
   const [vehicleError, setVehicleError] = useState<string | null>(null);
   const [reviewerSignature, setReviewerSignature] = useState<string | null>(null);
+  const [managerName, setManagerName] = useState('مدیر سازمان');
+  const [signatureError, setSignatureError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      {
-        try {
-          const result = await callStaffApi<{ items: Array<{ user_id: string; role: 'manager' | 'expert'; signature_data_url?: string | null }> }>('list-staff');
-          if (active) setReviewerSignature(result.items.find(item => item.role === 'manager')?.signature_data_url ?? null);
-        } catch {
-          if (active) setReviewerSignature(null);
+      try {
+        const { data, error } = await supabase.functions.invoke<{ full_name: string; signature_data_url: string | null }>('get-manager-signature');
+        if (error || !data?.signature_data_url) {
+          throw new Error('امضای ثبت‌شده مدیر سازمان دریافت نشد.');
+        }
+        if (active) {
+          setReviewerSignature(data.signature_data_url);
+          setManagerName(data.full_name || 'مدیر سازمان');
+          setSignatureError(null);
+        }
+      } catch {
+        if (active) {
+          setReviewerSignature(null);
+          setSignatureError('امضای رسمی مدیر دریافت نشد. اتصال سامانه یا ثبت امضای مدیر باید بررسی شود.');
         }
       }
       const { data, error } = await supabase
@@ -80,7 +89,8 @@ export default function LeaveLetterModal({ request, onClose, onNotify }: Props) 
   const body = customBody ?? defaultBody;
 
   function handlePrint(includeLetterhead: boolean) {
-    if (!printLeaveLetter(request.letter_no, body, includeLetterhead, attachment, paperSize, reviewerSignature)) onNotify(PRINT_BLOCKED, 'error');
+    if (!reviewerSignature) { onNotify('تا دریافت امضای رسمی مدیر، چاپ نامه امکان‌پذیر نیست.', 'error'); return; }
+    if (!printLeaveLetter(request.letter_no, body, includeLetterhead, attachment, paperSize, reviewerSignature, managerName)) onNotify(PRINT_BLOCKED, 'error');
   }
 
   return (
@@ -100,6 +110,7 @@ export default function LeaveLetterModal({ request, onClose, onNotify }: Props) 
         </div>
 
         {vehicleError && <p className="mb-4 text-sm text-error-500">{vehicleError}</p>}
+        {signatureError && <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{signatureError}</p>}
 
         <div className="grid grid-cols-2 gap-3 max-[650px]:grid-cols-1">
           <LetterField id="letter-driver" label="نام راننده" value={driverName} onChange={setDriverName} />
@@ -145,11 +156,11 @@ export default function LeaveLetterModal({ request, onClose, onNotify }: Props) 
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             انصراف
           </button>
-          <button type="button" className="btn" onClick={() => handlePrint(true)}>
+          <button type="button" className="btn" disabled={!reviewerSignature} onClick={() => handlePrint(true)}>
             <Printer size={16} />
             چاپ با سربرگ
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => handlePrint(false)}>
+          <button type="button" className="btn btn-secondary" disabled={!reviewerSignature} onClick={() => handlePrint(false)}>
             <Printer size={16} />
             چاپ بدون سربرگ
           </button>
