@@ -20,7 +20,9 @@ if (
   pwaHosts.includes(window.location.hostname.toLowerCase())
 ) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(registration => registration.update())
+      .catch(() => undefined);
   });
 }
 
