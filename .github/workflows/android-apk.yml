@@ -1,4 +1,5 @@
 name: Android APK
+# Keep the Android versionCode increasing so existing installations can upgrade.
 
 on:
   push:
