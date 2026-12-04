@@ -16,7 +16,7 @@ export default function DriverMessagesPage({ driverId, profile, onNotify }: Prop
   const [messages, setMessages] = useState<MessageWithReadState[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'messages' | 'letters' | 'requests'>('messages');
+  const [activeTab, setActiveTab] = useState<'messages' | 'letters' | 'requests'>('requests');
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -74,7 +74,7 @@ export default function DriverMessagesPage({ driverId, profile, onNotify }: Prop
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">کارتابل دریافتی</h2>
-          <p className="mt-1 text-sm text-ink-600">پیام‌ها و مکاتبات رسمی ارسالی سازمان به شما.</p>
+          <p className="mt-1 text-sm text-ink-600">پیام‌های سازمان، نامه‌های رسمی دریافتی و امکان ارسال نامه یا درخواست به دبیرخانه.</p>
           {unreadCount > 0 && <p className="mt-1 text-xs font-bold text-brand-700">{unreadCount} پیام خوانده‌نشده</p>}
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void load()}>
@@ -86,7 +86,7 @@ export default function DriverMessagesPage({ driverId, profile, onNotify }: Prop
       <div className="inline-flex w-fit rounded-xl border border-ink-200 bg-white p-1">
         <button type="button" onClick={() => setActiveTab('messages')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'messages' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>پیام‌ها</button>
         <button type="button" onClick={() => setActiveTab('letters')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'letters' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>نامه‌های رسمی دریافتی</button>
-        <button type="button" onClick={() => setActiveTab('requests')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'requests' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>درخواست اداری</button>
+        <button type="button" onClick={() => setActiveTab('requests')} className={`rounded-lg px-4 py-2 text-sm ${activeTab === 'requests' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>ارسال نامه/درخواست</button>
       </div>
       {activeTab === 'letters' ? <DriverLettersInbox driverId={driverId} /> : activeTab === 'requests' ? <DriverRequestsPanel profile={profile} onNotify={onNotify} /> : <>
       {messages === null && !loadError && <p className="py-16 text-center text-ink-600">در حال بارگذاری…</p>}
