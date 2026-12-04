@@ -43,13 +43,15 @@ type Props = {
   onSaved: () => void;
   onClose: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
+  managerName?: string;
+  managerSignature?: string | null;
 };
 
 const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
 
 type MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
-export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: Props) {
+export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName, managerSignature }: Props) {
   const isEdit = !!letter;
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>(letter?.direction ?? 'outgoing');
   const [subject, setSubject] = useState(letter?.subject ?? '');
@@ -267,7 +269,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify }: 
       includeLetterhead,
       paperSize,
       managerApproved: Boolean(letter.manager_signed_at),
-      managerName: 'مدیر سازمان',
+      managerName: managerName ?? 'مدیر سازمان',
+      managerSignature: managerSignature ?? null,
     });
   }
 
