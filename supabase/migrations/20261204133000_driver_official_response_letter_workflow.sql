@@ -99,6 +99,7 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+REVOKE ALL ON FUNCTION public.publish_driver_official_response_to_driver() FROM PUBLIC;
 DROP TRIGGER IF EXISTS publish_driver_official_response_to_driver ON public.letters;
 CREATE TRIGGER publish_driver_official_response_to_driver
 AFTER INSERT OR UPDATE OF status,manager_signed_at,sent_at ON public.letters
