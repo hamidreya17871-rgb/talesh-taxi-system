@@ -21,18 +21,18 @@ CREATE POLICY tv_channels_authenticated_read ON public.tv_channels
 DROP POLICY IF EXISTS tv_channels_admin_insert ON public.tv_channels;
 CREATE POLICY tv_channels_admin_insert ON public.tv_channels
   FOR INSERT TO authenticated
-  WITH CHECK (public.current_app_role() = 'admin');
+  WITH CHECK (public.is_system_admin());
 
 DROP POLICY IF EXISTS tv_channels_admin_update ON public.tv_channels;
 CREATE POLICY tv_channels_admin_update ON public.tv_channels
   FOR UPDATE TO authenticated
-  USING (public.current_app_role() = 'admin')
-  WITH CHECK (public.current_app_role() = 'admin');
+  USING (public.is_system_admin())
+  WITH CHECK (public.is_system_admin());
 
 DROP POLICY IF EXISTS tv_channels_admin_delete ON public.tv_channels;
 CREATE POLICY tv_channels_admin_delete ON public.tv_channels
   FOR DELETE TO authenticated
-  USING (public.current_app_role() = 'admin');
+  USING (public.is_system_admin());
 
 INSERT INTO public.tv_channels (name, url, description)
 SELECT 'سپهر صداوسیما', 'https://sepehr.irib.ir/', 'درگاه پخش زنده شبکه‌های تلویزیونی و رادیویی صداوسیما'
