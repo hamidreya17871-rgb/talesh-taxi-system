@@ -1,6 +1,11 @@
 name: Publish static news feeds
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-news.yml'
+      - 'scripts/update-news.mjs'
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
