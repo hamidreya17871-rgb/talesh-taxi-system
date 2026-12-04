@@ -191,7 +191,15 @@ export async function onRequestGet({ request }) {
     const user = await requireAuthenticatedUser(request);
     const source = sourceId ? await loadEnabledNewsSource(user, sourceId) : null;
     if (cache) { const cached = await cache.match(cacheKey); if (cached) return cached; }
-    if (source?.platform === 'eitaa') {
+    if (source?.platform === 'website') {
+      label = source.name || 'وب‌سایت';
+      if (!isSafeHttpsUrl(String(source.channel_url || ''))) throw new Error('نشانی وب‌سایت ذخیره‌شده معتبر نیست');
+      if (!source.feed_url) return json({ error: 'این وب‌سایت به‌صورت لینک ذخیره شده است؛ برای مشاهده، گزینه «باز کردن مستقیم» را انتخاب کنید.' }, 422);
+      if (!isSafeHttpsUrl(String(source.feed_url))) throw new Error('نشانی فید RSS/Atom معتبر نیست');
+      const feed = new URL(source.feed_url);
+      const xml = await fetchPublicText(feed.href, 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8');
+      items = parseItems(xml, feed.href);
+    } else if (source?.platform === 'eitaa') {
       const channel = eitaaChannelName(source.channel_url || '');
       if (!channel) throw new Error('نشانی کانال عمومی ایتا معتبر نیست');
       const pageUrl = 'https://eitaa.com/' + encodeURIComponent(channel);
