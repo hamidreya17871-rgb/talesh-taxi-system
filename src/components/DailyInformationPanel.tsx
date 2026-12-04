@@ -290,6 +290,19 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     ? sources.find(item => item.id === String(selectedProvider).slice(7))
     : null;
 
+  // Use the same direct-link navigation pattern as the working TV channel section.
+  // If the RSS proxy is unreachable, users can still open the selected publisher directly.
+  const selectedNewsUrl = selectedSource
+    ? (selectedSource.channel_url || selectedSource.feed_url)
+    : selectedProvider === 'isna'
+      ? 'https://www.isna.ir'
+      : selectedProvider === 'mehr'
+        ? 'https://www.mehrnews.com'
+        : 'https://www.irna.ir';
+  const selectedNewsLabel = selectedSource?.name
+    ?? PROVIDERS.find(item => item.id === selectedProvider)?.label
+    ?? 'منبع خبری';
+
   return (
     <section className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]">
       <div className="panel flex flex-col gap-4">
@@ -367,6 +380,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         )}
         {newsError && news.length > 0 && <p className="text-xs text-amber-700">دریافت جدید انجام نشد؛ آخرین خبرهای قبلی همچنان نمایش داده می‌شوند. {newsErrorText}</p>}
         {newsError && news.length === 0 && <p className="py-5 text-center text-sm text-amber-700">دریافت اخبار ممکن نشد. {newsErrorText}</p>}
+        {newsError && selectedNewsUrl && <a href={selectedNewsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full justify-center"><ExternalLink size={15} /> باز کردن مستقیم {selectedNewsLabel} (مانند شبکه‌های تلویزیونی)</a>}
         {!newsError && news.length === 0 && <p className="py-5 text-center text-sm text-ink-500">در حال دریافت آخرین خبرها…</p>}
         <div className="flex flex-col divide-y divide-ink-100">
           {news.slice(0, 8).map((item, index) => (
