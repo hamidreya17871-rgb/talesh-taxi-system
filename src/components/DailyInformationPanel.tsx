@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CalendarDays, Clock3, ExternalLink, Newspaper, Plus, RefreshCw, Save, Sun, Trash2 } from 'lucide-react';
+import { CalendarDays, Clock3, Newspaper, Plus, RefreshCw, Save, Sun, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type Provider = 'irna' | 'isna' | 'mehr';
@@ -127,9 +127,13 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         label = selectedBuiltin.label;
         requestUrl += '?provider=' + encodeURIComponent(selected);
       }
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      const accessToken = sessionData.session?.access_token;
-      if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (String(selected).startsWith('source:')) {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        if (sessionError || !accessToken) throw new Error('برای دریافت منبع ذخیره‌شده باید دوباره وارد سامانه شوید.');
+        headers.Authorization = 'Bearer ' + accessToken;
+      }
       const legacyUrl = new URL(legacyNewsEndpoint, window.location.href);
       legacyUrl.search = new URL(requestUrl).search;
       const requestPath = '/api/news' + legacyUrl.search;
@@ -141,7 +145,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       let networkError: unknown = null;
       for (const endpoint of endpoints) {
         try {
-          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
+          response = await fetch(endpoint, { headers, cache: 'no-store' });
           if (response.ok) break;
           const errorPayload = await response.json().catch(() => ({})) as { error?: string };
           if (response.status < 500 && response.status !== 404) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
@@ -298,19 +302,6 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     ? sources.find(item => item.id === String(selectedProvider).slice(7))
     : null;
 
-  // Use the same direct-link navigation pattern as the working TV channel section.
-  // If the RSS proxy is unreachable, users can still open the selected publisher directly.
-  const selectedNewsUrl = selectedSource
-    ? (selectedSource.channel_url || selectedSource.feed_url)
-    : selectedProvider === 'isna'
-      ? 'https://www.isna.ir'
-      : selectedProvider === 'mehr'
-        ? 'https://www.mehrnews.com'
-        : 'https://www.irna.ir';
-  const selectedNewsLabel = selectedSource?.name
-    ?? PROVIDERS.find(item => item.id === selectedProvider)?.label
-    ?? 'منبع خبری';
-
   return (
     <section className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]">
       <div className="panel flex flex-col gap-4">
@@ -377,14 +368,13 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
                     {sourceDraft.platform === 'soroush' && <label className="field-wrap sm:col-span-2"><span>نشانی صفحه کانال (اختیاری)</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.channel_url} onChange={event => setSourceDraft(current => ({ ...current, channel_url: event.target.value }))} placeholder="https://splus.ir/channel" /></label>}
                   </>
                 )}
-                <p className="text-xs leading-5 text-ink-500 sm:col-span-2">وب‌سایت بدون RSS/Atom در فهرست منابع ذخیره می‌شود و با گزینه «باز کردن مستقیم» قابل مشاهده است؛ با افزودن RSS، خبرها در صورت پشتیبانی فید داخل سامانه نمایش داده می‌شوند. ایتا از صفحه عمومی کانال خوانده می‌شود و سروش‌پلاس فقط با فید RSS/Atom قابل دریافت است.</p>
+                <p className="text-xs leading-5 text-ink-500 sm:col-span-2">برای نمایش اخبار وب‌سایت در سامانه، نشانی معتبر RSS/Atom را وارد کنید. منابع بدون فید فقط ذخیره می‌شوند و خبرهایشان داخل سامانه قابل دریافت نیست. ایتا از صفحه عمومی کانال خوانده می‌شود و سروش‌پلاس با فید RSS/Atom دریافت می‌شود.</p>
                 <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" className="btn" disabled={addingSource}>{addingSource ? 'در حال ثبت…' : 'ثبت کانال'}</button><button type="button" className="btn btn-secondary" onClick={() => setShowSourceForm(false)}>انصراف</button></div>
               </form>
             )}
             {sources.length > 0 && <div className="flex flex-wrap gap-2">
               {sources.map(source => <span key={source.id} className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-xs">
                 {source.name}
-                {source.channel_url && <a href={source.channel_url} target="_blank" rel="noopener noreferrer" aria-label="باز کردن سایت / کانال"><ExternalLink size={12} /></a>}
                 <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-rose-700 hover:bg-rose-50" onClick={() => void deleteSource(source)} aria-label={'حذف ' + source.name} title="حذف از منابع ذخیره‌شده"><Trash2 size={12} />حذف</button>
               </span>)}
             </div>}
@@ -393,7 +383,6 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         )}
         {newsError && news.length > 0 && <p className="text-xs text-amber-700">دریافت جدید انجام نشد؛ آخرین خبرهای قبلی همچنان نمایش داده می‌شوند. {newsErrorText}</p>}
         {newsError && news.length === 0 && <p className="py-5 text-center text-sm text-amber-700">دریافت اخبار ممکن نشد. {newsErrorText}</p>}
-        {newsError && selectedNewsUrl && <a href={selectedNewsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full justify-center"><ExternalLink size={15} /> باز کردن مستقیم {selectedNewsLabel} (مانند شبکه‌های تلویزیونی)</a>}
         {!newsError && news.length === 0 && <p className="py-5 text-center text-sm text-ink-500">در حال دریافت آخرین خبرها…</p>}
         <div className="flex flex-col divide-y divide-ink-100">
           {news.slice(0, 8).map((item, index) => (
