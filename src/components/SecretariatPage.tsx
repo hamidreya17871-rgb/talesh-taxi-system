@@ -22,7 +22,7 @@ type Props = {
   onNotify: (message: string, kind?: 'success' | 'error') => void;
 };
 
-type StaffOption = { user_id: string; full_name: string; signature_data_url?: string | null };
+type StaffOption = { user_id: string; full_name: string; role: 'admin' | 'manager' | 'expert'; signature_data_url?: string | null; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
 
 type WorkflowEvent = { id: string; letter_id: string; event_type: string; details: Record<string, unknown>; created_at: string; actor_id: string | null; actor: { full_name: string | null } | { full_name: string | null }[] | null };
 
@@ -106,7 +106,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
         eventMap.set(event.letter_id, list);
       }
       setWorkflowEvents(eventMap);
-      setStaff(staffResult.items);
+      setStaff(Array.isArray(staffResult.items) ? staffResult.items : []);
     } catch {
       setLoadError(LOAD_ERROR);
     }
@@ -183,18 +183,20 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function completeReferral(referral: ReferralRow) {
-    setBusyId(referral.id);
-    const { data, error } = await supabase.from('letter_referrals').update({
-      status: 'done',
-      completed_by: profile.user_id,
-      completed_at: new Date().toISOString(),
-    }).eq('id', referral.id).eq('status', 'pending').select('id').maybeSingle();
-    setBusyId(null);
-    if (error || !data) {
-      onNotify('ثبت نتیجه ارجاع انجام نشد؛ احتمالاً وضعیت ارجاع تغییر کرده است.', 'error');
+    if (referral.action === 'signature') {
+      onNotify('ارجاع امضاء فقط با ثبت امضای واقعی مدیر تکمیل می‌شود.', 'error');
       return;
     }
-    onNotify('انجام ارجاع ثبت شد.');
+    setBusyId(referral.id);
+    const { error } = await supabase.rpc('complete_letter_referral', {
+      p_referral_id: referral.id,
+    });
+    setBusyId(null);
+    if (error) {
+      onNotify(error.message || 'ثبت نتیجه ارجاع انجام نشد؛ وضعیت و دسترسی ارجاع بررسی شود.', 'error');
+      return;
+    }
+    onNotify(referral.action === 'review' ? 'بررسی کارشناسی تکمیل و نامه برای امضای مدیر ارسال شد.' : 'انجام پیگیری ثبت شد.');
     void load();
   }
 
@@ -359,7 +361,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                   </div>
                 )}
 
-                {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} onSaved={() => void load()} onNotify={onNotify} />}
+                {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} managerUserId={staff.find(member => member.role === 'manager' && Boolean(member.signature_data_url))?.user_id ?? null} onSaved={() => void load()} onNotify={onNotify} />}
 
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
@@ -404,7 +406,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (isManager || ref.referred_to === profile.user_id) && (
+                            {!showArchived && !showClosedArchive && ref.status === 'pending' && ref.action !== 'signature' && ref.referred_to === profile.user_id && (
                               <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref)}>
                                 ثبت انجام
                               </button>
@@ -517,6 +519,9 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           letter={referralLetter}
           staff={staff}
           currentUserId={profile.user_id}
+          currentUserRole={profile.role}
+          isSecretariatExpert={profile.is_secretariat_expert}
+          isDisciplinaryCommittee={profile.is_disciplinary_committee}
           onNotify={onNotify}
           onClose={() => setReferralLetter(null)}
           onSaved={() => {
