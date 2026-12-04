@@ -9,12 +9,13 @@ type Props = {
   profile: Profile;
   onSaved: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
+  managerUserId?: string | null;
 };
 
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 const ALLOWED_RECEIPT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
-export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved, onNotify }: Props) {
+export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved, onNotify, managerUserId }: Props) {
   const [orderNote, setOrderNote] = useState('');
   const [sentMethod, setSentMethod] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -41,6 +42,28 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
     onNotify(success);
     onSaved();
     return true;
+  }
+
+  async function submitForManagerSignature() {
+    if (!managerUserId) {
+      setError('مدیر فعال دارای امضای ثبت‌شده برای ارجاع در دسترس نیست. ابتدا وضعیت حساب و امضای مدیر بررسی شود.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: referralError } = await supabase.rpc('create_letter_referral', {
+      p_letter_id: letter.id,
+      p_referred_to: managerUserId,
+      p_action: 'signature',
+      p_note: 'بررسی کارشناسی انجام شد؛ جهت تأیید و امضای مدیر ارجاع شد.',
+    });
+    setBusy(false);
+    if (referralError) {
+      setError(referralError.message || 'ارجاع نامه به مدیر انجام نشد.');
+      return;
+    }
+    onNotify('نامه پس از بررسی کارشناسی به کارتابل مدیر برای امضاء ارجاع شد.');
+    onSaved();
   }
 
   function validateReceipt(file: File): string | null {
@@ -119,7 +142,9 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
 
   const canExpertReview =
     profile.role === 'expert' &&
-    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس'].includes(letter.status);
+    profile.is_secretariat_expert === true &&
+    profile.is_disciplinary_committee !== true &&
+    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا'].includes(letter.status);
   const canManagerSign = ['manager', 'admin'].includes(profile.role) && letter.status === 'در انتظار تأیید مدیر';
   const canDispatch = ['manager', 'admin'].includes(profile.role) && letter.status === 'امضا شده';
   const canMarkAwaitingResponse = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده';
@@ -137,16 +162,14 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
           type="button"
           className="btn btn-secondary self-start"
           disabled={busy}
-          onClick={() => void update(letter.status, {
-            status: 'در انتظار تأیید مدیر',
-            expert_reviewed_by: profile.user_id,
-            expert_reviewed_at: new Date().toISOString(),
-          }, 'بررسی کارشناس ثبت و برای تأیید مدیر ارسال شد')}
+          onClick={() => void submitForManagerSignature()}
         >
           <FileCheck2 size={15} />
-          ثبت بررسی کارشناس و ارسال به مدیر
+          ثبت بررسی و ارجاع به مدیر برای امضاء
         </button>
       )}
+
+      {canExpertReview && !managerUserId && <p className="text-xs text-error-500">مدیر فعال دارای امضای ثبت‌شده پیدا نشد؛ ارجاع تا تکمیل مشخصات مدیر ممکن نیست.</p>}
 
       {canManagerSign && (
         <>
