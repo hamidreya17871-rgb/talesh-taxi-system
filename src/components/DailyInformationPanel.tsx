@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, ExternalLink, Newspaper, Plus, RefreshCw, Save, S
 import { supabase } from '@/lib/supabase';
 
 type Provider = 'irna' | 'isna' | 'mehr';
-type Platform = 'rss' | 'eitaa' | 'soroush';
+type Platform = 'rss' | 'eitaa' | 'soroush' | 'website';
 type FeedKey = string;
 type NewsItem = { title: string; link: string; publishedAt: string | null; description: string };
 type NewsSource = {
@@ -233,7 +233,15 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       setSourceMessage('برای ایتا، نشانی عمومی کانال مانند https://eitaa.com/channel را وارد کنید.');
       return;
     }
-    if (sourceDraft.platform !== 'eitaa' && !safeHttpsUrl(feedUrl)) {
+    if (sourceDraft.platform === 'website' && !safeHttpsUrl(channelUrl)) {
+      setSourceMessage('نشانی وب‌سایت باید یک آدرس عمومی معتبر با https:// باشد.');
+      return;
+    }
+    if (sourceDraft.platform === 'website' && feedUrl && !safeHttpsUrl(feedUrl)) {
+      setSourceMessage('اگر فید RSS وارد می‌کنید، نشانی آن باید با https:// شروع شود.');
+      return;
+    }
+    if (!['eitaa', 'website'].includes(sourceDraft.platform) && !safeHttpsUrl(feedUrl)) {
       setSourceMessage('نشانی فید RSS/Atom باید با https:// شروع شود.');
       return;
     }
@@ -252,8 +260,8 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     const { data, error } = await supabase.from('daily_information_sources').insert({
       name,
       platform: sourceDraft.platform,
-      feed_url: sourceDraft.platform === 'eitaa' ? null : safeHttpsUrl(feedUrl),
-      channel_url: sourceDraft.platform === 'eitaa' ? channelUrl : (channelUrl ? safeHttpsUrl(channelUrl) : null),
+      feed_url: sourceDraft.platform === 'eitaa' || !feedUrl ? null : safeHttpsUrl(feedUrl),
+      channel_url: ['eitaa', 'website'].includes(sourceDraft.platform) ? safeHttpsUrl(channelUrl) : (channelUrl ? safeHttpsUrl(channelUrl) : null),
       created_by: authData.user.id,
       is_enabled: true,
     }).select('id,name,platform,feed_url,channel_url,is_enabled').single();
@@ -274,7 +282,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     if (!canManage || !window.confirm('این منبع خبری حذف شود؟')) return;
     const { error } = await supabase.from('daily_information_sources').delete().eq('id', source.id);
     if (error) {
-      setSourceMessage('حذف کانال انجام نشد؛ دسترسی مدیر را بررسی کنید.');
+      setSourceMessage('حذف از منابع ذخیره‌شده انجام نشد؛ فقط مدیر سامانه مجاز به حذف منبع است.');
       return;
     }
     setSources(current => current.filter(item => item.id !== source.id));
@@ -283,7 +291,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       setProvider('irna');
       setSelectedProvider('irna');
     }
-    setSourceMessage('منبع خبری حذف شد.');
+    setSourceMessage('منبع از فهرست منابع ذخیره‌شده حذف شد.');
   }
 
   const selectedSource = String(selectedProvider).startsWith('source:')
@@ -344,35 +352,40 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
                   {PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </optgroup>
                 {sources.length > 0 && <optgroup label="کانال‌ها و منابع افزوده‌شده">
-                  {sources.map(item => <option key={item.id} value={'source:' + item.id}>{item.name} · {item.platform === 'eitaa' ? 'ایتا' : item.platform === 'soroush' ? 'سروش‌پلاس (RSS)' : 'RSS/Atom'}</option>)}
+                  {sources.map(item => <option key={item.id} value={'source:' + item.id}>{item.name} · {item.platform === 'eitaa' ? 'ایتا' : item.platform === 'soroush' ? 'سروش‌پلاس (RSS)' : item.platform === 'website' ? 'وب‌سایت' : 'RSS/Atom'}</option>)}
                 </optgroup>}
               </select>
               <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => void saveProvider()}><Save size={14} />{saving ? 'در حال ذخیره…' : 'ذخیره منبع'}</button>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowSourceForm(value => !value)}><Plus size={14} /> افزودن کانال</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowSourceForm(value => !value)}><Plus size={14} /> افزودن سایت / منبع</button>
             </div>
             {settingsMessage && <p className="w-full text-xs text-amber-800">{settingsMessage}</p>}
             {sourceMessage && <p className="w-full text-xs text-ink-600">{sourceMessage}</p>}
             {showSourceForm && (
               <form onSubmit={event => void addSource(event)} className="grid gap-2 rounded-lg border border-ink-200 bg-white p-3 sm:grid-cols-2">
-                <label className="field-wrap"><span>نام کانال / منبع</span><input className="field-input" value={sourceDraft.name} onChange={event => setSourceDraft(current => ({ ...current, name: event.target.value }))} placeholder="مثلاً اخبار تالش" required /></label>
-                <label className="field-wrap"><span>نوع منبع</span><select className="field-input" value={sourceDraft.platform} onChange={event => setSourceDraft(current => ({ ...current, platform: event.target.value as Platform }))}><option value="rss">فید RSS / Atom</option><option value="eitaa">کانال عمومی ایتا</option><option value="soroush">سروش‌پلاس (فقط RSS/Atom)</option></select></label>
+                <label className="field-wrap"><span>نام سایت / منبع</span><input className="field-input" value={sourceDraft.name} onChange={event => setSourceDraft(current => ({ ...current, name: event.target.value }))} placeholder="مثلاً اخبار تالش" required /></label>
+                <label className="field-wrap"><span>نوع منبع</span><select className="field-input" value={sourceDraft.platform} onChange={event => setSourceDraft(current => ({ ...current, platform: event.target.value as Platform }))}><option value="website">وب‌سایت (لینک مستقیم)</option><option value="rss">فید RSS / Atom</option><option value="eitaa">کانال عمومی ایتا</option><option value="soroush">سروش‌پلاس (فقط RSS/Atom)</option></select></label>
                 {sourceDraft.platform === 'eitaa' ? (
                   <label className="field-wrap sm:col-span-2"><span>نشانی کانال عمومی ایتا</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.channel_url} onChange={event => setSourceDraft(current => ({ ...current, channel_url: event.target.value }))} placeholder="https://eitaa.com/channel" required /></label>
+                ) : sourceDraft.platform === 'website' ? (
+                  <>
+                    <label className="field-wrap sm:col-span-2"><span>نشانی اصلی وب‌سایت</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.channel_url} onChange={event => setSourceDraft(current => ({ ...current, channel_url: event.target.value }))} placeholder="https://example.com" required /></label>
+                    <label className="field-wrap sm:col-span-2"><span>نشانی RSS / Atom (اختیاری؛ برای نمایش خبر داخل سامانه)</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.feed_url} onChange={event => setSourceDraft(current => ({ ...current, feed_url: event.target.value }))} placeholder="https://example.com/rss.xml" /></label>
+                  </>
                 ) : (
                   <>
                     <label className="field-wrap sm:col-span-2"><span>نشانی RSS / Atom</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.feed_url} onChange={event => setSourceDraft(current => ({ ...current, feed_url: event.target.value }))} placeholder="https://example.com/rss.xml" required /></label>
                     {sourceDraft.platform === 'soroush' && <label className="field-wrap sm:col-span-2"><span>نشانی صفحه کانال (اختیاری)</span><input className="field-input" dir="ltr" type="url" value={sourceDraft.channel_url} onChange={event => setSourceDraft(current => ({ ...current, channel_url: event.target.value }))} placeholder="https://splus.ir/channel" /></label>}
                   </>
                 )}
-                <p className="text-xs leading-5 text-ink-500 sm:col-span-2">ایتا از صفحه عمومی کانال خوانده می‌شود و ممکن است با تغییر ساختار سایت نیازمند اصلاح شود. سروش‌پلاس فعلاً فقط در صورت داشتن نشانی RSS/Atom قابل دریافت است؛ لینک عادی کانال به‌تنهایی فید خبری محسوب نمی‌شود.</p>
+                <p className="text-xs leading-5 text-ink-500 sm:col-span-2">وب‌سایت بدون RSS/Atom در فهرست منابع ذخیره می‌شود و با گزینه «باز کردن مستقیم» قابل مشاهده است؛ با افزودن RSS، خبرها در صورت پشتیبانی فید داخل سامانه نمایش داده می‌شوند. ایتا از صفحه عمومی کانال خوانده می‌شود و سروش‌پلاس فقط با فید RSS/Atom قابل دریافت است.</p>
                 <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" className="btn" disabled={addingSource}>{addingSource ? 'در حال ثبت…' : 'ثبت کانال'}</button><button type="button" className="btn btn-secondary" onClick={() => setShowSourceForm(false)}>انصراف</button></div>
               </form>
             )}
             {sources.length > 0 && <div className="flex flex-wrap gap-2">
               {sources.map(source => <span key={source.id} className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-xs">
                 {source.name}
-                {source.channel_url && <a href={source.channel_url} target="_blank" rel="noopener noreferrer" aria-label="باز کردن کانال"><ExternalLink size={12} /></a>}
-                <button type="button" onClick={() => void deleteSource(source)} aria-label={'حذف ' + source.name} title="حذف منبع"><Trash2 size={12} /></button>
+                {source.channel_url && <a href={source.channel_url} target="_blank" rel="noopener noreferrer" aria-label="باز کردن سایت / کانال"><ExternalLink size={12} /></a>}
+                <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-rose-700 hover:bg-rose-50" onClick={() => void deleteSource(source)} aria-label={'حذف ' + source.name} title="حذف از منابع ذخیره‌شده"><Trash2 size={12} />حذف</button>
               </span>)}
             </div>}
             {selectedSource && <p className="text-xs text-ink-600">منبع انتخاب‌شده: {selectedSource.name}</p>}
