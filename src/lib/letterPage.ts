@@ -67,13 +67,13 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .field-number { top:8.6mm; }
     .field-date { top:20.8mm; }
     .field-attachment { top:32.9mm; }
-    .content { position:absolute; top:84mm; left:17mm; right:17mm; bottom:49mm; overflow:hidden; direction:rtl; text-align:right; font-size:12.5pt; line-height:1.9; color:#202020; }
+    .content { position:absolute; top:84mm; left:17mm; right:17mm; bottom:58mm; overflow:hidden; direction:rtl; text-align:right; font-size:12.5pt; line-height:1.9; color:#202020; }
     .content h2 { font-size:13pt; margin:0 0 3mm; text-align:right; font-weight:800; }
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .plain-meta { display:none; }
     .page.plain .template-image,.page.plain .field { display:none; }
-    .page.plain .content { top:24mm; left:15mm; right:15mm; bottom:15mm; }
+    .page.plain .content { top:24mm; left:15mm; right:15mm; bottom:58mm; }
     ${input.footerCss ?? ''}
     .page.plain .plain-meta { display:flex; justify-content:space-between; gap:4mm; margin:12mm 15mm 8mm; padding-bottom:5mm; border-bottom:1px solid #bbb; font-size:10pt; }
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
