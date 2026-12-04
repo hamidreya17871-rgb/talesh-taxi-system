@@ -16,7 +16,7 @@ export default function DriverMessagesPage({ driverId, profile, onNotify }: Prop
   const [messages, setMessages] = useState<MessageWithReadState[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'messages' | 'letters' | 'requests'>('messages');
+  const [activeTab, setActiveTab] = useState<'messages' | 'letters' | 'requests'>('requests');
 
   const load = useCallback(async () => {
     setLoadError(null);
