@@ -33,6 +33,8 @@ export type LetterPageInput = {
   date: string;
   attachment?: string | null;
   contentHtml: string;
+  footerHtml?: string;
+  footerCss?: string;
   includeLetterhead?: boolean;
   paperSize?: 'A4' | 'A5';
 };
@@ -72,6 +74,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .plain-meta { display:none; }
     .page.plain .template-image,.page.plain .field { display:none; }
     .page.plain .content { top:24mm; left:15mm; right:15mm; bottom:15mm; }
+    ${input.footerCss ?? ''}
     .page.plain .plain-meta { display:flex; justify-content:space-between; gap:4mm; margin:12mm 15mm 8mm; padding-bottom:5mm; border-bottom:1px solid #bbb; font-size:10pt; }
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
     @media print { html,body { margin:0!important; padding:0!important; } .page { margin:0!important; box-shadow:none!important; } }
@@ -81,6 +84,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
   <div class="page${includeLetterhead ? '' : ' plain'}">
     ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(String(input.letterNo))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(attachmentText)}</div>` : `<div class="plain-meta"><span>شماره: ${escapeHtml(String(input.letterNo))}</span><span>تاریخ: ${escapeHtml(dateText)}</span><span>پیوست: ${escapeHtml(attachmentText)}</span></div>`}
     <div class="content">${input.contentHtml}</div>
+    ${input.footerHtml ?? ''}
   </div>
 </body>
 </html>`;
