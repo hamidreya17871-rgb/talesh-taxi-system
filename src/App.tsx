@@ -55,11 +55,28 @@ type EditorState = { entity: EntityKey; record: FleetRecord | null };
 
 // Keep public QR entry completely separate from staff authentication.
 export default function App() {
-  if (new URLSearchParams(window.location.search).get('citizens') === '1') return <CitizenPortal />;
+  if (new URLSearchParams(window.location.search).get('citizens') === '1') return <CitizenPortalRoute />;
   if (new URLSearchParams(window.location.search).get('report') === '1') {
     return <PublicReportRedirect />;
   }
   return <AuthenticatedApp />;
+}
+
+function CitizenPortalRoute() {
+  const { status, profile } = useSession();
+  if (status === 'loading') return <p className="py-24 text-center text-ink-600">در حال بررسی دسترسی…</p>;
+  if (status === 'ready' && profile?.role === 'driver') {
+    return (
+      <main dir="rtl" className="grid min-h-screen place-items-center bg-ink-100 p-5">
+        <section className="panel max-w-md text-center">
+          <h1 className="mb-3 font-bold">دسترسی به بخش شهروندان مجاز نیست</h1>
+          <p className="mb-4 text-sm leading-7 text-ink-600">این بخش برای استفاده شهروندان در نظر گرفته شده و حساب راننده اجازه ثبت امتیاز یا نظر درباره رانندگان را ندارد.</p>
+          <a className="btn" href="/">بازگشت به پنل راننده</a>
+        </section>
+      </main>
+    );
+  }
+  return <CitizenPortal />;
 }
 
 function AuthenticatedApp() {
@@ -444,7 +461,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       </main>
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
       <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
-      <QuickMenuDrawer page={page} profileName={profile.full_name} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
+      <QuickMenuDrawer page={page} profileName={profile.full_name} isDriver={profile.role === 'driver'} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
       {editor && (
         <RecordFormModal
           entity={editor.entity}
