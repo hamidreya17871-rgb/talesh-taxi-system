@@ -25,6 +25,13 @@ Set the public frontend variables in the hosting environment before building. Ne
 
 ## Android APK (Capacitor)
 
+## Android APK release version (2026-12-04)
+
+- The GitHub Actions workflow `Android APK` builds the signed release APK with `versionCode 20773204` and `versionName 2026.12.04.1`.
+- The signed artifact is published under `talesh-taxi-android-release-signed-apk` in the successful workflow run (14-day artifact retention).
+- For upgrades, keep using the existing release keystore; a different signing key will not update the APK already installed on drivers' phones.
+
+
 The current source is a web/PWA project; it does not yet contain a generated Android project or a signed APK. After the web build passes and the production Supabase environment is configured, use a machine with Android Studio, Android SDK and a compatible JDK installed:
 
 ```bash
