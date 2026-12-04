@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { FileText, Paperclip, RefreshCw, Send, Download } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { callStaffApi } from '@/lib/staffApi';
+import { printLetter } from '@/lib/letterhead';
 import type { Profile } from '@/lib/staff';
 
 const BUCKET = 'driver-request-files';
@@ -23,11 +25,16 @@ type RequestRow = {
   body: string;
   status: string;
   response: string | null;
+  referred_to: string | null;
+  referred_at: string | null;
+  response_letter_id: string | null;
   created_at: string;
   updated_at: string;
   driver?: { name: string } | { name: string }[] | null;
   attachments?: (Attachment & { url: string | null })[];
 };
+
+type StaffOption = { user_id: string; full_name: string; role: 'admin' | 'manager' | 'expert'; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
 
 type Props = {
   profile: Profile;
@@ -55,13 +62,18 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [staffOptions, setStaffOptions] = useState<StaffOption[]>([]);
+  const [selectedExperts, setSelectedExperts] = useState<Record<string, string>>({});
+  const [referralNotes, setReferralNotes] = useState<Record<string, string>>({});
+  const [responseSubjects, setResponseSubjects] = useState<Record<string, string>>({});
+  const [responseBodies, setResponseBodies] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setError('');
-    const query = supabase.from('driver_requests').select('id, request_no, request_kind, user_id, driver_id, subject, body, status, response, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
+    const query = supabase.from('driver_requests').select('id, request_no, request_kind, user_id, driver_id, subject, body, status, response, referred_to, referred_at, response_letter_id, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
     const result = await query;
     if (result.error || !Array.isArray(result.data)) {
       setError('درخواست‌ها دریافت نشدند؛ پس از اجرای به‌روزرسانی پایگاه داده دوباره تلاش کنید.');
@@ -81,6 +93,13 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!isStaff) return;
+    void callStaffApi<{ items: StaffOption[] }>('list-staff').then(result => {
+      setStaffOptions((result.items ?? []).filter(item => item.role === 'expert' && item.is_secretariat_expert && !item.is_disciplinary_committee));
+    }).catch(() => setError('فهرست کارشناسان دبیرخانه دریافت نشد.'));
+  }, [isStaff]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,6 +159,52 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
     } finally { setBusy(false); }
   }
 
+  async function assignLetter(row: RequestRow) {
+    const expertId = selectedExperts[row.id];
+    if (!expertId) { onNotify('کارشناس دبیرخانه را انتخاب کنید.', 'error'); return; }
+    setBusyId(row.id);
+    const { error: rpcError } = await supabase.rpc('assign_driver_letter_to_expert', {
+      p_request_id: row.id, p_expert_id: expertId, p_note: referralNotes[row.id] ?? null,
+    });
+    setBusyId(null);
+    if (rpcError) { onNotify(rpcError.message || 'ارجاع نامه به کارشناس انجام نشد.', 'error'); return; }
+    onNotify('نامه راننده به کارشناس دبیرخانه ارجاع شد.');
+    void load();
+  }
+
+  async function createOfficialResponse(row: RequestRow) {
+    const subjectText = (responseSubjects[row.id] ?? `پاسخ به نامه شماره ${row.request_no}`).trim();
+    const bodyText = (responseBodies[row.id] ?? '').trim();
+    if (bodyText.length < 10) { onNotify('متن پاسخ رسمی را کامل وارد کنید.', 'error'); return; }
+    setBusyId(row.id);
+    const { data: letterId, error: rpcError } = await supabase.rpc('create_driver_official_response_letter', {
+      p_request_id: row.id, p_subject: subjectText, p_body: bodyText,
+    });
+    setBusyId(null);
+    if (rpcError || !letterId) { onNotify(rpcError?.message || 'ایجاد پیش‌نویس پاسخ رسمی انجام نشد.', 'error'); return; }
+    onNotify('پیش‌نویس پاسخ رسمی ایجاد شد؛ در دبیرخانه بررسی و برای امضای مدیر ارجاع می‌شود.');
+    void load();
+  }
+
+  async function printOfficialResponse(row: RequestRow) {
+    if (!row.response_letter_id) return;
+    setBusyId(row.id);
+    const [{ data: letter, error: letterError }, { data: manager, error: managerError }] = await Promise.all([
+      supabase.from('letters').select('letter_no,letter_date,subject,body,correspondent,manager_signed_at,sent_at,status').eq('id', row.response_letter_id).maybeSingle(),
+      supabase.functions.invoke('get-manager-signature'),
+    ]);
+    setBusyId(null);
+    if (letterError || !letter || !letter.manager_signed_at || !letter.sent_at || managerError || !manager?.signature_data_url) {
+      onNotify('پاسخ رسمی امضاشده هنوز در دسترس نیست.', 'error'); return;
+    }
+    printLetter({
+      letterNo: letter.letter_no, date: letter.letter_date ?? new Date(letter.sent_at).toISOString().slice(0,10),
+      subject: letter.subject, body: letter.body, correspondent: letter.correspondent ?? 'راننده',
+      direction: 'outgoing', includeLetterhead: true, managerApproved: true,
+      managerName: manager.full_name, managerSignature: manager.signature_data_url,
+    });
+  }
+
   async function updateStatus(row: RequestRow, status: 'in_review' | 'answered' | 'rejected') {
     const response = responses[row.id] ?? row.response ?? '';
     if ((status === 'answered' || status === 'rejected') && !response.trim()) {
@@ -196,8 +261,46 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
           </div>
           <p className="whitespace-pre-wrap text-sm leading-7">{row.body}</p>
           {row.attachments && row.attachments.length > 0 && <div className="flex flex-col gap-2"><p className="text-xs font-bold">پیوست‌ها</p>{row.attachments.map(file => <div key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-ink-100 p-2 text-xs"><span className="flex items-center gap-2"><FileText size={14}/>{file.file_name}</span>{file.url ? <a className="btn-tiny" href={file.url} target="_blank" rel="noreferrer"><Download size={13}/>مشاهده فایل</a> : <span>فایل در دسترس نیست</span>}</div>)}</div>}
-          {row.response && <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-3"><p className="mb-1 text-xs font-bold text-brand-800">پاسخ سازمان</p><p className="whitespace-pre-wrap text-sm leading-7">{row.response}</p></div>}
-          {isStaff && row.status !== 'answered' && row.status !== 'rejected' && (
+          {row.response && <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-3"><p className="mb-1 text-xs font-bold text-brand-800">{row.request_kind === 'letter' ? 'متن پاسخ رسمی سازمان' : 'پاسخ سازمان'}</p><p className="whitespace-pre-wrap text-sm leading-7">{row.response}</p></div>}
+          {!isStaff && row.request_kind === 'letter' && row.response_letter_id && row.status === 'answered' && (
+            <button type="button" className="btn self-start" disabled={busyId === row.id} onClick={() => void printOfficialResponse(row)}>
+              <FileText size={15}/>چاپ و دریافت نامه رسمی امضاشده مدیر
+            </button>
+          )}
+          {isStaff && row.request_kind === 'letter' && (
+            <div className="flex flex-col gap-3 border-t border-ink-100 pt-3">
+              <p className="text-sm font-bold">گردش نامه راننده و پاسخ رسمی</p>
+              <p className="text-xs text-ink-600">ارجاع به کارشناس، تهیه پیش‌نویس پاسخ رسمی، امضای مدیر سازمان و ارسال پاسخ در همین پرونده پیگیری می‌شود.</p>
+              <div className="text-xs text-ink-600">{row.referred_to ? `ارجاع شده در ${formatDate(row.referred_at ?? row.updated_at)}` : 'هنوز به کارشناس ارجاع نشده است'}</div>
+              {row.status !== 'answered' && row.status !== 'rejected' && (
+                <>
+                  <label className="flex flex-col gap-1 text-sm">کارشناس دبیرخانه
+                    <select className="field-input" value={selectedExperts[row.id] ?? row.referred_to ?? ''} onChange={e => setSelectedExperts(current => ({ ...current, [row.id]: e.target.value }))}>
+                      <option value="">انتخاب کارشناس</option>
+                      {staffOptions.map(person => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">دستور ارجاع (اختیاری)
+                    <input className="field-input" value={referralNotes[row.id] ?? ''} onChange={e => setReferralNotes(current => ({ ...current, [row.id]: e.target.value }))} maxLength={1000}/>
+                  </label>
+                  <button type="button" className="btn-tiny self-start" disabled={busyId === row.id} onClick={() => void assignLetter(row)}>ارجاع به کارشناس</button>
+                  {row.referred_to && (profile.role === 'manager' || profile.role === 'admin' || profile.user_id === row.referred_to) && (
+                    <>
+                      <label className="flex flex-col gap-1 text-sm">موضوع پاسخ رسمی
+                        <input className="field-input" value={responseSubjects[row.id] ?? `پاسخ به نامه شماره ${row.request_no}`} onChange={e => setResponseSubjects(current => ({ ...current, [row.id]: e.target.value }))} maxLength={200}/>
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm">متن پاسخ رسمی سازمان
+                        <textarea className="field-input" rows={5} value={responseBodies[row.id] ?? ''} onChange={e => setResponseBodies(current => ({ ...current, [row.id]: e.target.value }))} maxLength={10000}/>
+                      </label>
+                      {!row.response_letter_id && <button type="button" className="btn self-start" disabled={busyId === row.id} onClick={() => void createOfficialResponse(row)}>ایجاد پیش‌نویس پاسخ رسمی</button>}
+                      {row.response_letter_id && <p className="text-xs text-ink-600">پیش‌نویس پاسخ رسمی در دبیرخانه ایجاد شده؛ برای ارجاع به مدیر و امضاء نهایی، گردش نامه را در صفحه نامه‌های خروجی ادامه دهید.</p>}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {isStaff && row.request_kind !== 'letter' && row.status !== 'answered' && row.status !== 'rejected' && (
             <div className="flex flex-col gap-2 border-t border-ink-100 pt-3">
               <label className="text-sm">پاسخ / توضیح رسیدگی<textarea className="field-input mt-1" rows={3} value={responses[row.id] ?? row.response ?? ''} onChange={e => setResponses(current => ({ ...current, [row.id]: e.target.value }))} maxLength={10000}/></label>
               <div className="flex flex-wrap gap-2">
