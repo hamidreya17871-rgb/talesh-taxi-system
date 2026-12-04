@@ -45,17 +45,10 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   }
 
   async function submitForManagerSignature() {
-    if (!managerUserId) {
-      setError('مدیر فعال دارای امضای ثبت‌شده برای ارجاع در دسترس نیست. ابتدا وضعیت حساب و امضای مدیر بررسی شود.');
-      return;
-    }
     setBusy(true);
     setError(null);
-    const { error: referralError } = await supabase.rpc('create_letter_referral', {
+    const { error: referralError } = await supabase.rpc('submit_outgoing_letter_to_manager', {
       p_letter_id: letter.id,
-      p_referred_to: managerUserId,
-      p_action: 'signature',
-      p_note: 'بررسی کارشناسی انجام شد؛ جهت تأیید و امضای مدیر ارجاع شد.',
     });
     setBusy(false);
     if (referralError) {
@@ -144,7 +137,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
     profile.role === 'expert' &&
     profile.is_secretariat_expert === true &&
     profile.is_disciplinary_committee !== true &&
-    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا'].includes(letter.status);
+    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا', 'در انتظار تأیید مدیر'].includes(letter.status);
   const isSigningManager = profile.role === 'manager' && profile.user_id === managerUserId;
   const canManagerSign = isSigningManager && letter.status === 'در انتظار تأیید مدیر';
   const canDispatch = isSigningManager && letter.status === 'امضا شده';
@@ -162,7 +155,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
         <button
           type="button"
           className="btn btn-secondary self-start"
-          disabled={busy || !managerUserId}
+          disabled={busy}
           onClick={() => void submitForManagerSignature()}
         >
           <FileCheck2 size={15} />
@@ -170,7 +163,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
         </button>
       )}
 
-      {canExpertReview && !managerUserId && <p className="text-xs text-error-500">مدیر فعال دارای امضای ثبت‌شده پیدا نشد؛ ارجاع تا تکمیل مشخصات مدیر ممکن نیست.</p>}
+      {canExpertReview && !managerUserId && <p className="text-xs text-ink-500">سامانه گیرنده امضاء را از اطلاعات معتبر مدیر سازمان در پایگاه داده تعیین می‌کند؛ اگر مدیر یا امضای او تنظیم نشده باشد، دلیل خطا نمایش داده می‌شود.</p>}
 
       {canManagerSign && (
         <>
