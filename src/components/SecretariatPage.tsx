@@ -15,6 +15,7 @@ import OutgoingLetterWorkflowActions from '@/components/OutgoingLetterWorkflowAc
 import SecretariatManagementPanel from '@/components/SecretariatManagementPanel';
 import AdministrativeWritingAssistant from '@/components/AdministrativeWritingAssistant';
 import OrganizationCirculars from '@/components/OrganizationCirculars';
+import DriverRequestsPanel from '@/components/DriverRequestsPanel';
 
 type Props = {
   profile: Profile;
@@ -218,6 +219,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
 
   return (
     <section className="flex flex-col gap-5">
+      <DriverRequestsPanel profile={profile} onNotify={onNotify} />
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
       {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
