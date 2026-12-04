@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, Newspaper, Radio, Save, Trash2, Tv, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -52,7 +52,7 @@ export default function EntertainmentPage({ canManage = false }: { canManage?: b
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  async function loadChannels() {
+  const loadChannels = useCallback(async () => {
     setLoadingChannels(true);
     const { data, error } = await supabase.from('tv_channels')
       .select('id,name,url,description,is_active')
@@ -65,9 +65,9 @@ export default function EntertainmentPage({ canManage = false }: { canManage?: b
       setChannelError('');
     }
     setLoadingChannels(false);
-  }
+  }, []);
 
-  useEffect(() => { void loadChannels(); }, []);
+  useEffect(() => { void loadChannels(); }, [loadChannels]);
 
   const selected = channels.find(channel => channel.id === selectedId) ?? null;
 
