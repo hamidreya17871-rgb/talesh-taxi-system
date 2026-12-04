@@ -297,7 +297,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </div>
       );
     }
-    if (page === 'entertainment') return <EntertainmentPage />;
+    if (page === 'entertainment') return <EntertainmentPage canManage={profile.role === 'admin'} />;
     if (page === 'lines') return <TaxiLinesPage profile={profile} />;
     if (page === 'news') return <NewsPage />;
     if (page === 'dashboard') {
