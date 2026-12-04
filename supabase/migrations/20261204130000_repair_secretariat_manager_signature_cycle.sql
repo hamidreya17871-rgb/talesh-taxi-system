@@ -169,7 +169,7 @@ BEGIN
       RAISE EXCEPTION 'وضعیت نامه برای ارسال به مدیر جهت امضاء معتبر نیست.' USING ERRCODE = '23514';
     END IF;
 
-    SELECT count(*), min(p.user_id) INTO v_manager_count, v_manager_id
+    SELECT count(*) INTO v_manager_count
     FROM public.profiles p
     WHERE p.role = 'manager' AND p.is_active = true AND p.approval_status = 'approved'
       AND p.signature_data_url IS NOT NULL AND length(p.signature_data_url) > 0;
@@ -177,6 +177,13 @@ BEGIN
     IF v_manager_count <> 1 THEN
       RAISE EXCEPTION 'برای ادامه گردش، باید دقیقاً یک مدیر فعال با امضای ثبت‌شده وجود داشته باشد.' USING ERRCODE = '23514';
     END IF;
+
+    SELECT p.user_id INTO v_manager_id
+    FROM public.profiles p
+    WHERE p.role = 'manager' AND p.is_active = true AND p.approval_status = 'approved'
+      AND p.signature_data_url IS NOT NULL AND length(p.signature_data_url) > 0
+    ORDER BY p.created_at ASC
+    LIMIT 1;
 
     UPDATE public.letters
     SET status = 'در انتظار تأیید مدیر', expert_reviewed_by = auth.uid(), expert_reviewed_at = v_now
