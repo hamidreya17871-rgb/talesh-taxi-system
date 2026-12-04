@@ -182,8 +182,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     void load();
   }
 
-  async function completeReferral(referral: ReferralRow) {
-    if (referral.action === 'signature') {
+  async function completeReferral(referral: ReferralRow, direction: 'incoming' | 'outgoing') {
+    if (referral.action === 'signature' && direction === 'outgoing') {
       onNotify('ارجاع امضاء فقط با ثبت امضای واقعی مدیر تکمیل می‌شود.', 'error');
       return;
     }
@@ -406,8 +406,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && !showClosedArchive && ref.status === 'pending' && ref.action !== 'signature' && ref.referred_to === profile.user_id && (
-                              <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref)}>
+                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (ref.action !== 'signature' || letter.direction === 'incoming') && ref.referred_to === profile.user_id && (
+                              <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref, letter.direction)}>
                                 ثبت انجام
                               </button>
                             )}
