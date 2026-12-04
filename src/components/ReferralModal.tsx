@@ -3,12 +3,15 @@ import { Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { LetterRecord } from '@/components/LetterFormModal';
 
-type StaffOption = { user_id: string; full_name: string };
+type StaffOption = { user_id: string; full_name: string; role: 'manager' | 'admin' | 'expert'; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
 
 type Props = {
   letter: LetterRecord;
   staff: StaffOption[];
   currentUserId: string;
+  currentUserRole: 'admin' | 'manager' | 'expert';
+  isSecretariatExpert?: boolean;
+  isDisciplinaryCommittee?: boolean;
   onSaved: () => void;
   onClose: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
@@ -16,7 +19,7 @@ type Props = {
 
 const GENERIC_ERROR = 'ارجاع انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function ReferralModal({ letter, staff, currentUserId, onSaved, onClose, onNotify }: Props) {
+export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, isSecretariatExpert, isDisciplinaryCommittee, onSaved, onClose, onNotify }: Props) {
   const [referredTo, setReferredTo] = useState('');
   const followUpOnly = letter.direction === 'outgoing' && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const [action, setAction] = useState<'review' | 'follow-up' | 'signature'>(followUpOnly ? 'follow-up' : 'review');
@@ -24,7 +27,7 @@ export default function ReferralModal({ letter, staff, currentUserId, onSaved, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const eligible = staff.filter(s => s.user_id !== currentUserId);
+  const eligible = staff.filter(s => s.user_id !== currentUserId && s.is_disciplinary_committee !== true && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,7 +44,7 @@ export default function ReferralModal({ letter, staff, currentUserId, onSaved, o
       p_note: note.trim() || null,
     });
     if (referralError) {
-      setError(referralError.message?.includes('امضا شده') ? 'این نامه امضا شده و امکان ارجاع مجدد ندارد.' : GENERIC_ERROR);
+      setError(referralError.message || GENERIC_ERROR);
       setBusy(false);
       return;
     }
@@ -65,7 +68,7 @@ export default function ReferralModal({ letter, staff, currentUserId, onSaved, o
         <form onSubmit={handleSubmit} className="flex flex-col gap-[13px]">
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="referral-to" className="text-xs text-ink-600">ارجاع به</label>
-            <select id="referral-to" value={referredTo} onChange={e => setReferredTo(e.target.value)} className="field-input">
+            <select id="referral-to" value={referredTo} onChange={e => { const id = e.target.value; setReferredTo(id); const target = eligible.find(item => item.user_id === id); if (target?.role === 'manager') setAction('signature'); else if (target?.role === 'expert' && !followUpOnly) setAction('review'); }} className="field-input">
               <option value="">انتخاب کنید…</option>
               {eligible.map(s => (
                 <option key={s.user_id} value={s.user_id}>{s.full_name}</option>
@@ -78,15 +81,17 @@ export default function ReferralModal({ letter, staff, currentUserId, onSaved, o
             <select id="referral-action" value={followUpOnly ? "follow-up" : action} onChange={e => setAction(e.target.value as 'review' | 'follow-up' | 'signature')} className="field-input">
               {followUpOnly ? (
                 <option value="follow-up">پیگیری</option>
+              ) : eligible.find(item => item.user_id === referredTo)?.role === 'manager' ? (
+                <option value="signature">ارجاع به مدیر برای امضاء</option>
               ) : (
                 <>
-                  <option value="review">بررسی</option>
+                  <option value="review">بررسی کارشناسی</option>
                   <option value="follow-up">پیگیری</option>
-                  <option value="signature">امضا</option>
                 </>
               )}
             </select>
             {followUpOnly && <p className="text-[11px] text-ink-500">پس از صدور نامه، ارجاع جدید فقط برای پیگیری پاسخ مجاز است.</p>}
+            {!followUpOnly && eligible.find(item => item.user_id === referredTo)?.role === 'manager' && <p className="text-[11px] text-ink-500">با این ارجاع، نامه به وضعیت «در انتظار تأیید مدیر» منتقل و در کارتابل امضای مدیر ثبت می‌شود.</p>}
           </div>
 
           <div className="flex flex-col gap-[7px]">
