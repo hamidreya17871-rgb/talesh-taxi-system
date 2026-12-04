@@ -24,6 +24,7 @@ type RequestRow = {
   response: string | null;
   created_at: string;
   updated_at: string;
+  driver?: { name: string } | { name: string }[] | null;
   attachments?: (Attachment & { url: string | null })[];
 };
 
@@ -58,7 +59,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setError('');
-    const query = supabase.from('driver_requests').select('id, request_no, user_id, driver_id, subject, body, status, response, created_at, updated_at').order('created_at', { ascending: false });
+    const query = supabase.from('driver_requests').select('id, request_no, user_id, driver_id, subject, body, status, response, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
     const result = await query;
     if (result.error || !Array.isArray(result.data)) {
       setError('درخواست‌ها دریافت نشدند؛ پس از اجرای به‌روزرسانی پایگاه داده دوباره تلاش کنید.');
@@ -89,6 +90,12 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       onNotify('حداکثر ۵ فایل پیوست مجاز است.', 'error');
       return;
     }
+    const checkedFiles = await Promise.all(files.map(async file => ({ file, mime: await detectMime(file) })));
+    const invalidFile = checkedFiles.find(item => !item.mime);
+    if (invalidFile) {
+      onNotify(`فایل «${invalidFile.file.name}» نوع یا حجم مجاز ندارد. فقط PDF، JPG و PNG تا ۱۰ مگابایت پذیرفته می‌شود.`, 'error');
+      return;
+    }
     setBusy(true);
     let requestId: string | null = null;
     try {
@@ -101,9 +108,8 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       if (insertError || !data?.id) throw new Error('ثبت درخواست انجام نشد. ارتباط حساب راننده و دسترسی سامانه بررسی شود.');
       requestId = data.id as string;
 
-      for (const file of files) {
-        const mimeType = await detectMime(file);
-        if (!mimeType) throw new Error(`فایل «${file.name}» نوع یا حجم مجاز ندارد. فقط PDF، JPG و PNG تا ۱۰ مگابایت پذیرفته می‌شود.`);
+      for (const { file, mime: mimeType } of checkedFiles) {
+        if (!mimeType) continue;
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'document';
         const path = `${profile.user_id}/${requestId}/${crypto.randomUUID()}-${safeName}`;
         const upload = await supabase.storage.from(BUCKET).upload(path, file, { contentType: mimeType, upsert: false });
@@ -176,7 +182,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       {rows?.map(row => (
         <article key={row.id} className="panel flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><p className="font-bold">شماره پیگیری {row.request_no} · {row.subject}</p><p className="mt-1 text-xs text-ink-500">{formatDate(row.created_at)}</p></div>
+            <div><p className="font-bold">شماره پیگیری {row.request_no} · {row.subject}</p><p className="mt-1 text-xs text-ink-500">{formatDate(row.created_at)}{isStaff ? ` · راننده: ${Array.isArray(row.driver) ? row.driver[0]?.name ?? 'نامشخص' : row.driver?.name ?? 'نامشخص'}` : ''}</p></div>
             <span className="rounded-full bg-ink-100 px-3 py-1 text-xs">{STATUS_LABELS[row.status] ?? row.status}</span>
           </div>
           <p className="whitespace-pre-wrap text-sm leading-7">{row.body}</p>
