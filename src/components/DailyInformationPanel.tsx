@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, Clock3, ExternalLink, Newspaper, Plus, RefreshCw, Save, Sun, Trash2 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { supabase, supabaseUrl, supabasePublicKey } from '@/lib/supabase';
 
 type Provider = 'irna' | 'isna' | 'mehr';
 type Platform = 'rss' | 'eitaa' | 'soroush';
@@ -104,7 +104,10 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
     return () => { active = false; };
   }, []);
 
-  const newsEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
+  // Use the Supabase Edge Function first: Supabase is already required by the app
+  // for authentication and data, so news no longer depends on the Pages API route.
+  const newsEndpoint = `${supabaseUrl}/functions/v1/daily-news`;
+  const legacyNewsEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
     ? 'https://talesh-taxi-system.pages.dev/api/news'
     : '/api/news';
 
@@ -127,9 +130,12 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (sessionError || !accessToken) throw new Error('برای دریافت خبر باید دوباره وارد سامانه شوید.');
-      const requestPath = new URL(requestUrl, window.location.href).pathname + new URL(requestUrl, window.location.href).search;
+      const legacyUrl = new URL(legacyNewsEndpoint, window.location.href);
+      legacyUrl.search = new URL(requestUrl).search;
+      const requestPath = '/api/news' + legacyUrl.search;
       const endpoints = [...new Set([
         requestUrl,
+        legacyUrl.href,
         'https://feature-in-person-violations.talesh-taxi-system.pages.dev' + requestPath,
         'https://talesh-taxi-system.pages.dev' + requestPath,
       ])];
@@ -137,7 +143,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
       let networkError: unknown = null;
       for (const endpoint of endpoints) {
         try {
-          response = await fetch(endpoint, { headers: { Accept: 'application/json', Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
+          response = await fetch(endpoint, { headers: { Accept: 'application/json', apikey: supabasePublicKey, Authorization: 'Bearer ' + accessToken }, cache: 'no-store' });
           if (response.ok) break;
           const errorPayload = await response.json().catch(() => ({})) as { error?: string };
           if (response.status < 500 && response.status !== 404) throw new Error(errorPayload.error || `سرویس خبر پاسخ ${response.status} داد.`);
