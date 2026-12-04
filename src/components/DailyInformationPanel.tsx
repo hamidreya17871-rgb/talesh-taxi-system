@@ -387,7 +387,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         <div className="flex flex-col divide-y divide-ink-100">
           {news.slice(0, 8).map((item, index) => (
             <article key={item.link || item.title + '-' + index} className="py-2.5 first:pt-0">
-              <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold leading-6 text-brand-800 hover:underline">{item.title}</a>
+              <p className="font-semibold leading-6 text-brand-800">{item.title}</p>
               {item.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-600">{item.description}</p>}
               {item.publishedAt && <p className="mt-1 text-[11px] text-ink-500">{new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.publishedAt))}</p>}
             </article>
