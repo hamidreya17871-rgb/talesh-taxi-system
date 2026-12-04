@@ -194,7 +194,7 @@ export default function NotificationsPage(props: Props) {
     </div>}
 
     {tab === 'messages' && (profile.role === 'driver'
-      ? <DriverMessagesPage driverId={profile.driver_id}/>
+      ? <DriverMessagesPage driverId={profile.driver_id} profile={profile} onNotify={onNotify}/>
       : <StaffMessagesPage drivers={drivers} canDelete={isSystemAdmin || profile.role === 'manager'} onNotify={onNotify}/>)}
   </section>;
 }
