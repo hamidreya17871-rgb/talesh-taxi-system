@@ -935,7 +935,7 @@ async function handleListStaff(req: Request): Promise<Response> {
   await requireOrganizationStaff(req);
   const { data, error } = await admin
     .from("profiles")
-    .select("user_id, full_name, role, signature_data_url")
+    .select("user_id, full_name, role, signature_data_url, is_secretariat_expert, is_disciplinary_committee")
     .in("role", ["admin", "manager", "expert"])
     .eq("approval_status", "approved")
     .eq("is_active", true)
