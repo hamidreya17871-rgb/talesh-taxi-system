@@ -387,8 +387,16 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
         <div className="flex flex-col divide-y divide-ink-100">
           {news.slice(0, 8).map((item, index) => (
             <article key={item.link || item.title + '-' + index} className="py-2.5 first:pt-0">
-              <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-semibold leading-6 text-brand-800 hover:underline">{item.title}</a>
-              {item.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-600">{item.description}</p>}
+              <details className="group">
+                <summary className="cursor-pointer list-none font-semibold leading-6 text-brand-800 marker:hidden">
+                  <span>{item.title}</span>
+                  <span className="mr-2 text-xs font-normal text-ink-500 group-open:hidden">· نمایش متن</span>
+                  <span className="mr-2 hidden text-xs font-normal text-ink-500 group-open:inline">· بستن متن</span>
+                </summary>
+                {item.description
+                  ? <p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-700">{item.description}</p>
+                  : <p className="mt-2 text-xs text-ink-500">متن این خبر در فید منبع منتشر نشده است.</p>}
+              </details>
               {item.publishedAt && <p className="mt-1 text-[11px] text-ink-500">{new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.publishedAt))}</p>}
             </article>
           ))}
