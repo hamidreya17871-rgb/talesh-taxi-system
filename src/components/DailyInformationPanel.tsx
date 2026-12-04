@@ -109,6 +109,7 @@ export default function DailyInformationPanel({ canManage }: { canManage: boolea
   const legacyNewsEndpoint = window.location.hostname === 'localhost' || window.location.protocol === 'capacitor:'
     ? 'https://talesh-taxi-system.pages.dev/api/news'
     : '/api/news';
+  const newsEndpoint = new URL(legacyNewsEndpoint, window.location.href).href;
 
   const loadNews = useCallback(async (selected: FeedKey) => {
     try {
