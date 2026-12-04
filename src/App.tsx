@@ -196,6 +196,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'licenses',
     'inspection',
     'disciplinary',
+    'leave',
     'secretariat',
     'messages',
   ]);
