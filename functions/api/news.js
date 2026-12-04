@@ -144,8 +144,10 @@ function parseItems(xml, feedUrl, allowedHost = null) {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].slice(0, 12);
   return blocks.map(([raw]) => {
     const title = readTag(raw, 'title');
-    const rawDescription = readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content');
-    const description = hasPersianText(rawDescription) ? rawDescription.slice(0, 360) : '';
+    // Prefer the publisher's full RSS/Atom content when available; fall back to its summary.
+    const rawDescription = readTag(raw, 'content:encoded') || readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content');
+    // Keep a generous safety cap while avoiding the previous 360-character truncation.
+    const description = hasPersianText(rawDescription) ? rawDescription.slice(0, 12000) : '';
     let href = readTag(raw, 'link');
     if (!href) href = raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] ?? '';
     let link = '';
