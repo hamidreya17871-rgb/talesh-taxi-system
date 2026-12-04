@@ -8,6 +8,7 @@ const PROVIDERS = {
 };
 const SUPABASE_URL = 'https://xrhzsafezpwdztjytkob.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FNHTbG5T_N3EA3tYDpM3DA_QlONmgXW';
+type NewsItem = { title: string; link: string; publishedAt: string | null; description: string };
 const HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'private, max-age=45',
@@ -37,7 +38,7 @@ function parseItems(xml: string, feedUrl: string, allowedHost: string | null = n
   return [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].slice(0, 12).map(([raw]) => {
     const title = readTag(raw, 'title');
     const desc = readTag(raw, 'description') || readTag(raw, 'summary') || readTag(raw, 'content');
-    let href = readTag(raw, 'link') || raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] || '';
+    const href = readTag(raw, 'link') || raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1] || '';
     let link = '';
     try {
       const u = new URL(href, feedUrl);
@@ -127,7 +128,7 @@ Deno.serve(async (req: Request) => {
     const key = sourceId ? 'source:' + sourceId : 'provider:' + providerId;
     const saved = cache.get(key);
     if (saved && saved.expires > Date.now()) return json(saved.body);
-    let items: any[] = [];
+    let items: NewsItem[] = [];
     let label = '';
     if (sourceId) {
       const source = await getCustomSource(token, sourceId);
