@@ -147,8 +147,8 @@ export default function NotificationsPage(props: Props) {
 
   return <section className="flex flex-col gap-4" dir="rtl">
     <header>
-      <h2 className="text-lg font-bold">{profile.role === 'driver' ? 'کارتابل راننده و ارسال مکاتبات' : 'اعلان‌ها، یادآوری‌ها و بخشنامه‌ها'}</h2>
-      <p className="mt-1 text-sm text-ink-600">{profile.role === 'driver' ? 'پیام‌های سازمان، نامه‌های رسمی و ارسال مستقیم نامه یا درخواست به دبیرخانه' : 'اطلاعیه‌های سازمان، موعدهای پیگیری و بخشنامه‌های رسمی در یک صفحه مستقل'}</p>
+      <h2 className="text-lg font-bold">{'پیام‌ها، بخشنامه‌ها و یادآوری‌ها'}</h2>
+      <p className="mt-1 text-sm text-ink-600">{'پیام‌های سازمان، اطلاعیه‌ها، موعدهای پیگیری و بخشنامه‌های رسمی در این صفحه قرار دارند؛ مکاتبات در بخش جداگانه مدیریت می‌شود.'}</p>
     </header>
     <div className="flex flex-wrap gap-2 rounded-xl border border-ink-200 bg-white p-2">
       {tabs.map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => setTab(key)}

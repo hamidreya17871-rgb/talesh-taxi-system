@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Gavel,
   MessageSquare,
+  Mail,
   Settings,
   UserCog,
   UserCircle,
@@ -22,7 +23,7 @@ import type { StaffRole } from '@/lib/staff';
 export const ENTITY_KEYS = ['drivers', 'vehicles', 'licenses', 'documents', 'reminders', 'violations'] as const;
 
 export type EntityKey = (typeof ENTITY_KEYS)[number];
-export type PageKey = 'dashboard' | 'entertainment' | 'news' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | 'lines' | EntityKey;
+export type PageKey = 'dashboard' | 'entertainment' | 'news' | 'inspection' | 'disciplinary' | 'requests' | 'leave' | 'messages' | 'correspondence' | 'secretariat' | 'archive' | 'users' | 'settings' | 'profile' | 'lines' | EntityKey;
 
 export type RecordValue = string | number | null;
 export type RecordPayload = Record<string, RecordValue>;
@@ -200,7 +201,8 @@ const ALL_ROLES: StaffRole[] = ['admin', 'manager', 'expert', 'driver'];
 const DRIVER_ENTITIES: EntityKey[] = ['drivers', 'licenses', 'documents', 'violations'];
 const DRIVER_LABELS: Partial<Record<PageKey, string>> = {
   drivers: 'پروفایل من',
-  messages: 'پیام‌ها و اعلان‌ها',
+  messages: 'پیام‌ها، بخشنامه‌ها و یادآوری‌ها',
+  correspondence: 'مکاتبات',
 };
 
 export const navItems: NavItem[] = [
@@ -218,7 +220,8 @@ export const navItems: NavItem[] = [
     roles: DRIVER_ENTITIES.includes(key) ? ALL_ROLES : EDITOR_ROLES,
   })),
   { key: 'leave', label: 'مرخصی‌ها', icon: CalendarDays, roles: ALL_ROLES },
-  { key: 'messages', label: 'اعلان‌ها، یادآوری‌ها و بخشنامه‌ها', icon: MessageSquare, roles: ALL_ROLES },
+  { key: 'messages', label: 'پیام‌ها، بخشنامه‌ها و یادآوری‌ها', icon: MessageSquare, roles: ALL_ROLES },
+  { key: 'correspondence', label: 'مکاتبات', icon: Mail, roles: ALL_ROLES },
   { key: 'secretariat', label: 'دبیرخانه', icon: FileText, roles: EDITOR_ROLES },
   { key: 'archive', label: 'بایگانی مدارک', icon: Archive, roles: EDITOR_ROLES },
   { key: 'users', label: 'کاربران', icon: UserCog, roles: ['admin', 'manager'] },
@@ -235,8 +238,8 @@ export function defaultPageForRole(): PageKey {
   return 'dashboard';
 }
 
-const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'entertainment', 'inspection', 'disciplinary', 'drivers', 'leave', 'messages', 'secretariat', 'settings'];
-const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'entertainment', 'drivers', 'licenses', 'violations', 'leave', 'messages'];
+const STAFF_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'entertainment', 'inspection', 'disciplinary', 'drivers', 'leave', 'messages', 'correspondence', 'secretariat', 'settings'];
+const DRIVER_MOBILE_NAV_KEYS: PageKey[] = ['dashboard', 'entertainment', 'drivers', 'licenses', 'violations', 'leave', 'messages', 'correspondence'];
 
 export function mobileNavKeysForRole(role: StaffRole): PageKey[] {
   return role === 'driver' ? DRIVER_MOBILE_NAV_KEYS : STAFF_MOBILE_NAV_KEYS;

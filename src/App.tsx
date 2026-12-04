@@ -22,6 +22,7 @@ import RegistrationsPage from '@/components/RegistrationsPage';
 import LeavePage from '@/components/LeavePage';
 import SecretariatPage from '@/components/SecretariatPage';
 import NotificationsPage from '@/components/NotificationsPage';
+import CorrespondencePage from '@/components/CorrespondencePage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
 import SettingsPage from '@/components/SettingsPage';
@@ -181,7 +182,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'entertainment', 'profile', 'leave', 'messages',
+    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
@@ -199,6 +200,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'leave',
     'secretariat',
     'messages',
+    'correspondence',
   ]);
   const items = roleItems.filter(item =>
     primaryNavigationKeys.has(item.key) &&
@@ -414,6 +416,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'archive') return <ArchivePage profile={profile} onNotify={showToast} />;
+    if (page === 'correspondence') return <CorrespondencePage profile={profile} drivers={data.drivers} onNotify={showToast} />;
     if (page === 'messages') {
       return <NotificationsPage
         profile={profile}
