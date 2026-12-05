@@ -28,7 +28,11 @@ WITH CHECK (public.current_app_role() IN ('admin', 'manager', 'expert'));
 ALTER VIEW public.citizen_taxi_stations SET (security_invoker = false);
 
 -- Keep the legacy drivers.route field synchronized with all active line assignments.
-CREATE OR REPLACE FUNCTION public.sync_driver_route_from_assignments()
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.sync_driver_route_from_assignments()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -37,6 +41,9 @@ AS $$
 DECLARE
   v_driver_id uuid;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
   IF TG_OP = 'DELETE' THEN
     v_driver_id := OLD.driver_id;
   ELSE
@@ -71,9 +78,11 @@ $$;
 DROP TRIGGER IF EXISTS sync_driver_route_after_assignment_change ON public.driver_line_assignments;
 CREATE TRIGGER sync_driver_route_after_assignment_change
 AFTER INSERT OR UPDATE OR DELETE ON public.driver_line_assignments
-FOR EACH ROW EXECUTE FUNCTION public.sync_driver_route_from_assignments();
+FOR EACH ROW EXECUTE FUNCTION private.sync_driver_route_from_assignments();
+REVOKE ALL ON FUNCTION private.sync_driver_route_from_assignments() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.sync_driver_route_from_assignments() TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.sync_driver_routes_after_line_rename()
+CREATE OR REPLACE FUNCTION private.sync_driver_routes_after_line_rename()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -99,7 +108,9 @@ DROP TRIGGER IF EXISTS sync_driver_routes_after_line_rename ON public.taxi_lines
 CREATE TRIGGER sync_driver_routes_after_line_rename
 AFTER UPDATE OF name ON public.taxi_lines
 FOR EACH ROW WHEN (OLD.name IS DISTINCT FROM NEW.name)
-EXECUTE FUNCTION public.sync_driver_routes_after_line_rename();
+EXECUTE FUNCTION private.sync_driver_routes_after_line_rename();
+REVOKE ALL ON FUNCTION private.sync_driver_routes_after_line_rename() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.sync_driver_routes_after_line_rename() TO authenticated;
 
 -- Backfill the route display for drivers who already have active assignments.
 UPDATE public.drivers d
