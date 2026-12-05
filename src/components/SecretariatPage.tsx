@@ -487,7 +487,13 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف دائمی
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!showArchived && !showClosedArchive && isManager && letter.status === 'رد شده' && (
+                    <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
+                      <Trash2 size={13} />
+                      حذف نامه ردشده
+                    </button>
+                  )}
+                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
