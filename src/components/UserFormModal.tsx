@@ -31,6 +31,7 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
   const [isOrganizationInspector, setIsOrganizationInspector] = useState(user?.is_organization_inspector ?? false);
   const [isLicenseExpert, setIsLicenseExpert] = useState(user?.is_license_expert ?? false);
   const [isSecretariatExpert, setIsSecretariatExpert] = useState(user?.is_secretariat_expert ?? false);
+  const [isLineStationExpert, setIsLineStationExpert] = useState(user?.is_line_station_expert ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -77,6 +78,7 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
             is_organization_inspector: role === 'expert' && isOrganizationInspector,
             is_license_expert: role === 'expert' && isLicenseExpert,
             is_secretariat_expert: role === 'expert' && isSecretariatExpert,
+            is_line_station_expert: role === 'expert' && isLineStationExpert,
           })
           .eq('user_id', user.user_id);
         if (specialtyError) throw new Error('تغییر سمت تخصصی کارشناس ذخیره نشد.');
@@ -94,6 +96,7 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
             is_organization_inspector: isOrganizationInspector,
             is_license_expert: isLicenseExpert,
             is_secretariat_expert: isSecretariatExpert,
+            is_line_station_expert: isLineStationExpert,
           }).eq('user_id', created.user_id);
           if (specialtyError) throw new Error('حساب ساخته شد اما سمت تخصصی ذخیره نشد؛ از ویرایش کاربر دوباره انتخاب کنید.');
         }
@@ -173,6 +176,7 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isDisciplinaryCommittee} onChange={e => setIsDisciplinaryCommittee(e.target.checked)} /> کارشناس کمیته انضباطی</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLicenseExpert} onChange={e => setIsLicenseExpert(e.target.checked)} /> کارشناس صدور پروانه</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isSecretariatExpert} onChange={e => setIsSecretariatExpert(e.target.checked)} /> کارشناس دبیرخانه</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLineStationExpert} onChange={e => setIsLineStationExpert(e.target.checked)} /> کارشناس ایستگاه و خط (ویرایش و اختصاص رانندگان)</label>
             </div>
           )}
 
