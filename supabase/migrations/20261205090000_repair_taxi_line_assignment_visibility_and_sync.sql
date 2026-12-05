@@ -89,6 +89,9 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
   UPDATE public.drivers d
   SET route = (
     SELECT string_agg(l.name, '، ' ORDER BY l.name)
