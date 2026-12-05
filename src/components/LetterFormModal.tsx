@@ -60,6 +60,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   const [recipientType, setRecipientType] = useState<'external' | 'driver'>(letter?.driver_id ? 'driver' : 'external');
   const [selectedDriverId, setSelectedDriverId] = useState(letter?.driver_id ?? '');
   const [drivers, setDrivers] = useState<{ id: string; name: string; status: string | null }[]>([]);
+  const [driverSearch, setDriverSearch] = useState('');
   const [letterDate, setLetterDate] = useState(letter?.letter_date ?? todayIso());
   const [letterNo, setLetterNo] = useState(letter ? String(letter.letter_no) : '');
   const [attachment, setAttachment] = useState(letter?.attachment_path ?? '');
@@ -351,6 +352,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
               </select>
               {recipientType === 'driver' ? (
                 <>
+                  <label htmlFor="letter-driver-search" className="text-xs text-ink-600">جست‌وجوی راننده گیرنده</label>
+                  <input id="letter-driver-search" type="search" disabled={isLocked} value={driverSearch} onChange={event => setDriverSearch(event.target.value)} placeholder="نام راننده را وارد کنید…" className="field-input"/>
                   <label htmlFor="letter-driver-recipient" className="text-xs text-ink-600">انتخاب راننده گیرنده</label>
                   <select id="letter-driver-recipient" required disabled={isLocked} value={selectedDriverId} onChange={event => {
                     const id = event.target.value;
@@ -358,7 +361,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                     setCorrespondent(drivers.find(item => item.id === id)?.name ?? '');
                   }} className="field-input">
                     <option value="">انتخاب راننده…</option>
-                    {drivers.filter(item => !item.status || !['غیرفعال', 'فروخته‌شده', 'بازنشسته', 'قطع فعالیت'].includes(item.status)).map(item => (
+                    {drivers.filter(item => (!item.status || !['غیرفعال', 'فروخته‌شده', 'بازنشسته', 'قطع فعالیت'].includes(item.status)) && item.name.toLocaleLowerCase('fa').includes(driverSearch.trim().toLocaleLowerCase('fa'))).map(item => (
                       <option key={item.id} value={item.id}>{item.name}{item.status ? ` — ${item.status}` : ''}</option>
                     ))}
                   </select>
