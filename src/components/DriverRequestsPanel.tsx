@@ -70,6 +70,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [driverRequestSearch, setDriverRequestSearch] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -100,6 +101,13 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       setStaffOptions((result.items ?? []).filter(item => item.role === 'expert' && item.is_secretariat_expert && !item.is_disciplinary_committee));
     }).catch(() => setError('فهرست کارشناسان دبیرخانه دریافت نشد.'));
   }, [isStaff]);
+
+  const normalizedDriverRequestSearch = driverRequestSearch.trim().toLocaleLowerCase('fa');
+  const visibleRows = (rows ?? []).filter(row => {
+    if (!isStaff || !normalizedDriverRequestSearch) return true;
+    const driverName = Array.isArray(row.driver) ? row.driver[0]?.name : row.driver?.name;
+    return [driverName, row.subject, String(row.request_no), row.body].some(value => String(value ?? '').toLocaleLowerCase('fa').includes(normalizedDriverRequestSearch));
+  });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -252,8 +260,10 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       {error && <div className="panel text-sm text-error-600">{error}</div>}
       {rows === null && !error && <p className="py-8 text-center text-sm text-ink-500">در حال دریافت درخواست‌ها…</p>}
       {rows && rows.length === 0 && <div className="panel text-center text-sm text-ink-500">{isStaff ? 'درخواستی ثبت نشده است.' : 'هنوز درخواستی ثبت نکرده‌اید.'}</div>}
+      {isStaff && rows && rows.length > 0 && <input type="search" className="field-input" placeholder="جست‌وجوی درخواست بر اساس نام راننده، شماره پیگیری یا موضوع…" value={driverRequestSearch} onChange={event => setDriverRequestSearch(event.target.value)} aria-label="جست‌وجوی درخواست‌های رانندگان"/>}
+      {isStaff && rows && visibleRows.length === 0 && <p className="panel text-center text-sm text-ink-500">درخواستی با این مشخصات پیدا نشد.</p>}
 
-      {rows?.map(row => (
+      {visibleRows.map(row => (
         <article key={row.id} className="panel flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="font-bold">شماره پیگیری {row.request_no} · {row.subject}</p><p className="mt-1 text-xs font-bold text-brand-700">{row.request_kind === "letter" ? "نامه ارسالی راننده" : "درخواست اداری"}</p><p className="mt-1 text-xs text-ink-500">{formatDate(row.created_at)}{isStaff ? ` · راننده: ${Array.isArray(row.driver) ? row.driver[0]?.name ?? 'نامشخص' : row.driver?.name ?? 'نامشخص'}` : ''}</p></div>
