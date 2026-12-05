@@ -36,6 +36,7 @@ export default function RecordFormModal({ entity, record, drivers, onSave, onClo
   const config = entityConfigs[entity];
   const [values, setValues] = useState<FormValues>(() => initialValues(config.fields, record));
   const [saving, setSaving] = useState(false);
+  const [driverSearch, setDriverSearch] = useState('');
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -94,14 +95,17 @@ export default function RecordFormModal({ entity, record, drivers, onSave, onClo
                       ))}
                     </select>
                   ) : field.type === 'driver' ? (
-                    <select id={id} value={value} onChange={updateField(field.key)} className="field-input">
-                      <option value="">بدون راننده</option>
-                      {drivers.map(driver => (
-                        <option key={driver.id} value={driver.id}>
-                          {String(driver.name ?? '')}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex flex-col gap-2">
+                      <input type="search" value={driverSearch} onChange={event => setDriverSearch(event.target.value)} placeholder="جست‌وجوی نام راننده…" className="field-input" aria-label="جست‌وجوی راننده"/>
+                      <select id={id} value={value} onChange={updateField(field.key)} className="field-input">
+                        <option value="">بدون راننده</option>
+                        {drivers.filter(driver => String(driver.name ?? '').toLocaleLowerCase('fa').includes(driverSearch.trim().toLocaleLowerCase('fa'))).map(driver => (
+                          <option key={driver.id} value={driver.id}>
+                            {String(driver.name ?? '')}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   ) : field.type === 'textarea' ? (
                     <textarea id={id} value={value} onChange={updateField(field.key)} rows={3} className="field-input min-h-[75px] resize-y" />
                   ) : field.type === 'plate' ? (
