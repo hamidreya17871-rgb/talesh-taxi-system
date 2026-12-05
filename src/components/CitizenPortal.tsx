@@ -27,7 +27,7 @@ export default function CitizenPortal() {
     setLoading(true);
     setError(false);
     const [stationResult, driverResult, feedbackResult] = await Promise.all([
-      supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').order('display_order'),
+      supabase.from('citizen_taxi_stations').select('id,line_name,name,address,description,display_order').order('line_name', { ascending: true }).order('display_order', { ascending: true }),
       supabase.from('citizen_public_taxi_drivers').select('id,plate,taxi_row_no').order('taxi_row_no'),
       supabase.from('citizen_driver_feedback').select('id,driver_id,rating,feedback_type,message,created_at').eq('status', 'تأییدشده').order('created_at', { ascending: false }).limit(300),
     ]);
