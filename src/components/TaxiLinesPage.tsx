@@ -10,6 +10,7 @@ type Assignment = { id: string; driver_id: string; line_id: string; drivers?: { 
 
 export default function TaxiLinesPage({ profile }: { profile: Profile }) {
   const canManage = profile.role === 'manager' || profile.role === 'admin';
+  const canAssign = canManage || profile.role === 'expert';
   const [lines, setLines] = useState<TaxiLine[]>([]);
   const [stations, setStations] = useState<TaxiStation[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -23,6 +24,8 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
   const [stationDescription, setStationDescription] = useState('');
   const [stationOrder, setStationOrder] = useState('1');
   const [assignDriver, setAssignDriver] = useState('');
+  const [driverPickerOpen, setDriverPickerOpen] = useState(false);
+  const [driverSearch, setDriverSearch] = useState('');
   const [assignLine, setAssignLine] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,7 +39,7 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
     if (lineResult.error || stationResult.error) { setError('دریافت اطلاعات خطوط و ایستگاه‌ها ممکن نشد.'); setLoading(false); return; }
     setLines((lineResult.data ?? []) as TaxiLine[]);
     setStations((stationResult.data ?? []) as TaxiStation[]);
-    if (canManage) {
+    if (canAssign) {
       const [driverResult, assignmentResult] = await Promise.all([
         supabase.from('drivers').select('id,name').order('name'),
         supabase.from('driver_line_assignments').select('id,driver_id,line_id,drivers(name)').eq('is_active', true),
@@ -51,7 +54,7 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
       setAssignments((ownAssignments ?? []) as Assignment[]);
     }
     setLoading(false);
-  }, [canManage, profile.driver_id, profile.role]);
+  }, [canAssign, profile.driver_id, profile.role]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -124,6 +127,7 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
       <form onSubmit={addStation} className="panel grid gap-3 sm:grid-cols-2"><h3 className="font-bold sm:col-span-2">افزودن ایستگاه</h3><select required className="field-input" value={stationLine} onChange={e=>setStationLine(e.target.value)}><option value="">انتخاب خط</option>{lines.map(line=><option key={line.id} value={line.id}>{line.name}</option>)}</select><input required className="field-input" placeholder="نام ایستگاه" value={stationName} onChange={e=>setStationName(e.target.value)}/><input className="field-input" placeholder="نشانی" value={stationAddress} onChange={e=>setStationAddress(e.target.value)}/><input className="field-input" placeholder="توضیحات عمومی" value={stationDescription} onChange={e=>setStationDescription(e.target.value)}/><input type="number" min="0" className="field-input" placeholder="ترتیب نمایش" value={stationOrder} onChange={e=>setStationOrder(e.target.value)}/><button className="btn sm:col-span-2" type="submit"><MapPin size={16}/>ثبت ایستگاه</button></form>
       <section className="panel flex flex-col gap-3"><h3 className="font-bold">تخصیص خط به راننده</h3><div className="grid gap-2 sm:grid-cols-2"><select className="field-input" value={assignDriver} onChange={e=>setAssignDriver(e.target.value)}><option value="">انتخاب راننده</option>{drivers.map(driver=><option key={driver.id} value={driver.id}>{driver.name}</option>)}</select><select className="field-input" value={assignLine} onChange={e=>setAssignLine(e.target.value)}><option value="">انتخاب خط</option>{lines.map(line=><option key={line.id} value={line.id}>{line.name}</option>)}</select></div><button type="button" className="btn self-start" onClick={()=>void assign()}><Users size={16}/>اختصاص خط</button>{assignments.map(item=><div key={item.id} className="flex items-center justify-between gap-3 border-t border-ink-100 pt-2 text-sm"><span>{item.drivers?.[0]?.name ?? 'راننده'} — {lines.find(line=>line.id===item.line_id)?.name ?? 'خط'}</span><button type="button" className="text-red-600" onClick={()=>void removeAssignment(item.id)}>لغو تخصیص</button></div>)}</section>
     </>}
+    {canAssign && !canManage && <section className="panel flex flex-col gap-3"><h3 className="font-bold">اختصاص خط به راننده</h3><div className="relative"><button type="button" className="field-input w-full text-right" onClick={() => setDriverPickerOpen(value => !value)}>{drivers.find(driver => driver.id === assignDriver)?.name ?? 'انتخاب راننده'}</button>{driverPickerOpen && <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-ink-200 bg-white p-2 shadow-xl"><input autoFocus type="search" className="field-input mb-2 w-full" placeholder="جست‌وجوی نام راننده…" value={driverSearch} onChange={event => setDriverSearch(event.target.value)}/><div className="max-h-56 overflow-y-auto">{drivers.filter(driver => driver.name.toLocaleLowerCase('fa').includes(driverSearch.trim().toLocaleLowerCase('fa'))).map(driver => <button key={driver.id} type="button" className="block w-full rounded-lg px-3 py-2 text-right text-sm hover:bg-brand-50" onClick={() => { setAssignDriver(driver.id); setDriverPickerOpen(false); setDriverSearch(''); }}>{driver.name}</button>)}{drivers.filter(driver => driver.name.toLocaleLowerCase('fa').includes(driverSearch.trim().toLocaleLowerCase('fa'))).length === 0 && <p className="p-3 text-sm text-ink-500">راننده‌ای پیدا نشد.</p>}</div></div>}</div><select className="field-input" value={assignLine} onChange={event => setAssignLine(event.target.value)}><option value="">انتخاب خط</option>{lines.filter(line => line.is_active).map(line => <option key={line.id} value={line.id}>{line.name}</option>)}</select><button type="button" className="btn self-start" onClick={() => void assign()}><Users size={16}/>اختصاص خط</button></section>}
     <section className="grid gap-3">{visibleLines.map(line=><article key={line.id} className="panel"><div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{line.name}{line.code ? ` · ${line.code}` : ''}</h3>{line.description && <p className="mt-1 text-sm text-ink-600">{line.description}</p>}</div>{canManage && <div className="flex gap-2"><button type="button" className="text-brand-700 text-sm" onClick={()=>void editLine(line)}>ویرایش</button><button type="button" aria-label="غیرفعال‌سازی خط" className="text-red-600" onClick={()=>void removeLine(line)}><Trash2 size={17}/></button></div>}</div><div className="mt-3 grid gap-2 sm:grid-cols-2">{stations.filter(station=>station.line_id===line.id && station.is_active).map(station=><div key={station.id} className="rounded-lg border border-ink-100 p-3"><div className="flex justify-between gap-2"><p className="font-semibold">{station.name}</p>{canManage && <div className="flex gap-2"><button type="button" className="text-xs text-brand-700" onClick={()=>void editStation(station)}>ویرایش</button><button type="button" onClick={()=>void removeStation(station.id)} aria-label="غیرفعال‌سازی ایستگاه" className="text-red-600"><Trash2 size={15}/></button></div>}</div>{station.address && <p className="mt-1 text-xs text-ink-600">{station.address}</p>}{station.description && <p className="mt-1 text-xs text-ink-500">{station.description}</p>}</div>)}</div></article>)}{visibleLines.length===0 && <p className="panel text-sm text-ink-600">{profile.role==='driver' ? 'خطی به حساب شما اختصاص داده نشده است.' : 'هنوز خطی ثبت نشده است.'}</p>}</section>
   </section>;
 }
