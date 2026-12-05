@@ -18,6 +18,7 @@ export default function CitizenPortal() {
   const [error, setError] = useState(false);
   const [driverError, setDriverError] = useState('');
   const [driverId, setDriverId] = useState('');
+  const [driverSearch, setDriverSearch] = useState('');
   const [rating, setRating] = useState('5');
   const [feedbackType, setFeedbackType] = useState<FeedbackType>('نظر');
   const [message, setMessage] = useState('');
@@ -116,9 +117,10 @@ export default function CitizenPortal() {
           {driverError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{driverError}</p>}
           <form onSubmit={submitFeedback} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-sm">راننده تاکسی
+              <input type="search" className="field-input" placeholder="جست‌وجو بر اساس ردیف یا پلاک…" value={driverSearch} onChange={event => setDriverSearch(event.target.value)} aria-label="جست‌وجوی راننده"/>
               <select className="field-input" value={driverId} onChange={event => setDriverId(event.target.value)} required>
                 <option value="">انتخاب راننده</option>
-                {drivers.map(driver => <option key={driver.id} value={driver.id}>ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</option>)}
+                {drivers.filter(driver => [driver.taxi_row_no, driver.plate].some(value => String(value ?? '').toLocaleLowerCase('fa').includes(driverSearch.trim().toLocaleLowerCase('fa')))).map(driver => <option key={driver.id} value={driver.id}>ردیف {driver.taxi_row_no || '—'} · {driver.plate || 'بدون پلاک'}</option>)}
               </select>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
