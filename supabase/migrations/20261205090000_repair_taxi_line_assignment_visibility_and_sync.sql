@@ -2,26 +2,25 @@
 -- Existing driver, vehicle, station, assignment, letter, and attachment rows are preserved.
 
 -- Experts may read driver names and create/update only line assignments.
+-- Existing staff_select_drivers and system_admin_read_drivers policies already
+-- grant driver-name reads to managers, eligible experts, and system admins.
 DROP POLICY IF EXISTS taxi_lines_admin_read_drivers ON public.drivers;
-CREATE POLICY taxi_lines_staff_read_drivers
-ON public.drivers FOR SELECT TO authenticated
-USING (public.current_app_role() IN ('admin', 'manager', 'expert'));
 
 DROP POLICY IF EXISTS driver_line_assignments_read_scope ON public.driver_line_assignments;
 CREATE POLICY driver_line_assignments_read_scope
 ON public.driver_line_assignments FOR SELECT TO authenticated
-USING (public.current_app_role() IN ('admin', 'manager', 'expert') OR driver_id = public.current_driver_id());
+USING ((public.current_app_role() IN ('admin', 'manager') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee = true))) OR driver_id = public.current_driver_id());
 
 DROP POLICY IF EXISTS driver_line_assignments_staff_insert ON public.driver_line_assignments;
 CREATE POLICY driver_line_assignments_staff_insert
 ON public.driver_line_assignments FOR INSERT TO authenticated
-WITH CHECK (public.current_app_role() IN ('admin', 'manager', 'expert'));
+WITH CHECK (public.current_app_role() IN ('admin', 'manager') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee = true)));
 
 DROP POLICY IF EXISTS driver_line_assignments_staff_update ON public.driver_line_assignments;
 CREATE POLICY driver_line_assignments_staff_update
 ON public.driver_line_assignments FOR UPDATE TO authenticated
-USING (public.current_app_role() IN ('admin', 'manager', 'expert'))
-WITH CHECK (public.current_app_role() IN ('admin', 'manager', 'expert'));
+USING (public.current_app_role() IN ('admin', 'manager') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee = true)))
+WITH CHECK (public.current_app_role() IN ('admin', 'manager') OR (public.current_app_role() = 'expert' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid() AND p.is_disciplinary_committee = true)));
 
 -- The citizen view exposes only public station fields; keeping it owner-executed
 -- prevents base-table RLS from accidentally hiding other active lines from citizens.
