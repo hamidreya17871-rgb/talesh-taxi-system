@@ -40,6 +40,8 @@ export default function DisciplinaryCommitteeDecision({ item, profile, onSaved }
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [printOpen, setPrintOpen] = useState(false);
+  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  useEffect(() => { let active = true; void supabase.rpc('is_system_admin').then(({ data }) => { if (active) setIsSystemAdmin(data === true); }); return () => { active = false; }; }, []);
 
   useEffect(() => {
     if (!printOpen) return;
@@ -49,7 +51,7 @@ export default function DisciplinaryCommitteeDecision({ item, profile, onSaved }
     return () => window.removeEventListener('afterprint', afterPrint);
   }, [printOpen]);
 
-  const canEditManager = profile.role === 'manager' || profile.role === 'admin';
+  const canEditManager = profile.role === 'manager' || profile.role === 'admin' || isSystemAdmin;
   const canEditRepresentatives = profile.is_disciplinary_committee === true || profile.role === 'admin';
   const isOpen = item.status === 'ارجاع به کمیته انضباطی';
 
@@ -106,7 +108,7 @@ export default function DisciplinaryCommitteeDecision({ item, profile, onSaved }
     <div className="grid gap-3 md:grid-cols-3">
       <div className="rounded-lg border border-ink-200 p-3">
         <strong className="text-sm">۱. مدیر سازمان</strong>
-        {canEditManager && isOpen ? <div className="mt-2 flex flex-col gap-2">
+        {canEditManager && (isOpen || isSystemAdmin) ? <div className="mt-2 flex flex-col gap-2">
           <label className="text-xs">نام عضو<input className="field-input mt-1" value={managerName} onChange={e => setManagerName(e.target.value)}/></label>
           <label className="text-xs">نظر مدیر<textarea rows={4} className="field-input mt-1" value={managerOpinion} onChange={e => setManagerOpinion(e.target.value)}/></label>
           <label className="text-xs">رأی<select className="field-input mt-1" value={managerVote} onChange={e => setManagerVote(e.target.value)}><option value="">انتخاب رأی</option><option>موافق</option><option>مخالف</option><option>ممتنع</option></select></label>
