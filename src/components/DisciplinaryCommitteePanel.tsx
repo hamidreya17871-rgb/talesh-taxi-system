@@ -234,7 +234,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
 
     {error && <p className="text-sm text-error-500">{error}</p>}
     {notice && <p className="text-sm text-brand-700">{notice}</p>}
-    {cases.length === 0 && <p className="text-sm text-ink-600">پرونده ارجاع‌شده‌ای در کارتابل کمیته وجود ندارد.</p>}
+    {cases.length === 0 && <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 p-4 text-sm leading-7 text-ink-600"><p className="font-semibold text-ink-800">در حال حاضر پرونده فعالی با دستور ارجاع مدیر در کارتابل کمیته وجود ندارد.</p><p>برای گزارش‌های بازرسی، ابتدا در کارتابل بازرسی پرونده را پس از بررسی به «در انتظار دستور مدیر برای ارجاع» بفرستید. مدیر سازمان باید دستور ارجاع را ثبت کند؛ سپس پرونده در همین کارتابل ظاهر می‌شود. همچنین می‌توانید از «ورود پرونده جدید» پرونده‌ای را ثبت کنید تا ابتدا برای دستور مدیر ارسال شود.</p></div>}
 
     {cases.map(item => <article key={item.id} className="flex flex-col gap-3 border-t border-ink-100 pt-4 first:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2">

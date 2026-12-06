@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCheck, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CheckCheck, Printer, RefreshCw, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
@@ -21,6 +21,8 @@ type PendingCase = {
   committee_decided_at: string | null;
   accused_driver_id: string | null;
   driver_notified_at: string | null;
+  driver_notified_by: string | null;
+  verdict_order_note: string | null;
   committee_verdict_draft: string | null;
   committee_minutes_draft: string | null;
   location: string;
@@ -43,21 +45,30 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
   const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [printCaseId, setPrintCaseId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
-      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft,location,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote')
+      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft,location,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,driver_notified_by,verdict_order_note')
       .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
     const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
     if (queryError) { setError('دریافت کارتابل دستورهای مدیر انجام نشد.'); return; }
     setError(driverError ? 'کارتابل دریافت شد؛ اما فهرست رانندگان برای ابلاغ رأی در دسترس نیست.' : '');
-    setItems(((data ?? []) as PendingCase[]).filter(item => item.status !== 'تأیید نهایی رأی' || !item.driver_notified_at));
+    setItems((data ?? []) as PendingCase[]);
     setDrivers((driverRows ?? []) as DriverOption[]);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!printCaseId) return;
+    const afterPrint = () => setPrintCaseId(null);
+    window.addEventListener('afterprint', afterPrint);
+    window.print();
+    return () => window.removeEventListener('afterprint', afterPrint);
+  }, [printCaseId]);
 
   async function notifyDriver(item: PendingCase) {
     const driverId = selectedDrivers[item.id] || item.accused_driver_id || '';
@@ -147,20 +158,27 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
             )}
             <ReportActivity reportId={item.id} profile={profile} />
             <DisciplinaryCommitteeDecision item={item} profile={profile} onSaved={() => void load()} />
-            <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
+            {item.status !== 'تأیید نهایی رأی' && <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
-            </label>
+            </label>}
             {item.status === 'تأیید نهایی رأی' ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="flex min-w-[220px] flex-col gap-1 text-xs text-ink-600">انتخاب راننده برای ابلاغ رأی
-                  <select value={selectedDrivers[item.id] || item.accused_driver_id || ''} onChange={e => setSelectedDrivers(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
-                    <option value="">انتخاب راننده متخلف</option>
-                    {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
-                  </select>
-                </label>
-                <button type="button" className="btn self-end" disabled={busyId === item.id} onClick={() => void notifyDriver(item)}>
-                  <CheckCheck size={15} /> {busyId === item.id ? 'در حال ابلاغ…' : 'ابلاغ رأی به راننده'}
-                </button>
+              <div className="flex flex-col gap-2 rounded-xl border border-ink-100 p-3">
+                {item.driver_notified_at ? <>
+                  <p className="text-sm font-semibold text-brand-700">ابلاغ داخلی رأی به راننده انجام شده است.</p>
+                  <p className="text-xs text-ink-600">راننده: {drivers.find(driver => driver.id === item.accused_driver_id)?.name || item.accused_driver_name || 'ثبت‌شده در پرونده'} · زمان ابلاغ: {new Date(item.driver_notified_at).toLocaleString('fa-IR')}</p>
+                  <button type="button" className="btn btn-secondary self-start" onClick={() => setPrintCaseId(item.id)}><Printer size={15}/> چاپ برگه ابلاغ رأی</button>
+                </> : <>
+                  <label className="flex min-w-[220px] flex-col gap-1 text-xs text-ink-600">انتخاب راننده متخلف برای ابلاغ رأی
+                    <select value={selectedDrivers[item.id] || item.accused_driver_id || ''} onChange={e => setSelectedDrivers(old => ({ ...old, [item.id]: e.target.value }))} className="field-input">
+                      <option value="">انتخاب راننده متخلف</option>
+                      {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void notifyDriver(item)}>
+                    <CheckCheck size={15} /> {busyId === item.id ? 'در حال ابلاغ…' : 'ابلاغ رأی به کارتابل راننده'}
+                  </button>
+                  <p className="text-[11px] text-ink-500">با ابلاغ، پیام اختصاصی در بخش «پیام‌های سازمان» حساب راننده ثبت می‌شود و سابقه زمان و ابلاغ‌کننده در پرونده می‌ماند.</p>
+                </>}
               </div>
             ) : (
               <button type="button" className="btn self-start" disabled={busyId === item.id} onClick={() => void approve(item)}>
@@ -170,7 +188,33 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
           </article>
         );
       })}
-      <p className="text-xs text-ink-500">ثبت کاربر تأییدکننده، زمان و متن دستور در سابقه پرونده نگهداری می‌شود. این ثبت، امضای الکترونیکی داخلی سامانه است و جایگزین گواهی امضای دیجیتال قانونی نیست.</p>
+      {(() => {
+        const printable = items.find(item => item.id === printCaseId);
+        if (!printable) return null;
+        const recipient = drivers.find(driver => driver.id === printable.accused_driver_id)?.name || printable.accused_driver_name || 'راننده متخلف';
+        return <div className="hidden print:block disciplinary-notice-print" dir="rtl">
+          <h1>ابلاغیه رأی کمیته انضباطی</h1>
+          <h2>سازمان حمل‌ونقل و تاکسیرانی شهرداری تالش</h2>
+          <p>مخاطب: {recipient}</p>
+          <p>شماره تاکسی / پلاک: {printable.taxi_identifier}</p>
+          <p>موضوع تخلف: {printable.violation_type}</p>
+          <p>محل وقوع: {printable.location}</p>
+          <p>شرح گزارش: {printable.description}</p>
+          <h3>رأی صادره</h3>
+          <p><b>{printable.committee_decision || '—'}</b></p>
+          <p>{printable.committee_verdict_draft || printable.committee_note || 'متن تفصیلی رأی ثبت نشده است.'}</p>
+          <h3>نظر اعضای کمیته</h3>
+          <p>مدیر سازمان ـ {printable.committee_manager_member_name || '—'} ـ {printable.committee_manager_vote || '—'}: {printable.committee_manager_opinion || '—'}</p>
+          <p>نماینده شورا ـ {printable.committee_council_member_name || '—'} ـ {printable.committee_council_vote || '—'}: {printable.committee_council_opinion || '—'}</p>
+          <p>نماینده تاکسیرانان ـ {printable.committee_taxi_member_name || '—'} ـ {printable.committee_taxi_vote || '—'}: {printable.committee_taxi_opinion || '—'}</p>
+          <h3>دستور مدیر سازمان</h3><p>{printable.verdict_order_note || '—'}</p>
+          <p>تاریخ ابلاغ: {printable.driver_notified_at ? new Date(printable.driver_notified_at).toLocaleString('fa-IR') : '—'}</p>
+          <p className="notice-foot">این برگه، نسخه چاپی ابلاغ ثبت‌شده در کارتابل داخلی راننده است.</p>
+          <div className="notice-sign">مهر و امضای سازمان</div>
+        </div>;
+      })()}
+      <style>{`@media print { body * { visibility:hidden !important; } .disciplinary-notice-print, .disciplinary-notice-print * { visibility:visible !important; } .disciplinary-notice-print { display:block !important; position:absolute; inset:0; width:100%; padding:18mm; background:#fff; color:#000; direction:rtl; font:12pt Tahoma,Arial,sans-serif; } .disciplinary-notice-print h1,.disciplinary-notice-print h2 { text-align:center; font-weight:bold; margin-bottom:18px; } .disciplinary-notice-print h1 { font-size:18pt; } .disciplinary-notice-print h2 { font-size:14pt; } .disciplinary-notice-print h3 { margin-top:20px; font-weight:bold; border-bottom:1px solid #777; padding-bottom:6px; } .disciplinary-notice-print p { margin:10px 0; line-height:1.9; white-space:pre-wrap; } .disciplinary-notice-print .notice-foot { margin-top:28px; font-size:10pt; } .disciplinary-notice-print .notice-sign { margin-top:55px; text-align:left; } }`}</style>
+      <p className="text-xs text-ink-500">ثبت کاربر تأییدکننده، زمان و متن دستور در سابقه پرونده نگهداری می‌شود. ابلاغ داخلی در کارتابل راننده ثبت می‌شود؛ نسخه چاپی جایگزین ابلاغ قانونی خارج از سامانه نیست.</p>
     </section>
   );
 }
