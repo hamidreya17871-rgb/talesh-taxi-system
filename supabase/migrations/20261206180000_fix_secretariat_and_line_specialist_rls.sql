@@ -1342,3 +1342,42 @@ BEGIN
 END;
 $function$;
 
+
+
+-- Only managers/admins or active secretariat specialists may create official driver responses.
+CREATE OR REPLACE FUNCTION public.create_driver_official_response_letter(p_request_id uuid, p_subject text, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_role text; v_is_secretariat boolean; v_request public.driver_requests%ROWTYPE; v_letter_id uuid; v_driver_name text;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501'; END IF;
+  SELECT role,is_secretariat_expert INTO v_role,v_is_secretariat FROM public.profiles WHERE user_id=auth.uid() AND is_active=true AND approval_status='approved';
+  IF NOT FOUND OR NOT (v_role IN ('manager','admin') OR (v_role='expert' AND COALESCE(v_is_secretariat,false))) THEN RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_request FROM public.driver_requests WHERE id=p_request_id FOR UPDATE;
+  IF NOT FOUND OR v_request.request_kind <> 'letter' THEN RAISE EXCEPTION 'نامه راننده پیدا نشد.' USING ERRCODE='23514'; END IF;
+  IF v_request.status <> 'in_review' OR v_request.referred_to IS DISTINCT FROM auth.uid() AND v_role NOT IN ('manager','admin') THEN
+    RAISE EXCEPTION 'ابتدا نامه باید به شما ارجاع شده باشد.' USING ERRCODE='42501';
+  END IF;
+  IF v_request.response_letter_id IS NOT NULL THEN
+    SELECT id INTO v_letter_id FROM public.letters WHERE id=v_request.response_letter_id;
+    IF v_letter_id IS NOT NULL THEN RETURN v_letter_id; END IF;
+  END IF;
+  IF length(btrim(COALESCE(p_subject,'')))<3 OR length(btrim(COALESCE(p_body,'')))<10 THEN
+    RAISE EXCEPTION 'موضوع و متن پاسخ رسمی را کامل وارد کنید.' USING ERRCODE='23514';
+  END IF;
+  SELECT name INTO v_driver_name FROM public.drivers WHERE id=v_request.driver_id;
+  INSERT INTO public.letters(direction,subject,body,correspondent,status,created_by,priority,driver_id,driver_request_id)
+  VALUES('outgoing','پاسخ رسمی: '||btrim(p_subject),btrim(p_body),COALESCE(v_driver_name,'راننده'), 'ثبت شده',auth.uid(),'normal',v_request.driver_id,p_request_id)
+  RETURNING id INTO v_letter_id;
+  UPDATE public.driver_requests SET response_letter_id=v_letter_id, updated_at=now() WHERE id=p_request_id;
+  INSERT INTO public.staff_notifications(user_id,notification_type,title,body,letter_id)
+  SELECT p.user_id,'driver_response_draft','پیش‌نویس پاسخ رسمی آماده امضاء است',
+    'پاسخ رسمی نامه راننده با شماره پیگیری '||v_request.request_no||' برای بررسی و امضای نهایی آماده شده است.',v_letter_id
+  FROM public.profiles p WHERE p.role='manager' AND p.is_active=true AND p.approval_status='approved';
+  RETURN v_letter_id;
+END;
+$function$
+;
