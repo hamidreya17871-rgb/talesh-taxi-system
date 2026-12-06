@@ -6,6 +6,7 @@ import { entityConfigs, type EntityKey, type FleetRecord } from '@/lib/fleetConf
 import { formatNumber, formatPersianDate } from '@/lib/format';
 import { reviewLabelFor } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
+import ImageLightbox from '@/components/ImageLightbox';
 
 type RecordsPageProps = {
   entity: EntityKey;
@@ -55,6 +56,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const [query, setQuery] = useState('');
   const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
   const [driverRoutes, setDriverRoutes] = useState<Record<string, string>>({});
+  const [selectedPhoto, setSelectedPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     if (entity !== 'drivers') {
@@ -177,7 +179,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
                   {entity === 'drivers' && (
                     <td className="border-b border-ink-200 px-2.5 py-2">
                       {driverPhotoUrls[record.id]
-                        ? <img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/>
+                        ? <button type="button" className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500" title="برای مشاهده تصویر بزرگ‌تر لمس کنید" aria-label={'نمایش بزرگ تصویر ' + String(record.name ?? 'راننده')} onClick={() => setSelectedPhoto({ src: driverPhotoUrls[record.id], alt: 'تصویر ' + String(record.name ?? 'راننده') })}><img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/></button>
                         : <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-700"><span className="text-sm font-bold">{String(record.name ?? 'ر').trim().charAt(0) || 'ر'}</span></span>}
                     </td>
                   )}
@@ -232,6 +234,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
           </table>
         </div>
       </section>
+      {selectedPhoto && <ImageLightbox src={selectedPhoto.src} alt={selectedPhoto.alt} onClose={() => setSelectedPhoto(null)} />}
     </>
   );
 }
