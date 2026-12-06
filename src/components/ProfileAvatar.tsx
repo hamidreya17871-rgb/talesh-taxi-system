@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import ImageLightbox from '@/components/ImageLightbox';
 import { UserRound } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -7,10 +8,13 @@ type Props = {
   name: string;
   size?: number;
   className?: string;
+  zoomable?: boolean;
 };
 
-export default function ProfileAvatar({ userId, name, size = 40, className = '' }: Props) {
+export default function ProfileAvatar({ userId, name, size = 40, className = '', zoomable = false }: Props) {
   const [url, setUrl] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const closeLightbox = useCallback(() => setLightboxOpen(false), []);
 
   const loadPhoto = useCallback(async () => {
     if (!userId) {
@@ -64,7 +68,7 @@ export default function ProfileAvatar({ userId, name, size = 40, className = '' 
     };
   }, [loadPhoto]);
 
-  return (
+  const avatar = (
     <span
       className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-full border border-brand-100 bg-brand-50 font-bold text-brand-700 ${className}`}
       style={{ width: size, height: size, minWidth: size }}
@@ -76,5 +80,14 @@ export default function ProfileAvatar({ userId, name, size = 40, className = '' 
           ? <span className="text-sm">{name.trim().charAt(0)}</span>
           : <UserRound size={Math.max(14, Math.round(size * 0.48))} />}
     </span>
+  );
+
+  return (
+    <>
+      {zoomable && url
+        ? <button type="button" onClick={() => setLightboxOpen(true)} className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500" title="برای مشاهده تصویر بزرگ‌تر لمس کنید" aria-label={`نمایش بزرگ تصویر ${name}`}>{avatar}</button>
+        : avatar}
+      {lightboxOpen && url && <ImageLightbox src={url} alt={`تصویر ${name}`} onClose={closeLightbox} />}
+    </>
   );
 }
