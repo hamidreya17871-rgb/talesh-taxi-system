@@ -25,6 +25,7 @@ import NotificationsPage from '@/components/NotificationsPage';
 import CorrespondencePage from '@/components/CorrespondencePage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
+import SystemActivityAuditPage from '@/components/SystemActivityAuditPage';
 import SettingsPage from '@/components/SettingsPage';
 import ProfilePage from '@/components/ProfilePage';
 import Sidebar from '@/components/Sidebar';
@@ -207,6 +208,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
     'requests',
+    'audit',
     'profile',
     'drivers',
     'licenses',
@@ -427,6 +429,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'violations' && profile.role === 'driver') {
       return <DriverViolationsPage violations={data.violations} onSubmitted={() => void reload()} />;
     }
+    if (page === 'audit' && profile.role === 'admin') return <SystemActivityAuditPage />;
     if (page === 'users') return <UsersPage onNotify={showToast} />;
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
