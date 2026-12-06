@@ -53,6 +53,16 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'staff') { setIsSystemAdmin(false); return; }
+    let active = true;
+    void supabase.rpc('is_system_admin').then(({ data }) => {
+      if (active) setIsSystemAdmin(data === true);
+    });
+    return () => { active = false; };
+  }, [mode, profile.user_id]);
 
   const load = useCallback(async () => {
     const query = supabase.from('line_violation_reports')
@@ -152,7 +162,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
   }
 
   async function adminDeleteReceivedReport(report: Report) {
-    if (mode !== 'staff' || profile.role !== 'admin' || report.status === 'حذف‌شده' || busy) return;
+    if (mode !== 'staff' || !isSystemAdmin || report.status === 'حذف‌شده' || busy) return;
     if (!window.confirm(`گزارش «${report.violation_type} · ${report.taxi_identifier}» از کارتابل دریافتی حذف شود؟ پرونده، مستندات و سابقه اقدامات برای حسابرسی محفوظ می‌ماند.`)) return;
     setBusy(true); setError(''); setNotice('');
     const { data, error: deleteError } = await supabase.from('line_violation_reports')
@@ -165,7 +175,9 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
       .eq('id', report.id).neq('status', 'حذف‌شده').select('id').maybeSingle();
     setBusy(false);
     if (deleteError || !data) {
-      setError('حذف گزارش انجام نشد؛ فقط مدیرکل سامانه مجاز است و ممکن است گزارش قبلاً حذف شده باشد.');
+      setError(deleteError
+        ? 'حذف گزارش انجام نشد. مجوز پایگاه داده یا وضعیت گزارش را بررسی کنید؛ گزارش و مستندات آن دست‌نخورده باقی مانده‌اند.'
+        : 'این گزارش قبلاً از کارتابل فعال خارج شده یا هم‌زمان تغییر کرده است. فهرست را تازه‌سازی کنید.');
       return;
     }
     setNotice('گزارش از کارتابل دریافتی حذف شد؛ پرونده، پیوست‌ها و سابقه آن محفوظ است.');
@@ -287,7 +299,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
               )}
               {report.settlement_note && <p className="rounded-lg bg-ink-50 p-2 text-xs text-ink-600">نتیجه تلاش برای سازش: {report.settlement_note}</p>}
               <ReportActivity reportId={report.id} profile={profile} />
-              {mode === 'staff' && profile.role === 'admin' && (
+              {mode === 'staff' && isSystemAdmin && (
                 <button type="button" className="btn-tiny btn-tiny-danger self-start" disabled={busy} onClick={() => void adminDeleteReceivedReport(report)}>
                   <Trash2 size={13} /> {busy ? 'در حال حذف…' : 'حذف گزارش دریافتی'}
                 </button>
