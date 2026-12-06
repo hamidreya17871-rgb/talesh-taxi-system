@@ -70,7 +70,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
-  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
+  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert;
 
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
@@ -226,7 +226,6 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <DriverRequestsPanel profile={profile} onNotify={onNotify} />
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
-      {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       {profile.role === 'admin' && <OrganizationCirculars profile={profile} onNotify={onNotify} />}
