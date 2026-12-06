@@ -968,7 +968,17 @@ async function handleSaveSignature(req: Request, body: Record<string, unknown>):
 }
 
 async function handleListStaff(req: Request): Promise<Response> {
-  await requireOrganizationStaff(req);
+  const callerId = await requireStaff(req, ["manager", "expert"]);
+  const { data: caller, error: callerError } = await admin
+    .from("profiles")
+    .select("role, is_secretariat_expert, is_active, approval_status")
+    .eq("user_id", callerId)
+    .maybeSingle();
+  if (callerError) throw callerError;
+  if (!caller || !caller.is_active || caller.approval_status !== "approved"
+      || (caller.role === "expert" && !caller.is_secretariat_expert)) {
+    throw new RequestError("فقط مدیران و کارشناسان فعال دبیرخانه مجاز به مشاهده فهرست ارجاع دبیرخانه هستند.", 403);
+  }
   const { data, error } = await admin
     .from("profiles")
     .select("user_id, full_name, role, signature_data_url, is_secretariat_expert, is_disciplinary_committee")
