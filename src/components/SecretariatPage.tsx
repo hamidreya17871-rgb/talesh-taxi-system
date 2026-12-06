@@ -139,9 +139,10 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function restore(letter: LetterRecord) {
+    if (!isManager) return;
     if (!window.confirm('این نامه بازیابی و دوباره در فهرست فعال دبیرخانه نمایش داده شود؟')) return;
     setBusyId(letter.id);
-    const { error } = await supabase.from('letters').update({ deleted_at: null, deleted_by: null }).eq('id', letter.id);
+    const { error } = await supabase.rpc('restore_letter_from_recycle_bin', { p_letter_id: letter.id });
     setBusyId(null);
     if (error) {
       onNotify('بازیابی نامه انجام نشد. لطفاً دوباره تلاش کنید.', 'error');
