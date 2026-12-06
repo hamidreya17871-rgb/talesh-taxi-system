@@ -28,7 +28,7 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const eligible = staff.filter(s => s.user_id !== currentUserId && s.role !== 'admin' && s.is_disciplinary_committee !== true && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (Boolean(s.signature_data_url) && currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)));
+  const eligible = staff.filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (Boolean(s.signature_data_url) && currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
