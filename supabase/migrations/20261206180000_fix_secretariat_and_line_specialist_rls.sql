@@ -1041,6 +1041,7 @@ $$;
 CREATE POLICY secretariat_specialty_read_archive_files ON storage.objects
 FOR SELECT TO authenticated USING (
   bucket_id='archive-documents'
+  AND (storage.foldername(name))[1] IN ('driver','vehicle','ownership_transfer','inspection','committee','other')
   AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
     AND p.role='expert' AND p.is_active AND p.approval_status='approved'
     AND p.is_secretariat_expert)
@@ -1048,6 +1049,7 @@ FOR SELECT TO authenticated USING (
 CREATE POLICY secretariat_specialty_upload_archive_files ON storage.objects
 FOR INSERT TO authenticated WITH CHECK (
   bucket_id='archive-documents'
+  AND (storage.foldername(name))[1] IN ('driver','vehicle','ownership_transfer','inspection','committee','other')
   AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
     AND p.role='expert' AND p.is_active AND p.approval_status='approved'
     AND p.is_secretariat_expert)
