@@ -1381,3 +1381,65 @@ BEGIN
 END;
 $function$
 ;
+
+
+
+-- Rejected/unsigned letters can be moved to the recycle bin only by manager/admin.
+CREATE OR REPLACE FUNCTION public.archive_letter_to_recycle_bin(p_letter_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_letter public.letters%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501'; END IF;
+  SELECT p.role INTO v_role FROM public.profiles p
+  WHERE p.user_id=v_actor AND p.is_active AND p.approval_status='approved';
+  IF v_role NOT IN ('manager','admin') THEN
+    RAISE EXCEPTION 'انتقال نامه به سطل بازیافت فقط برای مدیر سازمان و مدیرکل سامانه مجاز است.' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_letter FROM public.letters
+  WHERE id=p_letter_id AND deleted_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'نامه فعال پیدا نشد.' USING ERRCODE='P0002'; END IF;
+  IF v_letter.manager_signed_at IS NOT NULL
+     OR v_letter.status IN ('امضا شده','صادر شده','در انتظار پاسخ','مختومه') THEN
+    RAISE EXCEPTION 'نامه امضاشده یا صادرشده قابل انتقال به سطل بازیافت نیست.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.letters
+     SET deleted_at=now(), deleted_by=v_actor, updated_at=now()
+   WHERE id=p_letter_id AND deleted_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'انتقال نامه به سطل بازیافت انجام نشد.'; END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.restore_letter_from_recycle_bin(p_letter_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_role text;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501'; END IF;
+  SELECT p.role INTO v_role FROM public.profiles p
+  WHERE p.user_id=v_actor AND p.is_active AND p.approval_status='approved';
+  IF v_role NOT IN ('manager','admin') THEN
+    RAISE EXCEPTION 'بازیابی نامه فقط برای مدیر سازمان و مدیرکل سامانه مجاز است.' USING ERRCODE='42501';
+  END IF;
+  UPDATE public.letters
+     SET deleted_at=NULL, deleted_by=NULL, updated_at=now()
+   WHERE id=p_letter_id AND deleted_at IS NOT NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'نامه در سطل بازیافت پیدا نشد.' USING ERRCODE='P0002'; END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.archive_letter_to_recycle_bin(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.restore_letter_from_recycle_bin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.archive_letter_to_recycle_bin(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.restore_letter_from_recycle_bin(uuid) TO authenticated;
