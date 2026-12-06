@@ -58,3 +58,41 @@ CREATE POLICY taxi_lines_admin_read_drivers
   ON public.drivers
   FOR SELECT TO authenticated
   USING (public.current_app_role() = 'admin');
+
+
+CREATE OR REPLACE FUNCTION public.restore_letter_from_recycle_bin(p_letter_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_role text;
+BEGIN
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.role INTO v_role
+  FROM public.profiles p
+  WHERE p.user_id = v_actor
+    AND p.is_active = true
+    AND p.approval_status = 'approved';
+
+  IF v_role IS NULL OR v_role NOT IN ('manager', 'admin') THEN
+    RAISE EXCEPTION 'بازیابی نامه فقط برای مدیر سازمان و مدیرکل سامانه مجاز است.' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.letters
+  SET deleted_at = NULL, deleted_by = NULL
+  WHERE id = p_letter_id AND deleted_at IS NOT NULL;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'نامه در سطل بازیافت پیدا نشد.' USING ERRCODE = 'P0002';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.restore_letter_from_recycle_bin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.restore_letter_from_recycle_bin(uuid) TO authenticated;
