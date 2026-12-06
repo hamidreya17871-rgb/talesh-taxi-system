@@ -25,6 +25,7 @@ type Report = {
   occurred_at: string | null;
   description: string;
   status: string;
+  deleted_at?: string | null;
   settlement_note?: string | null;
   committee_referred_at?: string | null;
   created_at: string;
@@ -67,12 +68,13 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
   const load = useCallback(async () => {
     const query = supabase.from('line_violation_reports')
       .select('*, line_violation_report_evidence(id,file_path,file_name,mime_type,file_size)')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false }).limit(100);
     const { data, error: queryError } = await query;
     if (queryError) { setError('دریافت گزارش‌ها انجام نشد.'); return; }
     setError('');
     const visibleReports = (data ?? []) as Report[];
-    setReports(visibleReports.filter(report => report.status !== 'حذف‌شده'));
+    setReports(visibleReports.filter(report => report.status !== 'حذف‌شده' && !report.deleted_at));
   }, [mode]);
 
   useEffect(() => { void load(); }, [load]);
@@ -165,19 +167,15 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
     if (mode !== 'staff' || !isSystemAdmin || report.status === 'حذف‌شده' || busy) return;
     if (!window.confirm(`گزارش «${report.violation_type} · ${report.taxi_identifier}» از کارتابل دریافتی حذف شود؟ پرونده، مستندات و سابقه اقدامات برای حسابرسی محفوظ می‌ماند.`)) return;
     setBusy(true); setError(''); setNotice('');
-    const { data, error: deleteError } = await supabase.from('line_violation_reports')
-      .update({
-        status: 'حذف‌شده',
-        reviewed_by: profile.user_id,
-        reviewed_at: new Date().toISOString(),
-        review_note: 'گزارش دریافتی توسط مدیرکل سامانه از کارتابل فعال حذف شد؛ پرونده و مستندات برای حسابرسی حفظ شدند.',
-      })
-      .eq('id', report.id).neq('status', 'حذف‌شده').select('id').maybeSingle();
+    const { data, error: deleteError } = await supabase.rpc('admin_soft_delete_violation_case', {
+      p_report_id: report.id,
+      p_reason: 'گزارش دریافتی توسط مدیرکل سامانه از کارتابل بازرسان خطوط خارج شد؛ پرونده و مستندات برای حسابرسی محفوظ ماندند.',
+    });
     setBusy(false);
-    if (deleteError || !data) {
+    if (deleteError || data !== true) {
       setError(deleteError
-        ? 'حذف گزارش انجام نشد. مجوز پایگاه داده یا وضعیت گزارش را بررسی کنید؛ گزارش و مستندات آن دست‌نخورده باقی مانده‌اند.'
-        : 'این گزارش قبلاً از کارتابل فعال خارج شده یا هم‌زمان تغییر کرده است. فهرست را تازه‌سازی کنید.');
+        ? `حذف گزارش انجام نشد: ${deleteError.message}`
+        : 'این گزارش قبلاً از کارتابل فعال خارج شده است. فهرست را تازه‌سازی کنید.');
       return;
     }
     setNotice('گزارش از کارتابل دریافتی حذف شد؛ پرونده، پیوست‌ها و سابقه آن محفوظ است.');
