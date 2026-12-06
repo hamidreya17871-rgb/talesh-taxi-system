@@ -5,6 +5,7 @@ import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
 import DisciplinaryCommitteeDecision from '@/components/DisciplinaryCommitteeDecision';
+import DisciplinaryCaseAdminActions from '@/components/DisciplinaryCaseAdminActions';
 
 type CaseDocument = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number; document_type: string; };
 type CommitteeCase = {
@@ -63,6 +64,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
   const load = useCallback(async () => {
     let query = supabase.from('line_violation_reports')
       .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,committee_decision,created_at,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_manager_user_id,committee_manager_at,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_council_user_id,committee_council_at,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,committee_taxi_user_id,committee_taxi_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
+    query = query.is('deleted_at', null);
     query = profile.role === 'admin'
       ? query.in('status', ['ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر','تأیید نهایی رأی'])
       : query.eq('status', 'ارجاع به کمیته انضباطی');
@@ -245,6 +247,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       <p className="text-xs text-ink-600">راننده مورد گزارش: {item.accused_driver_name || 'نامشخص'} · محل وقوع: {item.location}</p>
       <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
       <div className="rounded-lg bg-ink-50 p-3 text-sm"><strong>نتیجه بررسی اولیه و ارجاع مدیر:</strong><p className="mt-1 whitespace-pre-wrap text-ink-600">{item.settlement_note || 'ثبت نشده'}</p></div>
+      <DisciplinaryCaseAdminActions reportId={item.id} onDeleted={() => void load()} />
       <ReportActivity reportId={item.id} profile={profile}/>
       <DisciplinaryCommitteeDecision item={item} profile={profile} onSaved={() => void load()} />
 
