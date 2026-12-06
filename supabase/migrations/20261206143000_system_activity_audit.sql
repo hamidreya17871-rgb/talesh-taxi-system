@@ -21,7 +21,16 @@ DROP POLICY IF EXISTS system_activity_audit_admin_read ON public.system_activity
 CREATE POLICY system_activity_audit_admin_read
   ON public.system_activity_audit
   FOR SELECT TO authenticated
-  USING (public.current_app_role() = 'admin');
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.role = 'admin'
+        AND p.is_active = true
+        AND p.approval_status = 'approved'
+    )
+  );
 
 CREATE OR REPLACE FUNCTION private.capture_system_activity()
 RETURNS trigger
