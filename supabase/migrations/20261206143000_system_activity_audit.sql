@@ -79,6 +79,13 @@ BEGIN
 END;
 $function$;
 
+-- Trigger functions are invoked by PostgreSQL triggers, not exposed as callable API functions.
+REVOKE ALL ON FUNCTION private.capture_system_activity() FROM PUBLIC, anon, authenticated;
+
+-- Keep the newest-500 audit screen efficient as the log grows.
+CREATE INDEX IF NOT EXISTS system_activity_audit_occurred_at_idx
+  ON public.system_activity_audit (occurred_at DESC);
+
 DO $block$
 DECLARE
   v_table text;
