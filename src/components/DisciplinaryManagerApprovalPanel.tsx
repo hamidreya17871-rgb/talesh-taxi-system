@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
+import DisciplinaryCommitteeDecision from '@/components/DisciplinaryCommitteeDecision';
 
 type PendingCase = {
   id: string;
@@ -22,6 +23,10 @@ type PendingCase = {
   driver_notified_at: string | null;
   committee_verdict_draft: string | null;
   committee_minutes_draft: string | null;
+  location: string;
+  committee_manager_member_name: string | null; committee_manager_opinion: string | null; committee_manager_vote: string | null;
+  committee_council_member_name: string | null; committee_council_opinion: string | null; committee_council_vote: string | null;
+  committee_taxi_member_name: string | null; committee_taxi_opinion: string | null; committee_taxi_vote: string | null;
 };
 type DriverOption = { id: string; name: string };
 
@@ -42,7 +47,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
   const load = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
-      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft')
+      .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft,location,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote')
       .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
     const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
@@ -141,6 +146,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
               </div>
             )}
             <ReportActivity reportId={item.id} profile={profile} />
+            <DisciplinaryCommitteeDecision item={item} profile={profile} onSaved={() => void load()} />
             <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
               <textarea rows={3} maxLength={3000} minLength={5} required value={orders[item.id] ?? ''} onChange={e => setOrders(old => ({ ...old, [item.id]: e.target.value }))} className="field-input" placeholder="دستور مدیر، مبنای تأیید و اقدام بعدی را بنویسید…" />
             </label>
