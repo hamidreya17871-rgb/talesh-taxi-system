@@ -40,12 +40,21 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_actor uuid := auth.uid();
+  v_request_headers jsonb := NULLIF(current_setting('request.headers', true), '')::jsonb;
   v_role text;
   v_name text;
   v_old jsonb;
   v_new jsonb;
   v_record_id text;
 BEGIN
+  -- Edge Functions use the service-role client after validating the caller's JWT.
+  -- Trust the actor header only on service-role requests; direct user requests
+  -- continue to use auth.uid() and cannot spoof another staff member.
+  IF v_actor IS NULL
+     AND current_setting('request.jwt.claim.role', true) = 'service_role' THEN
+    v_actor := NULLIF(v_request_headers ->> 'x-audit-actor-id', '')::uuid;
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     v_old := to_jsonb(OLD);
     v_record_id := COALESCE(v_old ->> 'id', v_old ->> 'user_id', v_old ->> 'driver_id', v_old ->> 'letter_id');
