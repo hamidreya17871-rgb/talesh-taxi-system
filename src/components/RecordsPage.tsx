@@ -6,6 +6,7 @@ import { entityConfigs, type EntityKey, type FleetRecord } from '@/lib/fleetConf
 import { formatNumber, formatPersianDate } from '@/lib/format';
 import { reviewLabelFor } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
+import ImageLightbox from '@/components/ImageLightbox';
 
 type RecordsPageProps = {
   entity: EntityKey;
@@ -54,6 +55,8 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const dateKeys = new Set(config.fields.filter(field => field.type === 'date').map(field => field.key));
   const [query, setQuery] = useState('');
   const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
+  const [driverRoutes, setDriverRoutes] = useState<Record<string, string>>({});
+  const [selectedPhoto, setSelectedPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     if (entity !== 'drivers') {
@@ -79,11 +82,39 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
     })();
     return () => { active = false; };
   }, [entity]);
+  useEffect(() => {
+    if (entity !== 'drivers') {
+      setDriverRoutes({});
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const [assignmentResult, lineResult] = await Promise.all([
+        supabase.rpc('list_line_assignment_records'),
+        supabase.from('taxi_lines').select('id,name'),
+      ]);
+      if (!active || assignmentResult.error || lineResult.error) return;
+
+      const lineNames = new Map((lineResult.data ?? []).map(line => [line.id, line.name]));
+      const routes: Record<string, string[]> = {};
+      for (const assignment of assignmentResult.data ?? []) {
+        const lineName = lineNames.get(assignment.line_id);
+        if (!assignment.driver_id || !lineName) continue;
+        (routes[assignment.driver_id] ??= []).push(lineName);
+      }
+      if (!active) return;
+      setDriverRoutes(Object.fromEntries(
+        Object.entries(routes).map(([driverId, names]) => [driverId, [...new Set(names)].join('، ')])
+      ));
+    })();
+    return () => { active = false; };
+  }, [entity]);
+
   const normalizedQuery = query.trim().toLowerCase();
   const orderedRecords = entity === 'vehicles' ? [...records].sort(compareTaxiRows) : records;
   const visible = normalizedQuery
     ? orderedRecords.filter(record =>
-        config.fields.some(field => String(record[field.key] ?? '').toLowerCase().includes(normalizedQuery))
+        config.fields.some(field => String(field.key === 'route' && entity === 'drivers' ? (driverRoutes[record.id] ?? record[field.key]) : record[field.key] ?? '').toLowerCase().includes(normalizedQuery))
       )
     : orderedRecords;
 
@@ -148,12 +179,12 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
                   {entity === 'drivers' && (
                     <td className="border-b border-ink-200 px-2.5 py-2">
                       {driverPhotoUrls[record.id]
-                        ? <img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/>
+                        ? <button type="button" className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500" title="برای مشاهده تصویر بزرگ‌تر لمس کنید" aria-label={'نمایش بزرگ تصویر ' + String(record.name ?? 'راننده')} onClick={() => setSelectedPhoto({ src: driverPhotoUrls[record.id], alt: 'تصویر ' + String(record.name ?? 'راننده') })}><img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/></button>
                         : <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-700"><span className="text-sm font-bold">{String(record.name ?? 'ر').trim().charAt(0) || 'ر'}</span></span>}
                     </td>
                   )}
                   {config.columns.map(column => {
-                    const value = record[column.key];
+                    const value = column.key === 'route' && entity === 'drivers' ? (driverRoutes[record.id] ?? record[column.key]) : record[column.key];
                     return (
                       <td key={column.key} className="border-b border-ink-200 px-2.5 py-[13px] text-right">
                         {column.key === 'status' ? (
@@ -203,6 +234,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
           </table>
         </div>
       </section>
+      {selectedPhoto && <ImageLightbox src={selectedPhoto.src} alt={selectedPhoto.alt} onClose={() => setSelectedPhoto(null)} />}
     </>
   );
 }
