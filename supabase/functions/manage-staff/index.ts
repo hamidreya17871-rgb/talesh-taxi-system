@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -27,11 +28,46 @@ class RequestError extends Error {
   }
 }
 
-const admin: SupabaseClient = createClient(
-  Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const baseAdmin: SupabaseClient = createClient(
+  supabaseUrl,
+  serviceRoleKey,
   { auth: { autoRefreshToken: false, persistSession: false } },
 );
+const adminContext = new AsyncLocalStorage<SupabaseClient>();
+// Request-scoped service clients carry the authenticated staff ID into Postgres
+// triggers. AsyncLocalStorage prevents actor identities leaking between requests.
+const admin: SupabaseClient = new Proxy(baseAdmin, {
+  get(target, property) {
+    const client = adminContext.getStore() ?? target;
+    const value = Reflect.get(client, property, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
+
+async function withAuditActor<T>(req: Request, action: () => Promise<T>): Promise<T> {
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  if (!token) return await action();
+
+  const { data: userData, error: userError } = await baseAdmin.auth.getUser(token);
+  if (userError || !userData.user) return await action();
+
+  const { data: profile, error: profileError } = await baseAdmin
+    .from("profiles")
+    .select("user_id, is_active, approval_status")
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+  if (profileError || !profile?.is_active || profile.approval_status !== "approved") {
+    return await action();
+  }
+
+  const requestAdmin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { "x-audit-actor-id": userData.user.id } },
+  });
+  return await adminContext.run(requestAdmin, action);
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -1050,7 +1086,8 @@ Deno.serve(async (req: Request) => {
     const body: unknown = await req.json();
     if (!isRecord(body)) throw invalid();
 
-    switch (body.action) {
+    return await withAuditActor(req, async () => {
+      switch (body.action) {
       case "needs-setup":
         return json({ needsSetup: !(await hasManager()) });
       case "bootstrap":
@@ -1094,7 +1131,8 @@ Deno.serve(async (req: Request) => {
         return await handleBulkReviewRegistrations(req, body);
       default:
         throw new RequestError("درخواست نامعتبر است.", 400);
-    }
+      }
+    });
   } catch (error) {
     if (error instanceof RequestError) return json({ error: error.message }, error.status);
     console.error("manage-staff failed", error);

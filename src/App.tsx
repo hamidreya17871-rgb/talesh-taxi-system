@@ -25,6 +25,7 @@ import NotificationsPage from '@/components/NotificationsPage';
 import CorrespondencePage from '@/components/CorrespondencePage';
 import ArchivePage from '@/components/ArchivePage';
 import UsersPage from '@/components/UsersPage';
+import SystemActivityAuditPage from '@/components/SystemActivityAuditPage';
 import SettingsPage from '@/components/SettingsPage';
 import ProfilePage from '@/components/ProfilePage';
 import Sidebar from '@/components/Sidebar';
@@ -165,7 +166,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
@@ -175,23 +176,43 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
   const { toast, showToast } = useToast();
 
-  const roleItems = navItemsForRole(profile.role).filter(item =>
-    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
+  const roleItems = [
+    ...navItemsForRole(profile.role),
+    ...(profile.role === 'expert' && !profile.is_disciplinary_committee
+      ? [{
+          ...navItems.find(item => item.key === 'drivers')!,
+          key: 'requests' as PageKey,
+          label: 'بررسی ثبت‌نام‌های جدید',
+        }]
+      : []),
+    ...(profile.role === 'expert' && profile.is_secretariat_expert
+      ? navItems.filter(item => item.key === 'secretariat' || item.key === 'archive')
+      : []),
+  ].filter(item =>
+    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) &&
+    (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
-    profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
+    profile.is_organization_inspector ||
+    profile.is_license_expert ||
+    profile.is_secretariat_expert ||
+    profile.is_line_station_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence',
+    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence', 'requests',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+    ...(profile.is_line_station_expert ? ['lines' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
   // Keep the primary navigation focused on the five sections requested by the organization.
   // Existing role and specialty permissions still determine which of these sections are available.
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
+    'requests',
+    'audit',
+    'lines',
     'profile',
     'drivers',
     'licenses',
@@ -412,6 +433,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'violations' && profile.role === 'driver') {
       return <DriverViolationsPage violations={data.violations} onSubmitted={() => void reload()} />;
     }
+    if (page === 'audit' && profile.role === 'admin') return <SystemActivityAuditPage />;
     if (page === 'users') return <UsersPage onNotify={showToast} />;
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
