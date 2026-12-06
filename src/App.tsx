@@ -7,6 +7,7 @@ import DisciplinaryCommitteePanel from '@/components/DisciplinaryCommitteePanel'
 import DisciplinaryManagerApprovalPanel from '@/components/DisciplinaryManagerApprovalPanel';
 import DriverDashboard from '@/components/DriverDashboard';
 import DriverLicensesPage from '@/components/DriverLicensesPage';
+import DriverRenewalDocuments from '@/components/DriverRenewalDocuments';
 import TaxiPermitPage from '@/components/TaxiPermitPage';
 import DriverViolationsPage from '@/components/DriverViolationsPage';
 import ObjectionReviewModal from '@/components/ObjectionReviewModal';
@@ -416,6 +417,8 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           </div>
           {activeSection === 'licenses' && profile.role === 'driver' ? (
             <DriverLicensesPage licenses={data.licenses} driverId={profile.driver_id} driverName={profile.full_name} onNotify={showToast} onUploaded={() => void reload()} />
+          ) : activeSection === 'documents' && profile.role === 'driver' ? (
+            <DriverRenewalDocuments documents={data.documents} driverId={profile.driver_id} driverName={profile.full_name} onNotify={showToast} onUploaded={() => void reload()} />
           ) : (
             <RecordsPage
               key={activeSection}

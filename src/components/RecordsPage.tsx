@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/StatusBadge';
 import { effectiveLicenseStatus } from '@/lib/driverLicenses';
 import { entityConfigs, type EntityKey, type FleetRecord } from '@/lib/fleetConfig';
@@ -57,6 +57,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
   const [driverRoutes, setDriverRoutes] = useState<Record<string, string>>({});
   const [selectedPhoto, setSelectedPhoto] = useState<{ src: string; alt: string } | null>(null);
+  const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
 
   useEffect(() => {
     if (entity !== 'drivers') {
@@ -109,6 +110,18 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
     })();
     return () => { active = false; };
   }, [entity]);
+
+  async function openRenewalDocument(record: FleetRecord) {
+    if (entity !== 'documents' || typeof record.file_path !== 'string' || !record.file_path) return;
+    setOpeningDocumentId(record.id);
+    const { data, error } = await supabase.storage.from('driver-renewal-documents').createSignedUrl(record.file_path, 300);
+    setOpeningDocumentId(null);
+    if (error || !data?.signedUrl) {
+      window.alert('فایل مدرک باز نشد. دسترسی فایل را بررسی کنید.');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  }
 
   const normalizedQuery = query.trim().toLowerCase();
   const orderedRecords = entity === 'vehicles' ? [...records].sort(compareTaxiRows) : records;
@@ -201,7 +214,13 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
                   })}
                   {!readOnly && (
                     <td className="border-b border-ink-200 px-2.5 py-[13px] text-right">
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {entity === 'documents' && typeof record.file_path === 'string' && record.file_path && (
+                          <button type="button" className="btn-tiny" disabled={openingDocumentId === record.id} onClick={() => void openRenewalDocument(record)}>
+                            <ExternalLink size={13} />
+                            {openingDocumentId === record.id ? 'در حال باز شدن…' : 'مشاهده فایل'}
+                          </button>
+                        )}
                         {reviewLabelFor(entity, record) && (
                           <button type="button" className="btn-tiny" onClick={() => onReview(record)}>
                             <CheckCircle2 size={13} />
