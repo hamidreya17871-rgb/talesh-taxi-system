@@ -185,9 +185,6 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           label: 'بررسی ثبت‌نام‌های جدید',
         }]
       : []),
-    ...(profile.role === 'expert' && profile.is_secretariat_expert
-      ? navItems.filter(item => item.key === 'secretariat' || item.key === 'archive')
-      : []),
   ].filter(item =>
     (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) &&
     (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
