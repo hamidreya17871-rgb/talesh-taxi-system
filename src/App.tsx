@@ -347,7 +347,12 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         return <DisciplinaryCommitteePanel profile={profile} />;
       }
       if (profile.role === 'manager') {
-        return <DisciplinaryManagerApprovalPanel profile={profile} />;
+        return (
+          <section className="flex flex-col gap-5">
+            <DisciplinaryCommitteePanel profile={profile} />
+            <DisciplinaryManagerApprovalPanel profile={profile} />
+          </section>
+        );
       }
       return <p className="panel text-sm text-ink-600">دسترسی به کارتابل کمیته انضباطی برای حساب شما تعریف نشده است.</p>;
     }
