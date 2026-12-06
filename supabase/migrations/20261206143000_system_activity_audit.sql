@@ -85,9 +85,16 @@ DECLARE
   v_tables text[] := ARRAY[
     'profiles', 'drivers', 'vehicles', 'taxi_lines', 'taxi_stations',
     'driver_line_assignments', 'letters', 'letter_referrals',
-    'letter_attachments', 'leave_requests', 'licenses', 'documents',
-    'reminders', 'violations', 'citizen_violation_reports',
-    'line_violation_reports', 'line_violation_report_evidence'
+    'letter_attachments', 'letter_delivery_reads', 'letter_workflow_events',
+    'letter_minute_templates', 'letter_official_holidays', 'letter_priority_settings',
+    'leave_requests', 'licenses', 'documents', 'archive_documents',
+    'citizen_driver_feedback', 'citizen_violation_reports',
+    'daily_information_settings', 'daily_information_sources',
+    'driver_message_reads', 'driver_messages', 'driver_request_attachments',
+    'driver_requests', 'line_violation_reports', 'line_violation_report_documents',
+    'line_violation_report_events', 'line_violation_report_evidence',
+    'organization_circulars', 'permit_renewal_letters', 'profile_photos',
+    'reminders', 'staff_notifications', 'tv_channels', 'violations'
   ];
 BEGIN
   FOREACH v_table IN ARRAY v_tables LOOP
