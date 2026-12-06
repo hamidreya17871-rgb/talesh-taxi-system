@@ -125,12 +125,13 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function remove(letter: LetterRecord) {
+    if (!isManager) return;
     if (!window.confirm('این نامه از فهرست فعال حذف و به سطل بازیافت منتقل شود؟ نامه، گردش کار و پیوست‌ها تا زمان حذف غیرقابل‌بازگشت حفظ می‌شوند و امکان بازیابی وجود دارد.')) return;
     setBusyId(letter.id);
-    const { error } = await supabase.from('letters').update({ deleted_at: new Date().toISOString(), deleted_by: profile.user_id }).eq('id', letter.id);
+    const { error } = await supabase.rpc('archive_letter_to_recycle_bin', { p_letter_id: letter.id });
     setBusyId(null);
     if (error) {
-      onNotify(ACTION_ERROR, 'error');
+      onNotify(error.message || ACTION_ERROR, 'error');
       return;
     }
     onNotify('نامه به سطل بازیافت منتقل شد؛ سوابق و پیوست‌ها محفوظ‌اند و امکان بازیابی وجود دارد.');
@@ -493,7 +494,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف نامه ردشده
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!showArchived && !showClosedArchive && isManager && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
