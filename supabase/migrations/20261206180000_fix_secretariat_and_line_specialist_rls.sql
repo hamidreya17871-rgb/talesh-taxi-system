@@ -900,3 +900,138 @@ BEGIN
 END;
 $function$
 
+
+
+-- Manager and system administrator access to reusable secretariat templates.
+CREATE POLICY system_admin_read_letter_minute_templates ON public.letter_minute_templates
+FOR SELECT TO authenticated USING (current_app_role()='admin');
+CREATE POLICY system_admin_insert_letter_minute_templates ON public.letter_minute_templates
+FOR INSERT TO authenticated WITH CHECK (current_app_role()='admin' AND created_by=auth.uid());
+CREATE POLICY system_admin_update_letter_minute_templates ON public.letter_minute_templates
+FOR UPDATE TO authenticated USING (current_app_role()='admin')
+WITH CHECK (current_app_role()='admin');
+CREATE POLICY system_admin_delete_letter_minute_templates ON public.letter_minute_templates
+FOR DELETE TO authenticated USING (current_app_role()='admin');
+
+-- License experts retain ownership of their draft/rejected permits even if they also
+-- have a committee specialty. Existing manager/system-admin rules are unchanged.
+CREATE POLICY license_specialty_delete_own_drafts ON public.licenses
+FOR DELETE TO authenticated USING (
+  permit_status IN ('draft','rejected') AND issued_by=auth.uid()
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_license_expert)
+);
+
+-- Organization-inspector specialists can manage the in-person report evidence
+-- attached to reports still in the inspection stage.
+CREATE POLICY organization_inspector_delete_in_person_reports ON public.line_violation_reports
+FOR DELETE TO authenticated USING (
+  report_source='گزارش حضوری' AND status='در حال بررسی'
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_soft_remove_in_person_reports ON public.line_violation_reports
+FOR UPDATE TO authenticated USING (
+  report_source='گزارش حضوری' AND status='در حال بررسی'
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+) WITH CHECK (
+  report_source='گزارش حضوری' AND status='حذف‌شده'
+  AND reviewed_by=auth.uid() AND reviewed_at IS NOT NULL
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_upload_in_person_report_documents ON public.line_violation_report_documents
+FOR INSERT TO authenticated WITH CHECK (
+  uploaded_by=auth.uid()
+  AND EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id=line_violation_report_documents.report_id
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_edit_in_person_report_documents ON public.line_violation_report_documents
+FOR UPDATE TO authenticated USING (
+  EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id=line_violation_report_documents.report_id
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+) WITH CHECK (
+  EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id=line_violation_report_documents.report_id
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_delete_in_person_report_documents ON public.line_violation_report_documents
+FOR DELETE TO authenticated USING (
+  EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id=line_violation_report_documents.report_id
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND current_app_role()='expert'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.is_active AND p.approval_status='approved' AND p.is_organization_inspector)
+);
+
+-- Permit-creation and renewal RPCs use the license specialty itself, not the
+-- absence of an unrelated committee flag.
+CREATE OR REPLACE FUNCTION public.submit_permit_renewal_for_manager(p_letter_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.user_id=auth.uid() AND p.role='expert'
+      AND p.is_active AND p.approval_status='approved'
+      AND p.is_license_expert
+  ) THEN RAISE EXCEPTION 'license_expert_required' USING ERRCODE='42501'; END IF;
+
+  UPDATE public.permit_renewal_letters
+     SET status='pending_manager', submitted_at=now()
+   WHERE id=p_letter_id AND created_by=auth.uid() AND status='draft';
+  IF NOT FOUND THEN RAISE EXCEPTION 'renewal_not_submittable'; END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.submit_taxi_permit_for_approval(p_license_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_license public.licenses%ROWTYPE; v_is_admin boolean;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'license_expert_required' USING ERRCODE='42501'; END IF;
+  SELECT EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='admin' AND p.is_active AND p.approval_status='approved') INTO v_is_admin;
+  IF NOT v_is_admin AND NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_license_expert) THEN
+    RAISE EXCEPTION 'license_expert_required' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_license FROM public.licenses WHERE id=p_license_id FOR UPDATE;
+  IF NOT FOUND OR (NOT v_is_admin AND v_license.issued_by IS DISTINCT FROM auth.uid())
+     OR v_license.permit_status NOT IN ('draft','rejected')
+     OR NOT EXISTS(SELECT 1 FROM public.vehicles v
+       WHERE v.id=v_license.vehicle_id AND v.driver_id=v_license.driver_id) THEN
+    RAISE EXCEPTION 'permit_not_submittable';
+  END IF;
+  UPDATE public.licenses
+     SET permit_status='submitted',status='در انتظار تأیید مدیر',submitted_at=now(),
+         rejection_reason=NULL,rejected_by=NULL,rejected_at=NULL,
+         workflow_history=workflow_history||jsonb_build_array(
+           jsonb_build_object('action','submitted','at',now(),'actor_id',auth.uid()))
+   WHERE id=p_license_id;
+END;
+$$;
