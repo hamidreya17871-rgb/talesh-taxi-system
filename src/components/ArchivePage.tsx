@@ -34,9 +34,11 @@ function ownerLabel(doc: ArchiveDocument): string {
 }
 
 export default function ArchivePage({ profile, onNotify }: Props) {
-  const hasOtherSpecialty = Boolean(profile.is_secretariat_expert || profile.is_line_station_expert || profile.is_organization_inspector || profile.is_license_expert);
-  const committeeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !hasOtherSpecialty;
-  const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : [...ARCHIVE_CATEGORIES];
+  const hasSecretariatAccess = profile.role === 'manager' || profile.role === 'admin'
+    || (profile.role === 'expert' && profile.is_secretariat_expert === true);
+  const committeeOnly = profile.role === 'expert' && profile.is_disciplinary_committee === true && !hasSecretariatAccess;
+  const hasArchiveAccess = hasSecretariatAccess || committeeOnly;
+  const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : hasSecretariatAccess ? [...ARCHIVE_CATEGORIES] : [];
   const [category, setCategory] = useState<ArchiveCategory>(committeeOnly ? 'committee' : 'driver');
   const [ownerFilter, setOwnerFilter] = useState('');
   const [archivedView, setArchivedView] = useState(false);
@@ -49,6 +51,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!hasArchiveAccess) { setDocuments([]); setLoadError(null); return; }
     setLoadError(null);
     let documentQuery = supabase.from('archive_documents')
       .select('*, drivers(name), vehicles(plate, model)')
@@ -68,7 +71,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     setDocuments(documentResult.data as ArchiveDocument[]);
     setDrivers(driverResult.data as DriverOwner[]);
     setVehicles(vehicleResult.data as VehicleOwner[]);
-  }, [committeeOnly, archivedView]);
+  }, [committeeOnly, hasArchiveAccess, archivedView]);
 
   useEffect(() => {
     void load();
@@ -160,6 +163,10 @@ export default function ArchivePage({ profile, onNotify }: Props) {
     }
     onNotify('مدرک با ثبت رویداد بازگردانی شد');
     void load();
+  }
+
+  if (!hasArchiveAccess) {
+    return <section className="panel text-sm text-ink-600">دسترسی به بایگانی برای نقش کاربری شما تعریف نشده است.</section>;
   }
 
   return (
