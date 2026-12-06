@@ -254,7 +254,6 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       {error && <div className="panel text-sm text-error-600">{error}</div>}
       {rows === null && !error && <p className="py-8 text-center text-sm text-ink-500">در حال دریافت درخواست‌ها…</p>}
       {rows && rows.length === 0 && <div className="panel text-center text-sm text-ink-500">{isStaff ? 'درخواستی ثبت نشده است.' : 'هنوز درخواستی ثبت نکرده‌اید.'}</div>}
-      {isStaff && rows && visibleRows.length === 0 && <p className="panel text-center text-sm text-ink-500">درخواستی با این مشخصات پیدا نشد.</p>}
 
       {visibleRows.map(row => (
         <article key={row.id} className="panel flex flex-col gap-3">
