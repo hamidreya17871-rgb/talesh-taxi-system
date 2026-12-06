@@ -97,7 +97,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   useEffect(() => {
     if (!isStaff) return;
     void callStaffApi<{ items: StaffOption[] }>('list-staff').then(result => {
-      setStaffOptions((result.items ?? []).filter(item => item.role === 'expert' && item.is_secretariat_expert && !item.is_disciplinary_committee));
+      setStaffOptions((result.items ?? []).filter(item => item.role === 'expert' && item.is_secretariat_expert));
     }).catch(() => setError('فهرست کارشناسان دبیرخانه دریافت نشد.'));
   }, [isStaff]);
 
