@@ -236,7 +236,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           <p className="mt-1 text-sm text-ink-600">{showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {profile.role !== 'driver' && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
+          {isManager && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
           {profile.role !== 'driver' && !showArchived && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(value => !value); }}>{showClosedArchive ? "بازگشت به مکاتبات فعال" : "بایگانی مکاتبات"}</button>}
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
@@ -476,7 +476,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       ارجاع
                     </button>
                   )}
-                  {showArchived && profile.role !== 'driver' && (
+                  {showArchived && isManager && (
                     <button type="button" className="btn-tiny" disabled={busyId === letter.id} onClick={() => void restore(letter)}>
                       <RotateCcw size={13} />
                       بازیابی نامه
