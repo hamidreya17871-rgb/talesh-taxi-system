@@ -167,12 +167,12 @@ WITH CHECK (current_app_role() IN ('admin','manager') OR EXISTS (
 -- the dedicated manager/admin server workflow.
 
 CREATE POLICY system_admin_read_letters ON public.letters
-FOR SELECT TO authenticated USING (current_app_role() = 'admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY system_admin_insert_letters ON public.letters
-FOR INSERT TO authenticated WITH CHECK (current_app_role() = 'admin' AND created_by = auth.uid());
+FOR INSERT TO authenticated WITH CHECK (public.is_system_admin() AND created_by = auth.uid());
 CREATE POLICY system_admin_update_letters ON public.letters
-FOR UPDATE TO authenticated USING (current_app_role() = 'admin')
-WITH CHECK (current_app_role() = 'admin');
+FOR UPDATE TO authenticated USING (public.is_system_admin())
+WITH CHECK (public.is_system_admin());
 
 CREATE POLICY secretariat_specialty_insert_letters ON public.letters
 FOR INSERT TO authenticated WITH CHECK (
@@ -198,12 +198,12 @@ FOR UPDATE TO authenticated USING (
 );
 
 CREATE POLICY system_admin_read_letter_referrals ON public.letter_referrals
-FOR SELECT TO authenticated USING (current_app_role() = 'admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY system_admin_insert_letter_referrals ON public.letter_referrals
-FOR INSERT TO authenticated WITH CHECK (current_app_role() = 'admin' AND created_by=auth.uid() AND action <> 'signature');
+FOR INSERT TO authenticated WITH CHECK (public.is_system_admin() AND created_by=auth.uid() AND action <> 'signature');
 CREATE POLICY system_admin_update_letter_referrals ON public.letter_referrals
-FOR UPDATE TO authenticated USING (current_app_role() = 'admin' AND action <> 'signature')
-WITH CHECK (current_app_role() = 'admin' AND action <> 'signature');
+FOR UPDATE TO authenticated USING (public.is_system_admin() AND action <> 'signature')
+WITH CHECK (public.is_system_admin() AND action <> 'signature');
 CREATE POLICY secretariat_specialty_insert_letter_referrals ON public.letter_referrals
 FOR INSERT TO authenticated WITH CHECK (
   created_by=auth.uid() AND private.is_active_staff_user(referred_to)
@@ -219,10 +219,10 @@ FOR SELECT TO authenticated USING (
       AND p.is_secretariat_expert)
 );
 CREATE POLICY system_admin_read_all_letter_referrals ON public.letter_referrals
-FOR SELECT TO authenticated USING (current_app_role()='admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 
 CREATE POLICY system_admin_read_letter_workflow_events ON public.letter_workflow_events
-FOR SELECT TO authenticated USING (current_app_role()='admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY secretariat_specialty_read_letter_workflow_events ON public.letter_workflow_events
 FOR SELECT TO authenticated USING (
   EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_workflow_events.letter_id AND l.deleted_at IS NULL)
@@ -232,9 +232,9 @@ FOR SELECT TO authenticated USING (
 );
 
 CREATE POLICY system_admin_read_letter_attachments ON public.letter_attachments
-FOR SELECT TO authenticated USING (current_app_role()='admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY system_admin_insert_letter_attachments ON public.letter_attachments
-FOR INSERT TO authenticated WITH CHECK (current_app_role()='admin' AND created_by=auth.uid());
+FOR INSERT TO authenticated WITH CHECK (public.is_system_admin() AND created_by=auth.uid());
 CREATE POLICY secretariat_specialty_read_letter_attachments ON public.letter_attachments
 FOR SELECT TO authenticated USING (
   EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_attachments.letter_id AND l.deleted_at IS NULL)
@@ -251,7 +251,7 @@ FOR INSERT TO authenticated WITH CHECK (
 );
 
 CREATE POLICY system_admin_read_letter_audit_log ON public.letter_audit_log
-FOR SELECT TO authenticated USING (current_app_role()='admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY secretariat_specialty_read_letter_audit_log ON public.letter_audit_log
 FOR SELECT TO authenticated USING (
   current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
@@ -912,14 +912,14 @@ $function$;
 
 -- Manager and system administrator access to reusable secretariat templates.
 CREATE POLICY system_admin_read_letter_minute_templates ON public.letter_minute_templates
-FOR SELECT TO authenticated USING (current_app_role()='admin');
+FOR SELECT TO authenticated USING (public.is_system_admin());
 CREATE POLICY system_admin_insert_letter_minute_templates ON public.letter_minute_templates
-FOR INSERT TO authenticated WITH CHECK (current_app_role()='admin' AND created_by=auth.uid());
+FOR INSERT TO authenticated WITH CHECK (public.is_system_admin() AND created_by=auth.uid());
 CREATE POLICY system_admin_update_letter_minute_templates ON public.letter_minute_templates
-FOR UPDATE TO authenticated USING (current_app_role()='admin')
-WITH CHECK (current_app_role()='admin');
+FOR UPDATE TO authenticated USING (public.is_system_admin())
+WITH CHECK (public.is_system_admin());
 CREATE POLICY system_admin_delete_letter_minute_templates ON public.letter_minute_templates
-FOR DELETE TO authenticated USING (current_app_role()='admin');
+FOR DELETE TO authenticated USING (public.is_system_admin());
 
 -- License experts retain ownership of their draft/rejected permits even if they also
 -- have a committee specialty. Existing manager/system-admin rules are unchanged.
