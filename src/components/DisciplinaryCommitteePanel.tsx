@@ -23,6 +23,7 @@ type CommitteeCase = {
   committee_minutes_draft: string | null;
   committee_verdict_draft: string | null;
   committee_note: string | null;
+  committee_decision: string | null;
   committee_manager_member_name: string | null; committee_manager_opinion: string | null; committee_manager_vote: string | null;
   committee_council_member_name: string | null; committee_council_opinion: string | null; committee_council_vote: string | null;
   committee_taxi_member_name: string | null; committee_taxi_opinion: string | null; committee_taxi_vote: string | null;
@@ -61,7 +62,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
 
   const load = useCallback(async () => {
     let query = supabase.from('line_violation_reports')
-      .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,created_at,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_manager_user_id,committee_manager_at,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_council_user_id,committee_council_at,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,committee_taxi_user_id,committee_taxi_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
+      .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,committee_decision,created_at,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_manager_user_id,committee_manager_at,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_council_user_id,committee_council_at,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,committee_taxi_user_id,committee_taxi_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
     query = profile.role === 'admin'
       ? query.in('status', ['ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر','تأیید نهایی رأی'])
       : query.eq('status', 'ارجاع به کمیته انضباطی');
