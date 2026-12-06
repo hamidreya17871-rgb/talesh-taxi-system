@@ -54,6 +54,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const dateKeys = new Set(config.fields.filter(field => field.type === 'date').map(field => field.key));
   const [query, setQuery] = useState('');
   const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
+  const [driverRoutes, setDriverRoutes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (entity !== 'drivers') {
@@ -79,11 +80,39 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
     })();
     return () => { active = false; };
   }, [entity]);
+  useEffect(() => {
+    if (entity !== 'drivers') {
+      setDriverRoutes({});
+      return;
+    }
+    let active = true;
+    void (async () => {
+      const [assignmentResult, lineResult] = await Promise.all([
+        supabase.rpc('list_line_assignment_records'),
+        supabase.from('taxi_lines').select('id,name'),
+      ]);
+      if (!active || assignmentResult.error || lineResult.error) return;
+
+      const lineNames = new Map((lineResult.data ?? []).map(line => [line.id, line.name]));
+      const routes: Record<string, string[]> = {};
+      for (const assignment of assignmentResult.data ?? []) {
+        const lineName = lineNames.get(assignment.line_id);
+        if (!assignment.driver_id || !lineName) continue;
+        (routes[assignment.driver_id] ??= []).push(lineName);
+      }
+      if (!active) return;
+      setDriverRoutes(Object.fromEntries(
+        Object.entries(routes).map(([driverId, names]) => [driverId, [...new Set(names)].join('، ')])
+      ));
+    })();
+    return () => { active = false; };
+  }, [entity]);
+
   const normalizedQuery = query.trim().toLowerCase();
   const orderedRecords = entity === 'vehicles' ? [...records].sort(compareTaxiRows) : records;
   const visible = normalizedQuery
     ? orderedRecords.filter(record =>
-        config.fields.some(field => String(record[field.key] ?? '').toLowerCase().includes(normalizedQuery))
+        config.fields.some(field => String(field.key === 'route' && entity === 'drivers' ? (driverRoutes[record.id] ?? record[field.key]) : record[field.key] ?? '').toLowerCase().includes(normalizedQuery))
       )
     : orderedRecords;
 
@@ -153,7 +182,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
                     </td>
                   )}
                   {config.columns.map(column => {
-                    const value = record[column.key];
+                    const value = column.key === 'route' && entity === 'drivers' ? (driverRoutes[record.id] ?? record[column.key]) : record[column.key];
                     return (
                       <td key={column.key} className="border-b border-ink-200 px-2.5 py-[13px] text-right">
                         {column.key === 'status' ? (
