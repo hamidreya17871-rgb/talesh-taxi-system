@@ -1035,3 +1035,261 @@ BEGIN
    WHERE id=p_license_id;
 END;
 $$;
+
+
+-- Storage access follows the same specialty-specific scope as archive/report metadata.
+CREATE POLICY secretariat_specialty_read_archive_files ON storage.objects
+FOR SELECT TO authenticated USING (
+  bucket_id='archive-documents'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_secretariat_expert)
+);
+CREATE POLICY secretariat_specialty_upload_archive_files ON storage.objects
+FOR INSERT TO authenticated WITH CHECK (
+  bucket_id='archive-documents'
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_secretariat_expert)
+);
+CREATE POLICY organization_inspector_read_line_evidence_files ON storage.objects
+FOR SELECT TO authenticated USING (
+  bucket_id='line-report-evidence'
+  AND EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id::text=(storage.foldername(name))[1])
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_read_in_person_case_files ON storage.objects
+FOR SELECT TO authenticated USING (
+  bucket_id='disciplinary-case-documents'
+  AND EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id::text=(storage.foldername(name))[1]
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_upload_in_person_case_files ON storage.objects
+FOR INSERT TO authenticated WITH CHECK (
+  bucket_id='disciplinary-case-documents'
+  AND EXISTS (SELECT 1 FROM public.line_violation_reports r
+    WHERE r.id::text=(storage.foldername(name))[1]
+      AND r.report_source='گزارش حضوری' AND r.status='در حال بررسی')
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_organization_inspector)
+);
+CREATE POLICY organization_inspector_delete_in_person_case_files ON storage.objects
+FOR DELETE TO authenticated USING (
+  bucket_id='disciplinary-case-documents'
+  AND EXISTS (SELECT 1 FROM public.line_violation_report_documents d
+    JOIN public.line_violation_reports r ON r.id=d.report_id
+    WHERE d.file_path=name AND r.report_source='گزارش حضوری'
+      AND r.status='در حال بررسی')
+  AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+    AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+    AND p.is_organization_inspector)
+);
+
+-- A committee flag does not disable a separately assigned organization-inspector role.
+CREATE OR REPLACE FUNCTION public.enforce_line_violation_report_transition()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_role text;
+  v_is_committee boolean;
+  v_is_inspector boolean;
+BEGIN
+  IF OLD.status IS NOT DISTINCT FROM NEW.status THEN
+    RETURN NEW;
+  END IF;
+
+  v_role := public.current_app_role();
+  SELECT coalesce(p.is_disciplinary_committee, false),
+         coalesce(p.is_organization_inspector, false)
+    INTO v_is_committee, v_is_inspector
+  FROM public.profiles p
+  WHERE p.user_id = auth.uid();
+
+  IF OLD.report_source = 'گزارش حضوری'
+     AND NEW.status = 'حذف‌شده'
+     AND (
+       public.is_system_admin()
+       OR (OLD.status = 'در حال بررسی' AND (
+         v_role = 'manager'
+         OR (v_role = 'expert' AND v_is_inspector)
+       ))
+     ) THEN
+    IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
+      RAISE EXCEPTION 'Removal of an in-person report must be attributed to the signed-in reviewer';
+    END IF;
+  ELSIF OLD.status = 'ارسال‌شده'
+     AND NEW.status = 'دریافت توسط بازرس سازمان'
+     AND ((v_role = 'manager') OR (v_role = 'expert' AND (NOT v_is_committee OR v_is_inspector)) OR public.is_system_admin()) THEN
+    IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
+      RAISE EXCEPTION 'Inspector receipt must be attributed to the signed-in reviewer';
+    END IF;
+  ELSIF OLD.status = 'دریافت توسط بازرس سازمان'
+     AND NEW.status = 'در حال بررسی'
+     AND ((v_role = 'manager') OR (v_role = 'expert' AND (NOT v_is_committee OR v_is_inspector)) OR public.is_system_admin()) THEN
+    IF NEW.reviewed_by IS DISTINCT FROM auth.uid() OR NEW.reviewed_at IS NULL THEN
+      RAISE EXCEPTION 'Inspection start must be attributed to the signed-in reviewer';
+    END IF;
+  ELSIF OLD.status = 'در حال بررسی'
+     AND NEW.status IN ('در انتظار تأیید سازش توسط مدیر','در انتظار دستور مدیر برای ارجاع')
+     AND ((v_role = 'manager') OR (v_role = 'expert' AND (NOT v_is_committee OR v_is_inspector)) OR public.is_system_admin()) THEN
+    IF NEW.reviewed_by IS DISTINCT FROM auth.uid()
+       OR NEW.reviewed_at IS NULL
+       OR NEW.settlement_attempted_at IS NULL
+       OR length(trim(coalesce(NEW.settlement_note,''))) < 5 THEN
+      RAISE EXCEPTION 'A documented settlement attempt by the reviewer is required';
+    END IF;
+  ELSIF OLD.status = 'در انتظار تأیید سازش توسط مدیر'
+     AND NEW.status = 'مختومه'
+     AND v_role IN ('manager','admin') THEN
+    IF NEW.settlement_approved_by IS DISTINCT FROM auth.uid()
+       OR NEW.settlement_approved_at IS NULL
+       OR length(trim(coalesce(NEW.settlement_order_note,''))) < 5 THEN
+      RAISE EXCEPTION 'Manager settlement approval and order are required';
+    END IF;
+  ELSIF OLD.status = 'در انتظار دستور مدیر برای ارجاع'
+     AND NEW.status = 'ارجاع به کمیته انضباطی'
+     AND v_role IN ('manager','admin') THEN
+    IF NEW.referral_order_by IS DISTINCT FROM auth.uid()
+       OR NEW.referral_order_at IS NULL
+       OR length(trim(coalesce(NEW.referral_order_note,''))) < 5 THEN
+      RAISE EXCEPTION 'Manager referral order is required';
+    END IF;
+  ELSIF OLD.status = 'ارجاع به کمیته انضباطی'
+     AND NEW.status = 'رأی صادر شد - در انتظار تأیید مدیر'
+     AND (public.is_system_admin() OR (v_role = 'expert' AND v_is_committee)) THEN
+    IF NEW.committee_decided_by IS DISTINCT FROM auth.uid()
+       OR NEW.committee_decided_at IS NULL
+       OR NEW.committee_decision IS NULL THEN
+      RAISE EXCEPTION 'A committee member or system administrator must issue and sign the verdict';
+    END IF;
+  ELSIF OLD.status = 'رأی صادر شد - در انتظار تأیید مدیر'
+     AND NEW.status = 'تأیید نهایی رأی'
+     AND v_role IN ('manager','admin') THEN
+    IF NEW.verdict_approved_by IS DISTINCT FROM auth.uid()
+       OR NEW.verdict_approved_at IS NULL
+       OR length(trim(coalesce(NEW.verdict_order_note,''))) < 5 THEN
+      RAISE EXCEPTION 'Manager verdict approval and execution order are required';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Invalid or unauthorized report status transition: % -> %', OLD.status, NEW.status;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+
+
+-- A committee flag does not disable a separately assigned license-expert role.
+CREATE OR REPLACE FUNCTION public.create_permit_renewal_draft(p_permit_id uuid, p_new_permit_number text, p_subject text, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_permit public.licenses%ROWTYPE;
+  v_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.user_id = auth.uid() AND p.role = 'expert'
+      AND p.is_active AND p.approval_status = 'approved'
+      AND p.is_license_expert
+  ) THEN RAISE EXCEPTION 'license_expert_required'; END IF;
+
+  IF char_length(btrim(coalesce(p_new_permit_number,''))) NOT BETWEEN 1 AND 100
+     OR char_length(btrim(coalesce(p_subject,''))) NOT BETWEEN 1 AND 250
+     OR char_length(btrim(coalesce(p_body,''))) NOT BETWEEN 1 AND 12000
+     OR position('{{NEW_EXPIRY}}' in coalesce(p_body,'')) = 0 THEN
+    RAISE EXCEPTION 'renewal_fields_invalid';
+  END IF;
+
+  SELECT * INTO v_permit FROM public.licenses
+   WHERE id = p_permit_id AND permit_status = 'approved'
+     AND expires_on IS NOT NULL AND driver_id IS NOT NULL
+   FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'approved_permit_required'; END IF;
+  IF v_permit.expires_on > (now() AT TIME ZONE 'Asia/Tehran')::date THEN
+    RAISE EXCEPTION 'permit_not_expired';
+  END IF;
+
+  INSERT INTO public.permit_renewal_letters (
+    permit_id, driver_id, previous_permit_number, previous_expires_on,
+    renewed_permit_number, subject, body, status, created_by
+  ) VALUES (
+    v_permit.id, v_permit.driver_id, v_permit.number, v_permit.expires_on,
+    btrim(p_new_permit_number), btrim(p_subject), btrim(p_body), 'draft', auth.uid()
+  ) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$
+
+
+CREATE OR REPLACE FUNCTION public.list_line_assignment_drivers()
+RETURNS TABLE(id uuid, name text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_role text; v_allowed boolean;
+BEGIN
+  SELECT p.role,
+    (NOT COALESCE(p.is_disciplinary_committee,false)
+      OR COALESCE(p.is_secretariat_expert,false)
+      OR COALESCE(p.is_line_station_expert,false)
+      OR COALESCE(p.is_organization_inspector,false)
+      OR COALESCE(p.is_license_expert,false))
+  INTO v_role,v_allowed
+  FROM public.profiles p
+  WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved';
+  IF auth.uid() IS NULL OR v_role NOT IN ('admin','manager','expert') OR NOT COALESCE(v_allowed,false) THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501';
+  END IF;
+  RETURN QUERY SELECT d.id,d.name FROM public.drivers d
+    WHERE NULLIF(btrim(d.name),'') IS NOT NULL ORDER BY d.name;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.list_line_assignment_records()
+RETURNS TABLE(id uuid, driver_id uuid, line_id uuid, driver_name text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE v_role text; v_allowed boolean;
+BEGIN
+  SELECT p.role,
+    (NOT COALESCE(p.is_disciplinary_committee,false)
+      OR COALESCE(p.is_secretariat_expert,false)
+      OR COALESCE(p.is_line_station_expert,false)
+      OR COALESCE(p.is_organization_inspector,false)
+      OR COALESCE(p.is_license_expert,false))
+  INTO v_role,v_allowed
+  FROM public.profiles p
+  WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved';
+  IF auth.uid() IS NULL OR v_role NOT IN ('admin','manager','expert') OR NOT COALESCE(v_allowed,false) THEN
+    RAISE EXCEPTION 'دسترسی مجاز نیست.' USING ERRCODE='42501';
+  END IF;
+  RETURN QUERY
+    SELECT a.id,a.driver_id,a.line_id,d.name
+    FROM public.driver_line_assignments a
+    JOIN public.drivers d ON d.id=a.driver_id
+    WHERE a.is_active=true ORDER BY d.name;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.list_line_assignment_drivers() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.list_line_assignment_records() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.list_line_assignment_drivers() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.list_line_assignment_records() TO authenticated;
