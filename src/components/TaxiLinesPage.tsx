@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Trash2, Users, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
+import LineInspectorReports from '@/components/LineInspectorReports';
 
 type TaxiLine = { id: string; name: string; code: string | null; description: string | null; is_active: boolean };
 type TaxiStation = { id: string; line_id: string; line_name: string; name: string; address: string | null; description: string | null; display_order: number; is_active: boolean };
@@ -137,6 +138,7 @@ export default function TaxiLinesPage({ profile }: { profile: Profile }) {
   return <section dir="rtl" className="flex flex-col gap-4">
     <header className="panel flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">خطوط و ایستگاه‌های تاکسی</h2><p className="mt-1 text-sm text-ink-600">{canManage ? 'مدیریت کامل خطوط، ایستگاه‌ها و تخصیص رانندگان' : canEditLines ? 'ویرایش خطوط و ایستگاه‌ها و تخصیص رانندگان' : profile.role === 'driver' ? 'خطوط اختصاص‌یافته به حساب راننده' : 'مشاهده اطلاعات عمومی خطوط و ایستگاه‌ها'}</p></div><button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={16}/>بروزرسانی</button></header>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {profile.role === 'driver' && profile.is_line_inspector === true && <LineInspectorReports profile={profile} mode="driver" />}
     {notice && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
     {canEditLines && <>
       {canManage && <form onSubmit={addLine} className="panel grid gap-3 sm:grid-cols-3"><h3 className="font-bold sm:col-span-3">ثبت خط جدید</h3><input required className="field-input" placeholder="نام خط" value={lineName} onChange={e=>setLineName(e.target.value)}/><input className="field-input" placeholder="کد خط (اختیاری)" value={lineCode} onChange={e=>setLineCode(e.target.value)}/><input className="field-input" placeholder="توضیحات" value={lineDescription} onChange={e=>setLineDescription(e.target.value)}/><button className="btn sm:col-span-3" type="submit"><Plus size={16}/>ثبت خط</button></form>}
