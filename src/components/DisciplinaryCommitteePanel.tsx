@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
+import DisciplinaryCommitteeDecision from '@/components/DisciplinaryCommitteeDecision';
 
 type CaseDocument = { id: string; file_path: string; file_name: string; mime_type: string; file_size: number; document_type: string; };
 type CommitteeCase = {
@@ -22,6 +23,9 @@ type CommitteeCase = {
   committee_minutes_draft: string | null;
   committee_verdict_draft: string | null;
   committee_note: string | null;
+  committee_manager_member_name: string | null; committee_manager_opinion: string | null; committee_manager_vote: string | null;
+  committee_council_member_name: string | null; committee_council_opinion: string | null; committee_council_vote: string | null;
+  committee_taxi_member_name: string | null; committee_taxi_opinion: string | null; committee_taxi_vote: string | null;
   created_at: string;
   line_violation_report_documents?: CaseDocument[];
 };
@@ -57,7 +61,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
 
   const load = useCallback(async () => {
     let query = supabase.from('line_violation_reports')
-      .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,created_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
+      .select('id,status,reporter_user_id,reporter_name,reporter_phone,accused_driver_name,taxi_identifier,violation_type,location,occurred_at,description,settlement_note,committee_minutes_draft,committee_verdict_draft,committee_note,created_at,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_manager_user_id,committee_manager_at,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_council_user_id,committee_council_at,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,committee_taxi_user_id,committee_taxi_at,line_violation_report_documents(id,file_path,file_name,mime_type,file_size,document_type)');
     query = profile.role === 'admin'
       ? query.in('status', ['ارجاع به کمیته انضباطی','رأی صادر شد - در انتظار تأیید مدیر','تأیید نهایی رأی'])
       : query.eq('status', 'ارجاع به کمیته انضباطی');
@@ -183,6 +187,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
     if (!decision) { setError('ابتدا نوع رأی را انتخاب کنید.'); return; }
     if (minute.length < 20) { setError('برای صدور رأی، صورت‌جلسه باید حداقل ۲۰ نویسه داشته باشد.'); return; }
     if (verdict.length < 20) { setError('متن پیش‌نویس رأی باید حداقل ۲۰ نویسه داشته باشد.'); return; }
+    if (!item.committee_manager_member_name || !item.committee_manager_opinion || !item.committee_manager_vote || !item.committee_council_member_name || !item.committee_council_opinion || !item.committee_council_vote || !item.committee_taxi_member_name || !item.committee_taxi_opinion || !item.committee_taxi_vote) { setError('برای صدور رأی، نظر و رأی هر سه عضو کمیته باید ثبت شده باشد.'); return; }
     if (!window.confirm('پس از ارسال، رأی برای تأیید نهایی و دستور اجرا به مدیر سازمان می‌رود. ادامه می‌دهید؟')) return;
     setBusyId(item.id); setError(''); setNotice('');
     const { error: updateError } = await supabase.from('line_violation_reports').update({
@@ -240,6 +245,7 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
       <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
       <div className="rounded-lg bg-ink-50 p-3 text-sm"><strong>نتیجه بررسی اولیه و ارجاع مدیر:</strong><p className="mt-1 whitespace-pre-wrap text-ink-600">{item.settlement_note || 'ثبت نشده'}</p></div>
       <ReportActivity reportId={item.id} profile={profile}/>
+      <DisciplinaryCommitteeDecision item={item} profile={profile} onSaved={() => void load()} />
 
       <div className="flex flex-col gap-2 rounded-xl border border-ink-100 p-3">
         <strong className="text-sm">اسناد و مدارک پرونده</strong>
@@ -283,8 +289,8 @@ export default function DisciplinaryCommitteePanel({ profile }: { profile: Profi
         </select>
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-secondary" disabled={busyId === item.id} onClick={() => void saveDraft(item)}><Save size={14}/>{busyId === item.id ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'}</button>
-        {item.status === 'ارجاع به کمیته انضباطی' && <button type="button" className="btn" disabled={busyId === item.id} onClick={() => void issueVerdict(item)}><Gavel size={14}/>{busyId === item.id ? 'در حال ارسال…' : 'ثبت صورت‌جلسه و ارسال رأی برای تأیید مدیر'}</button>}
+        {(profile.is_disciplinary_committee || profile.role === 'admin') && <button type="button" className="btn btn-secondary" disabled={busyId === item.id} onClick={() => void saveDraft(item)}><Save size={14}/>{busyId === item.id ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'}</button>}
+        {item.status === 'ارجاع به کمیته انضباطی' && profile.role !== 'manager' && <button type="button" className="btn" disabled={busyId === item.id} onClick={() => void issueVerdict(item)}><Gavel size={14}/>{busyId === item.id ? 'در حال ارسال…' : 'ثبت صورت‌جلسه و ارسال رأی برای تأیید مدیر'}</button>}
         {profile.role === 'admin' && item.status !== 'ارجاع به کمیته انضباطی' && <p className="text-xs text-ink-500">مدیر کل می‌تواند پیش‌نویس و مدارک این پرونده را در این مرحله نیز بازبینی و ویرایش کند؛ تغییر مرحله از کارتابل دستور مدیر انجام می‌شود.</p>}
       </div>
     </article>)}
