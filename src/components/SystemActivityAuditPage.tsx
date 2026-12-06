@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Search, RefreshCw, ShieldCheck, Archive } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type AuditRow = {
@@ -70,15 +70,16 @@ export default function SystemActivityAuditPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [operation, setOperation] = useState('all');
+  const [showArchive, setShowArchive] = useState(false);
 
   async function load() {
     setLoading(true);
     setError('');
     const { data, error: queryError } = await supabase
-      .from('system_activity_audit')
+      .from(showArchive ? 'system_activity_audit_archive' : 'system_activity_audit')
       .select('id,table_name,record_id,operation,actor_id,actor_name_snapshot,actor_role_snapshot,old_data,new_data,occurred_at')
       .order('occurred_at', { ascending: false })
-      .limit(500);
+      .limit(showArchive ? 500 : 10);
     if (queryError) {
       setError('گزارش عملکرد دریافت نشد. ابتدا migration ثبت سوابق فعالیت باید روی پایگاه داده اجرا شود.');
       setRows([]);
@@ -88,7 +89,7 @@ export default function SystemActivityAuditPage() {
     setLoading(false);
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [showArchive]);
 
   const visible = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('fa');
@@ -110,10 +111,13 @@ export default function SystemActivityAuditPage() {
     <section dir="rtl" className="flex flex-col gap-4">
       <header className="panel flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={20}/>گزارش عملکرد و سوابق اقدامات</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={20}/>گزارش عملکرد و سوابق اقدامات{showArchive ? ' · بایگانی' : ''}</h2>
           <p className="mt-1 text-sm text-ink-600">ویژه مدیرکل سامانه؛ نام کاربر، نقش، نوع عملیات و زمان ثبت</p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={16}/>بروزرسانی</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-secondary" onClick={() => setShowArchive(value => !value)}><Archive size={16}/>{showArchive ? 'نمایش ۱۰ اقدام آخر' : 'مشاهده بایگانی'}</button>
+          <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={16}/>بروزرسانی</button>
+        </div>
       </header>
       <div className="panel grid gap-3 sm:grid-cols-[1fr_180px]">
         <label className="relative">
@@ -149,7 +153,7 @@ export default function SystemActivityAuditPage() {
           </article>
         ))}
       </div>
-      <p className="text-center text-xs text-ink-500">آخرین {visible.length.toLocaleString('fa-IR')} مورد از حداکثر ۵۰۰ رویداد اخیر</p>
+      <p className="text-center text-xs text-ink-500">{showArchive ? `نمایش ${visible.length.toLocaleString('fa-IR')} سابقه از بایگانی (حداکثر ۵۰۰ مورد اخیر)` : 'در این صفحه فقط ۱۰ اقدام آخر نمایش داده می‌شود؛ سوابق قدیمی‌تر به‌صورت خودکار بایگانی می‌شوند.'}</p>
     </section>
   );
 }
