@@ -212,6 +212,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'dashboard',
     'requests',
     'audit',
+    'lines',
     'profile',
     'drivers',
     'licenses',
