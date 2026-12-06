@@ -91,15 +91,15 @@ BEGIN
   END IF;
 
   v_message :=
-    'ابلاغ رأی کمیته انضباطی' || E'\\n'
-    || 'موضوع: ' || v_case.violation_type || E'\\n'
-    || 'شماره تاکسی: ' || v_case.taxi_identifier || E'\\n'
-    || 'نتیجه رأی: ' || coalesce(v_case.committee_decision, 'ثبت نشده') || E'\\n'
-    || 'نظر مدیر سازمان: ' || coalesce(v_case.committee_manager_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_manager_opinion, '') || E'\\n'
-    || 'نظر نماینده شورا: ' || coalesce(v_case.committee_council_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_council_opinion, '') || E'\\n'
-    || 'نظر نماینده تاکسیرانان: ' || coalesce(v_case.committee_taxi_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_taxi_opinion, '') || E'\\n'
+    'ابلاغ رأی کمیته انضباطی' || E'\n'
+    || 'موضوع: ' || v_case.violation_type || E'\n'
+    || 'شماره تاکسی: ' || v_case.taxi_identifier || E'\n'
+    || 'نتیجه رأی: ' || coalesce(v_case.committee_decision, 'ثبت نشده') || E'\n'
+    || 'نظر مدیر سازمان: ' || coalesce(v_case.committee_manager_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_manager_opinion, '') || E'\n'
+    || 'نظر نماینده شورا: ' || coalesce(v_case.committee_council_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_council_opinion, '') || E'\n'
+    || 'نظر نماینده تاکسیرانان: ' || coalesce(v_case.committee_taxi_vote, 'ثبت نشده') || ' - ' || coalesce(v_case.committee_taxi_opinion, '') || E'\n'
     || 'متن رأی: ' || left(coalesce(v_case.committee_verdict_draft, v_case.committee_note, ''), 1400)
-    || E'\\n' || 'برای دریافت نسخه رسمی و پیگیری، به سازمان تاکسیرانی مراجعه کنید.';
+    || E'\n' || 'برای دریافت نسخه رسمی و پیگیری، به سازمان تاکسیرانی مراجعه کنید.';
 
   INSERT INTO public.driver_messages(sender_id, recipient_driver_id, body)
   VALUES (auth.uid(), p_driver_id, v_message);
