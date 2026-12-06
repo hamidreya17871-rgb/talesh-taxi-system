@@ -1293,3 +1293,50 @@ REVOKE ALL ON FUNCTION public.list_line_assignment_drivers() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.list_line_assignment_records() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_line_assignment_drivers() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.list_line_assignment_records() TO authenticated;
+
+
+-- Complete the license-renewal draft flow for license specialists with multiple specialties.
+CREATE OR REPLACE FUNCTION public.create_permit_renewal_draft(p_permit_id uuid, p_new_permit_number text, p_subject text, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_permit public.licenses%ROWTYPE;
+  v_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.user_id = auth.uid() AND p.role = 'expert'
+      AND p.is_active AND p.approval_status = 'approved'
+      AND p.is_license_expert
+  ) THEN RAISE EXCEPTION 'license_expert_required'; END IF;
+
+  IF char_length(btrim(coalesce(p_new_permit_number,''))) NOT BETWEEN 1 AND 100
+     OR char_length(btrim(coalesce(p_subject,''))) NOT BETWEEN 1 AND 250
+     OR char_length(btrim(coalesce(p_body,''))) NOT BETWEEN 1 AND 12000
+     OR position('{{NEW_EXPIRY}}' in coalesce(p_body,'')) = 0 THEN
+    RAISE EXCEPTION 'renewal_fields_invalid';
+  END IF;
+
+  SELECT * INTO v_permit FROM public.licenses
+   WHERE id = p_permit_id AND permit_status = 'approved'
+     AND expires_on IS NOT NULL AND driver_id IS NOT NULL
+   FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'approved_permit_required'; END IF;
+  IF v_permit.expires_on > (now() AT TIME ZONE 'Asia/Tehran')::date THEN
+    RAISE EXCEPTION 'permit_not_expired';
+  END IF;
+
+  INSERT INTO public.permit_renewal_letters (
+    permit_id, driver_id, previous_permit_number, previous_expires_on,
+    renewed_permit_number, subject, body, status, created_by
+  ) VALUES (
+    v_permit.id, v_permit.driver_id, v_permit.number, v_permit.expires_on,
+    btrim(p_new_permit_number), btrim(p_subject), btrim(p_body), 'draft', auth.uid()
+  ) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$
+
