@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Minus, Plus, RotateCcw, X } from 'lucide-react';
 
 type ImageLightboxProps = {
@@ -17,6 +18,12 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const pinchStart = useRef<{ distance: number; scale: number } | null>(null);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -52,7 +59,7 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
     }
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -99,6 +106,7 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
         />
       </div>
       <p className="pb-1 pt-2 text-center text-xs text-white/70">چرخ ماوس یا دکمه‌ها برای زوم · دو بار لمس/کلیک برای بزرگ‌نمایی · کشیدن تصویر برای جابه‌جایی</p>
-    </div>
+    </div>,
+    document.body,
   );
 }
