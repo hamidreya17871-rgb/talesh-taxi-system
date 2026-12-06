@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLink, FileUp, FileX, Pencil } from 'lucide-react';
+import { ExternalLink, FileUp, FileX, Pencil, Printer } from 'lucide-react';
 import LicenseReminderNotice from '@/components/LicenseReminderNotice';
 import LicenseUploadModal from '@/components/LicenseUploadModal';
 import StatusBadge from '@/components/StatusBadge';
@@ -7,6 +7,7 @@ import { LICENSE_FILES_BUCKET, LICENSE_PENDING_STATUS } from '@/lib/driverLicens
 import type { FleetRecord, RecordValue } from '@/lib/fleetConfig';
 import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { printTaxiPermit } from '@/lib/taxiPermitPrint';
 
 type Props = {
   licenses: FleetRecord[];
@@ -99,6 +100,14 @@ export default function DriverLicensesPage({ licenses, driverId, driverName, onN
                 <button type="button" className="btn btn-secondary" onClick={() => setEditingLicense(record)}>
                   <Pencil size={16} />
                   ویرایش
+                </button>
+              )}
+              {record.permit_status === 'approved' && (
+                <button type="button" className="btn" onClick={() => {
+                  if (!printTaxiPermit(record)) onNotify('صفحه چاپ پروانه باز نشد؛ اجازه بازشدن پنجره جدید را بررسی کنید.', 'error');
+                }}>
+                  <Printer size={16} />
+                  چاپ پروانه
                 </button>
               )}
             </div>
