@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ExternalLink, FileUp, FileText, Upload } from 'lucide-react';
 import StatusBadge from '@/components/StatusBadge';
 import type { FleetRecord } from '@/lib/fleetConfig';
@@ -33,7 +33,7 @@ export default function DriverRenewalDocuments({ documents, driverId, driverName
 
   const ownDocuments = documents.filter(item => item.driver_id === driverId);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!driverId) {
       onNotify('پرونده راننده به حساب شما متصل نیست؛ با سازمان تماس بگیرید.', 'error');
