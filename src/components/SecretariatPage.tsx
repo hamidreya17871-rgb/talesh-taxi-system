@@ -70,7 +70,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [showClosedArchive, setShowClosedArchive] = useState(false);
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
-  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee);
+  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert;
 
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
@@ -125,12 +125,13 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function remove(letter: LetterRecord) {
+    if (!isManager) return;
     if (!window.confirm('این نامه از فهرست فعال حذف و به سطل بازیافت منتقل شود؟ نامه، گردش کار و پیوست‌ها تا زمان حذف غیرقابل‌بازگشت حفظ می‌شوند و امکان بازیابی وجود دارد.')) return;
     setBusyId(letter.id);
-    const { error } = await supabase.from('letters').update({ deleted_at: new Date().toISOString(), deleted_by: profile.user_id }).eq('id', letter.id);
+    const { error } = await supabase.rpc('archive_letter_to_recycle_bin', { p_letter_id: letter.id });
     setBusyId(null);
     if (error) {
-      onNotify(ACTION_ERROR, 'error');
+      onNotify(error.message || ACTION_ERROR, 'error');
       return;
     }
     onNotify('نامه به سطل بازیافت منتقل شد؛ سوابق و پیوست‌ها محفوظ‌اند و امکان بازیابی وجود دارد.');
@@ -138,9 +139,10 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   }
 
   async function restore(letter: LetterRecord) {
+    if (!isManager) return;
     if (!window.confirm('این نامه بازیابی و دوباره در فهرست فعال دبیرخانه نمایش داده شود؟')) return;
     setBusyId(letter.id);
-    const { error } = await supabase.from('letters').update({ deleted_at: null, deleted_by: null }).eq('id', letter.id);
+    const { error } = await supabase.rpc('restore_letter_from_recycle_bin', { p_letter_id: letter.id });
     setBusyId(null);
     if (error) {
       onNotify('بازیابی نامه انجام نشد. لطفاً دوباره تلاش کنید.', 'error');
@@ -224,7 +226,6 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <DriverRequestsPanel profile={profile} onNotify={onNotify} />
       <CitizenReportsPanel profile={profile} />
       <LineInspectorReports profile={profile} mode="staff" />
-      {profile.is_disciplinary_committee && <DisciplinaryCommitteePanel profile={profile} />}
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       {profile.role === 'admin' && <OrganizationCirculars profile={profile} onNotify={onNotify} />}
@@ -235,7 +236,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           <p className="mt-1 text-sm text-ink-600">{showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {profile.role !== 'driver' && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
+          {isManager && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
           {profile.role !== 'driver' && !showArchived && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(value => !value); }}>{showClosedArchive ? "بازگشت به مکاتبات فعال" : "بایگانی مکاتبات"}</button>}
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
@@ -475,7 +476,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       ارجاع
                     </button>
                   )}
-                  {showArchived && profile.role !== 'driver' && (
+                  {showArchived && isManager && (
                     <button type="button" className="btn-tiny" disabled={busyId === letter.id} onClick={() => void restore(letter)}>
                       <RotateCcw size={13} />
                       بازیابی نامه
@@ -493,7 +494,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                       حذف نامه ردشده
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive && profile.role !== 'driver' && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
+                  {!showArchived && !showClosedArchive && isManager && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
                       حذف از فهرست
