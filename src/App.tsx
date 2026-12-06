@@ -165,7 +165,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 }
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
-  const [page, setPage] = useState<PageKey>(() => profile.is_disciplinary_committee ? 'disciplinary' : defaultPageForRole());
+  const [page, setPage] = useState<PageKey>(() => defaultPageForRole());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
@@ -175,23 +175,35 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
   const { toast, showToast } = useToast();
 
-  const roleItems = navItemsForRole(profile.role).filter(item =>
-    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) && (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
+  const roleItems = [
+    ...navItemsForRole(profile.role),
+    ...(profile.role === 'expert' && !profile.is_disciplinary_committee
+      ? [{
+          ...navItems.find(item => item.key === 'drivers')!,
+          key: 'requests' as PageKey,
+          label: 'بررسی ثبت‌نام‌های جدید',
+        }]
+      : []),
+  ].filter(item =>
+    (item.key !== 'inspection' || profile.role !== 'expert' || profile.is_organization_inspector === true) &&
+    (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
     profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence',
+    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence', 'requests',
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
+    ...(profile.is_line_station_expert ? ['lines' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
   ]);
   // Keep the primary navigation focused on the five sections requested by the organization.
   // Existing role and specialty permissions still determine which of these sections are available.
   const primaryNavigationKeys = new Set<PageKey>([
     'dashboard',
+    'requests',
     'profile',
     'drivers',
     'licenses',
