@@ -166,8 +166,8 @@ FOR SELECT TO authenticated USING (current_app_role() = 'admin');
 CREATE POLICY system_admin_insert_letters ON public.letters
 FOR INSERT TO authenticated WITH CHECK (current_app_role() = 'admin' AND created_by = auth.uid());
 CREATE POLICY system_admin_update_letters ON public.letters
-FOR UPDATE TO authenticated USING (current_app_role() = 'admin' AND action <> 'signature')
-WITH CHECK (current_app_role() = 'admin' AND action <> 'signature');
+FOR UPDATE TO authenticated USING (current_app_role() = 'admin')
+WITH CHECK (current_app_role() = 'admin');
 
 CREATE POLICY secretariat_specialty_insert_letters ON public.letters
 FOR INSERT TO authenticated WITH CHECK (
@@ -197,8 +197,8 @@ FOR SELECT TO authenticated USING (current_app_role() = 'admin');
 CREATE POLICY system_admin_insert_letter_referrals ON public.letter_referrals
 FOR INSERT TO authenticated WITH CHECK (current_app_role() = 'admin' AND created_by=auth.uid() AND action <> 'signature');
 CREATE POLICY system_admin_update_letter_referrals ON public.letter_referrals
-FOR UPDATE TO authenticated USING (current_app_role() = 'admin')
-WITH CHECK (current_app_role() = 'admin');
+FOR UPDATE TO authenticated USING (current_app_role() = 'admin' AND action <> 'signature')
+WITH CHECK (current_app_role() = 'admin' AND action <> 'signature');
 CREATE POLICY secretariat_specialty_insert_letter_referrals ON public.letter_referrals
 FOR INSERT TO authenticated WITH CHECK (
   created_by=auth.uid() AND private.is_active_staff_user(referred_to)
