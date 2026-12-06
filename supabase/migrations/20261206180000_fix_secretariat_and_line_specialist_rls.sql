@@ -1454,3 +1454,19 @@ REVOKE ALL ON FUNCTION public.archive_letter_to_recycle_bin(uuid) FROM PUBLIC, a
 REVOKE ALL ON FUNCTION public.restore_letter_from_recycle_bin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.archive_letter_to_recycle_bin(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.restore_letter_from_recycle_bin(uuid) TO authenticated;
+
+
+-- Experts cannot inspect the audit trail of recycled letters; manager/admin retain full access.
+DROP POLICY IF EXISTS staff_read_letter_audit_log ON public.letter_audit_log;
+CREATE POLICY staff_read_letter_audit_log ON public.letter_audit_log
+FOR SELECT TO authenticated USING (
+  current_app_role()='manager'
+  OR (
+    EXISTS (SELECT 1 FROM public.letters l
+      WHERE l.id=letter_audit_log.letter_id AND l.deleted_at IS NULL)
+    AND current_app_role()='expert'
+    AND EXISTS (SELECT 1 FROM public.profiles p
+      WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
+        AND NOT COALESCE(p.is_disciplinary_committee,false))
+  )
+);
