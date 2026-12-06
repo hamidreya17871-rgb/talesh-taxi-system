@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { FileText, Paperclip, RefreshCw, Send, Download } from 'lucide-react';
+import { FileText, Paperclip, RefreshCw, Send, Download, Trash2, RotateCcw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { callStaffApi } from '@/lib/staffApi';
 import { printLetter } from '@/lib/letterhead';
@@ -28,6 +28,7 @@ type RequestRow = {
   referred_to: string | null;
   referred_at: string | null;
   response_letter_id: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
   driver?: { name: string } | { name: string }[] | null;
@@ -56,6 +57,8 @@ function formatDate(value: string) {
 
 export default function DriverRequestsPanel({ profile, onNotify }: Props) {
   const isStaff = profile.role === 'manager' || profile.role === 'expert' || profile.role === 'admin';
+  const canManageRequests = profile.role === 'manager' || profile.role === 'admin';
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
   const [rows, setRows] = useState<RequestRow[] | null>(null);
   const [requestKind, setRequestKind] = useState<'letter' | 'request'>('request');
   const [subject, setSubject] = useState('');
@@ -73,8 +76,11 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
 
   const load = useCallback(async () => {
     setError('');
-    const query = supabase.from('driver_requests').select('id, request_no, request_kind, user_id, driver_id, subject, body, status, response, referred_to, referred_at, response_letter_id, created_at, updated_at, driver:drivers(name)').order('created_at', { ascending: false });
-    const result = await query;
+    const baseQuery = supabase.from('driver_requests').select('id, request_no, request_kind, user_id, driver_id, subject, body, status, response, referred_to, referred_at, response_letter_id, deleted_at, created_at, updated_at, driver:drivers(name)');
+    const filteredQuery = canManageRequests && showRecycleBin
+      ? baseQuery.not('deleted_at', 'is', null)
+      : baseQuery.is('deleted_at', null);
+    const result = await filteredQuery.order('created_at', { ascending: false });
     if (result.error || !Array.isArray(result.data)) {
       setError('درخواست‌ها دریافت نشدند؛ پس از اجرای به‌روزرسانی پایگاه داده دوباره تلاش کنید.');
       setRows(null);
@@ -90,7 +96,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
       return { ...row, attachments: filesWithUrls };
     }));
     setRows(hydrated);
-  }, []);
+  }, [canManageRequests, showRecycleBin]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -159,6 +165,28 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
         onNotify(cause instanceof Error ? cause.message : 'ثبت درخواست انجام نشد.', 'error');
       }
     } finally { setBusy(false); }
+  }
+
+  async function archiveRequest(row: RequestRow) {
+    if (!canManageRequests) return;
+    if (!window.confirm(`درخواست «${row.subject}» به سطل بازیافت منتقل شود؟ متن و پیوست‌ها حفظ می‌شوند و امکان بازیابی وجود دارد.`)) return;
+    setBusyId(row.id);
+    const { error: rpcError } = await supabase.rpc('archive_driver_request_to_recycle_bin', { p_request_id: row.id });
+    setBusyId(null);
+    if (rpcError) { onNotify(rpcError.message || 'انتقال درخواست به سطل بازیافت انجام نشد.', 'error'); return; }
+    onNotify('درخواست به سطل بازیافت منتقل شد؛ سوابق و پیوست‌ها حفظ شدند.');
+    void load();
+  }
+
+  async function restoreRequest(row: RequestRow) {
+    if (!canManageRequests) return;
+    if (!window.confirm(`درخواست «${row.subject}» بازیابی شود؟`)) return;
+    setBusyId(row.id);
+    const { error: rpcError } = await supabase.rpc('restore_driver_request_from_recycle_bin', { p_request_id: row.id });
+    setBusyId(null);
+    if (rpcError) { onNotify(rpcError.message || 'بازیابی درخواست انجام نشد.', 'error'); return; }
+    onNotify('درخواست بازیابی شد.');
+    void load();
   }
 
   async function assignLetter(row: RequestRow) {
@@ -232,7 +260,10 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
           <h3 className="font-bold">{isStaff ? 'مکاتبات و درخواست‌های رانندگان' : 'ارسال نامه و درخواست به سازمان'}</h3>
           <p className="mt-1 text-sm text-ink-600">{isStaff ? 'نامه‌ها و درخواست‌های ثبت‌شده رانندگان برای بررسی و پاسخ دبیرخانه.' : 'نامه یا درخواست خود را برای دبیرخانه بفرستید، پیوست اضافه کنید و پاسخ سازمان را پیگیری کنید.'}</p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={15}/>به‌روزرسانی</button>
+        <div className="flex flex-wrap gap-2">
+          {canManageRequests && <button type="button" className="btn btn-secondary" onClick={() => setShowRecycleBin(value => !value)}>{showRecycleBin ? 'بازگشت به فهرست فعال' : 'سطل بازیافت درخواست‌ها'}</button>}
+          <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={15}/>به‌روزرسانی</button>
+        </div>
       </header>
 
       {!isStaff && (
@@ -253,7 +284,7 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
 
       {error && <div className="panel text-sm text-error-600">{error}</div>}
       {rows === null && !error && <p className="py-8 text-center text-sm text-ink-500">در حال دریافت درخواست‌ها…</p>}
-      {rows && rows.length === 0 && <div className="panel text-center text-sm text-ink-500">{isStaff ? 'درخواستی ثبت نشده است.' : 'هنوز درخواستی ثبت نکرده‌اید.'}</div>}
+      {rows && rows.length === 0 && <div className="panel text-center text-sm text-ink-500">{showRecycleBin ? 'درخواست حذف‌شده‌ای در سطل بازیافت وجود ندارد.' : isStaff ? 'درخواستی ثبت نشده است.' : 'هنوز درخواستی ثبت نکرده‌اید.'}</div>}
 
       {visibleRows.map(row => (
         <article key={row.id} className="panel flex flex-col gap-3">
@@ -264,6 +295,11 @@ export default function DriverRequestsPanel({ profile, onNotify }: Props) {
           <p className="whitespace-pre-wrap text-sm leading-7">{row.body}</p>
           {row.attachments && row.attachments.length > 0 && <div className="flex flex-col gap-2"><p className="text-xs font-bold">پیوست‌ها</p>{row.attachments.map(file => <div key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-ink-100 p-2 text-xs"><span className="flex items-center gap-2"><FileText size={14}/>{file.file_name}</span>{file.url ? <a className="btn-tiny" href={file.url} target="_blank" rel="noreferrer"><Download size={13}/>مشاهده فایل</a> : <span>فایل در دسترس نیست</span>}</div>)}</div>}
           {row.response && <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-3"><p className="mb-1 text-xs font-bold text-brand-800">{row.request_kind === 'letter' ? 'متن پاسخ رسمی سازمان' : 'پاسخ سازمان'}</p><p className="whitespace-pre-wrap text-sm leading-7">{row.response}</p></div>}
+          {canManageRequests && <div className="flex justify-end border-t border-ink-100 pt-2">
+            {showRecycleBin
+              ? <button type="button" className="btn-tiny" disabled={busyId === row.id} onClick={() => void restoreRequest(row)}><RotateCcw size={13}/>بازیابی درخواست</button>
+              : <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === row.id} onClick={() => void archiveRequest(row)}><Trash2 size={13}/>انتقال به سطل بازیافت</button>}
+          </div>}
           {!isStaff && row.request_kind === 'letter' && row.response_letter_id && row.status === 'answered' && (
             <button type="button" className="btn self-start" disabled={busyId === row.id} onClick={() => void printOfficialResponse(row)}>
               <FileText size={15}/>چاپ و دریافت نامه رسمی امضاشده مدیر
