@@ -5,6 +5,7 @@ import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
 import DisciplinaryCommitteeDecision from '@/components/DisciplinaryCommitteeDecision';
+import DisciplinaryCaseAdminActions from '@/components/DisciplinaryCaseAdminActions';
 
 type PendingCase = {
   id: string;
@@ -51,6 +52,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
     const { data, error: queryError } = await supabase
       .from('line_violation_reports')
       .select('id,reporter_user_id,status,taxi_identifier,violation_type,reporter_name,accused_driver_name,description,settlement_note,committee_decision,committee_note,committee_decided_at,accused_driver_id,driver_notified_at,committee_verdict_draft,committee_minutes_draft,location,committee_manager_member_name,committee_manager_opinion,committee_manager_vote,committee_council_member_name,committee_council_opinion,committee_council_vote,committee_taxi_member_name,committee_taxi_opinion,committee_taxi_vote,driver_notified_by,verdict_order_note')
+      .is('deleted_at', null)
       .in('status', [...PENDING, 'تأیید نهایی رأی'])
       .order('created_at', { ascending: true });
     const { data: driverRows, error: driverError } = await supabase.from('drivers').select('id,name').order('name');
@@ -156,6 +158,7 @@ export default function DisciplinaryManagerApprovalPanel({ profile }: { profile:
                 {item.committee_decided_at && <p className="mt-1 text-xs text-ink-500">زمان صدور رأی: {new Date(item.committee_decided_at).toLocaleString('fa-IR')}</p>}
               </div>
             )}
+            <DisciplinaryCaseAdminActions reportId={item.id} onDeleted={() => void load()} />
             <ReportActivity reportId={item.id} profile={profile} />
             <DisciplinaryCommitteeDecision item={item} profile={profile} onSaved={() => void load()} />
             {item.status !== 'تأیید نهایی رأی' && <label className="flex flex-col gap-1 text-xs text-ink-600">متن دستور / مبنای تأیید مدیر
