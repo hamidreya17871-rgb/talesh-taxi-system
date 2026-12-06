@@ -193,7 +193,10 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     (item.key !== 'disciplinary' || profile.role === 'admin' || profile.role === 'manager' || profile.is_disciplinary_committee === true)
   );
   const hasSpecialty = profile.role === 'expert' && (
-    profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert
+    profile.is_organization_inspector ||
+    profile.is_license_expert ||
+    profile.is_secretariat_expert ||
+    profile.is_line_station_expert
   );
   const specialistKeys = new Set<PageKey>([
     'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence', 'requests',
