@@ -15,7 +15,7 @@ WITH CHECK (created_by = auth.uid() AND (
 
 DROP POLICY IF EXISTS staff_select_letters ON public.letters;
 CREATE POLICY staff_select_letters ON public.letters FOR SELECT TO authenticated
-USING (current_app_role() = 'manager' OR (
+USING (current_app_role() = 'manager' OR (deleted_at IS NULL AND
   current_app_role() = 'expert' AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
@@ -26,14 +26,14 @@ USING (current_app_role() = 'manager' OR (
 DROP POLICY IF EXISTS staff_update_letters ON public.letters;
 CREATE POLICY staff_update_letters ON public.letters FOR UPDATE TO authenticated
 USING (current_app_role() = 'manager' OR (
-  current_app_role() = 'expert' AND EXISTS (
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
       AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
   )
 ))
 WITH CHECK (current_app_role() = 'manager' OR (
-  current_app_role() = 'expert' AND EXISTS (
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
       AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
@@ -44,7 +44,7 @@ DROP POLICY IF EXISTS staff_insert_letter_referrals ON public.letter_referrals;
 CREATE POLICY staff_insert_letter_referrals ON public.letter_referrals FOR INSERT TO authenticated
 WITH CHECK (created_by = auth.uid() AND private.is_active_staff_user(referred_to) AND (
   current_app_role() = 'manager'
-  OR (current_app_role() = 'expert' AND EXISTS (
+  OR (deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
       AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
@@ -54,7 +54,7 @@ WITH CHECK (created_by = auth.uid() AND private.is_active_staff_user(referred_to
 DROP POLICY IF EXISTS staff_select_letter_referrals ON public.letter_referrals;
 CREATE POLICY staff_select_letter_referrals ON public.letter_referrals FOR SELECT TO authenticated
 USING (current_app_role() = 'manager' OR (
-  current_app_role() = 'expert' AND EXISTS (
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_referrals.letter_id AND l.deleted_at IS NULL) AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
       AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
@@ -66,7 +66,7 @@ CREATE POLICY letter_attachments_staff_insert ON public.letter_attachments FOR I
 WITH CHECK (created_by = auth.uid()
   AND EXISTS (SELECT 1 FROM public.letters l WHERE l.id = letter_attachments.letter_id)
   AND (current_app_role() = 'manager' OR (
-    current_app_role() = 'expert' AND EXISTS (
+    deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (
       SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
         AND p.is_active AND p.approval_status = 'approved'
         AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
@@ -77,7 +77,7 @@ WITH CHECK (created_by = auth.uid()
 DROP POLICY IF EXISTS letter_attachments_staff_select ON public.letter_attachments;
 CREATE POLICY letter_attachments_staff_select ON public.letter_attachments FOR SELECT TO authenticated
 USING (current_app_role() = 'manager' OR (
-  current_app_role() = 'expert' AND EXISTS (
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_attachments.letter_id AND l.deleted_at IS NULL) AND EXISTS (
     SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
       AND p.is_active AND p.approval_status = 'approved'
       AND (p.is_secretariat_expert OR NOT COALESCE(p.is_disciplinary_committee,false))
@@ -88,14 +88,19 @@ DROP POLICY IF EXISTS letter_workflow_events_read ON public.letter_workflow_even
 CREATE POLICY letter_workflow_events_read ON public.letter_workflow_events FOR SELECT TO authenticated
 USING (
   current_app_role() = 'manager'
-  OR actor_id = auth.uid()
-  OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = auth.uid()
-    AND p.role = 'expert' AND p.is_active AND p.approval_status = 'approved'
-    AND p.is_secretariat_expert)
-  OR EXISTS (SELECT 1 FROM public.letter_referrals r WHERE r.id = letter_workflow_events.referral_id
-    AND (r.referred_to = auth.uid() OR r.created_by = auth.uid()))
-  OR EXISTS (SELECT 1 FROM public.letter_referrals r WHERE r.letter_id = letter_workflow_events.letter_id
-    AND (r.referred_to = auth.uid() OR r.created_by = auth.uid()))
+  OR (
+    EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_workflow_events.letter_id AND l.deleted_at IS NULL)
+    AND (
+      actor_id = auth.uid()
+      OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid()
+        AND p.role='expert' AND p.is_active AND p.approval_status='approved'
+        AND p.is_secretariat_expert)
+      OR EXISTS (SELECT 1 FROM public.letter_referrals r WHERE r.id=letter_workflow_events.referral_id
+        AND (r.referred_to=auth.uid() OR r.created_by=auth.uid()))
+      OR EXISTS (SELECT 1 FROM public.letter_referrals r WHERE r.letter_id=letter_workflow_events.letter_id
+        AND (r.referred_to=auth.uid() OR r.created_by=auth.uid()))
+    )
+  )
 );
 
 -- Keep station specialists operational even if they also serve on the committee.
@@ -177,17 +182,17 @@ FOR INSERT TO authenticated WITH CHECK (
 );
 CREATE POLICY secretariat_specialty_read_letters ON public.letters
 FOR SELECT TO authenticated USING (
-  current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 );
 CREATE POLICY secretariat_specialty_update_letters ON public.letters
 FOR UPDATE TO authenticated USING (
-  current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 ) WITH CHECK (
-  current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  deleted_at IS NULL AND current_app_role() = 'expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 );
@@ -208,7 +213,8 @@ FOR INSERT TO authenticated WITH CHECK (
 );
 CREATE POLICY secretariat_specialty_read_letter_referrals ON public.letter_referrals
 FOR SELECT TO authenticated USING (
-  current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_referrals.letter_id AND l.deleted_at IS NULL)
+  AND current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 );
@@ -219,7 +225,8 @@ CREATE POLICY system_admin_read_letter_workflow_events ON public.letter_workflow
 FOR SELECT TO authenticated USING (current_app_role()='admin');
 CREATE POLICY secretariat_specialty_read_letter_workflow_events ON public.letter_workflow_events
 FOR SELECT TO authenticated USING (
-  current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_workflow_events.letter_id AND l.deleted_at IS NULL)
+  AND current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 );
@@ -230,7 +237,8 @@ CREATE POLICY system_admin_insert_letter_attachments ON public.letter_attachment
 FOR INSERT TO authenticated WITH CHECK (current_app_role()='admin' AND created_by=auth.uid());
 CREATE POLICY secretariat_specialty_read_letter_attachments ON public.letter_attachments
 FOR SELECT TO authenticated USING (
-  current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
+  EXISTS (SELECT 1 FROM public.letters l WHERE l.id=letter_attachments.letter_id AND l.deleted_at IS NULL)
+  AND current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
       AND p.is_secretariat_expert)
 );
