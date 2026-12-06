@@ -253,17 +253,17 @@ FOR SELECT TO authenticated USING (
 
 -- Staff lists used by the archive need driver and vehicle labels. Secretariat
 -- experts may read those records; line specialists get names only via RPC below.
-CREATE POLICY secretariat_specialty_read_drivers ON public.drivers
+CREATE POLICY operational_specialty_read_drivers ON public.drivers
 FOR SELECT TO authenticated USING (
   current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
-      AND p.is_secretariat_expert)
+      AND (p.is_secretariat_expert OR p.is_organization_inspector OR p.is_license_expert))
 );
-CREATE POLICY secretariat_specialty_read_vehicles ON public.vehicles
+CREATE POLICY operational_specialty_read_vehicles ON public.vehicles
 FOR SELECT TO authenticated USING (
   current_app_role()='expert' AND EXISTS (SELECT 1 FROM public.profiles p
     WHERE p.user_id=auth.uid() AND p.is_active AND p.approval_status='approved'
-      AND p.is_secretariat_expert)
+      AND (p.is_secretariat_expert OR p.is_organization_inspector OR p.is_license_expert))
 );
 
 CREATE POLICY secretariat_specialty_read_archive_documents ON public.archive_documents
