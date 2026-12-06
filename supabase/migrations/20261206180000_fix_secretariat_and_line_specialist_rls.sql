@@ -577,7 +577,7 @@ BEGIN
   VALUES(p_expert_id,'driver_letter_referral','نامه راننده جهت بررسی ارجاع شد',
     'نامه شماره پیگیری '||v_request.request_no||' با موضوع «'||v_request.subject||'» برای بررسی به شما ارجاع شد.');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.complete_letter_referral(p_referral_id uuid)
@@ -671,7 +671,7 @@ BEGIN
       'بررسی کارشناسی تکمیل شد؛ جهت تأیید و امضای مدیر ارجاع شد.', auth.uid());
   END IF;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_letter_referral(p_letter_id uuid, p_referred_to uuid, p_action text, p_note text DEFAULT NULL::text)
@@ -779,7 +779,7 @@ BEGIN
 
   RETURN v_referral_id;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.submit_outgoing_letter_to_manager(p_letter_id uuid)
@@ -898,7 +898,7 @@ BEGIN
 
   RETURN v_referral_id;
 END;
-$function$
+$function$;
 
 
 
@@ -1188,7 +1188,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$function$
+$function$;
 
 
 -- A committee flag does not disable a separately assigned license-expert role.
@@ -1234,7 +1234,7 @@ BEGIN
   ) RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.list_line_assignment_drivers()
@@ -1340,5 +1340,5 @@ BEGIN
   ) RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$function$
+$function$;
 
