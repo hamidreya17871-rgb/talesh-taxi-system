@@ -227,7 +227,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     (!hasSpecialty || specialistKeys.has(item.key))
   );
   const mobileKeys: PageKey[] = items.map(item => item.key);
-  const pageLabel = page === 'news' ? 'اخبار' : navItems.find(item => item.key === page)?.label ?? '';
+  const pageLabel = page === 'news' ? 'اخبار' : page === 'correspondence' && profile.role !== 'driver' ? 'دبیرخانه' : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
   async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
@@ -444,7 +444,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
     if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'archive') return <ArchivePage profile={profile} onNotify={showToast} />;
-    if (page === 'correspondence') return <CorrespondencePage profile={profile} drivers={data.drivers} onNotify={showToast} />;
+    if (page === 'correspondence') return profile.role === 'driver' ? <CorrespondencePage profile={profile} drivers={data.drivers} onNotify={showToast} /> : <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'messages') {
       return <NotificationsPage
         profile={profile}
