@@ -214,7 +214,7 @@ export function openLetterPrintWindow(html: string): boolean {
       TaleshNativePrint?: { print: (paperSize: string) => void };
     }).TaleshNativePrint;
     if (nativePrint?.print) {
-      const pageSize = /@page\\s*\\{\\s*size:\\s*A5/i.test(html) ? 'A5' : 'A4';
+      const pageSize = /@page\s*\{\s*size:\s*A5/i.test(html) ? 'A5' : 'A4';
       nativePrint.print(pageSize);
       return;
     }
