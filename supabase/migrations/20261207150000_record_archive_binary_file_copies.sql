@@ -149,3 +149,61 @@ FOR EACH ROW EXECUTE FUNCTION private.enqueue_record_archive_snapshot_files();
 -- Queue independent copies for snapshots created by the earlier migration.
 SELECT private.enqueue_record_archive_file_copies(id)
 FROM public.record_archive_snapshots;
+
+
+-- Invoke the worker automatically every minute; Vault keeps the shared secret encrypted.
+CREATE EXTENSION IF NOT EXISTS pg_net;
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+DO $vault$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM vault.decrypted_secrets WHERE name = 'record_archive_project_url') THEN
+    PERFORM vault.create_secret('https://xrhzsafezpwdztjytkob.supabase.co', 'record_archive_project_url', 'URL for the internal record archive worker');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM vault.decrypted_secrets WHERE name = 'record_archive_worker_secret') THEN
+    PERFORM vault.create_secret(gen_random_uuid()::text || gen_random_uuid()::text, 'record_archive_worker_secret', 'Private shared secret for the scheduled record archive worker');
+  END IF;
+END;
+$vault$;
+
+CREATE OR REPLACE FUNCTION public.verify_record_archive_worker_secret(p_secret text)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT p_secret IS NOT NULL AND EXISTS (
+    SELECT 1 FROM vault.decrypted_secrets
+    WHERE name = 'record_archive_worker_secret'
+      AND decrypted_secret = p_secret
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.verify_record_archive_worker_secret(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_record_archive_worker_secret(text) TO service_role;
+
+DO $cron$
+DECLARE
+  v_job_id bigint;
+BEGIN
+  SELECT jobid INTO v_job_id FROM cron.job WHERE jobname = 'record-archive-file-copy-worker';
+  IF v_job_id IS NOT NULL THEN
+    PERFORM cron.unschedule(v_job_id);
+  END IF;
+  PERFORM cron.schedule(
+    'record-archive-file-copy-worker',
+    '* * * * *',
+    $command$
+      SELECT net.http_post(
+        url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'record_archive_project_url')
+          || '/functions/v1/archive-record-files',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'x-archive-worker-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'record_archive_worker_secret')
+        ),
+        body := jsonb_build_object('source', 'scheduled-worker'),
+        timeout_milliseconds := 5000
+      );
+    $command$
+  );
+END;
+$cron$;
