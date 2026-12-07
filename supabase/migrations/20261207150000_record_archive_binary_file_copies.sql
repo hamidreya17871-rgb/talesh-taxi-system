@@ -207,3 +207,89 @@ BEGIN
   );
 END;
 $cron$;
+
+
+-- Organization circulars are finalized when the system administrator publishes them.
+CREATE OR REPLACE FUNCTION private.archive_organization_circular()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  INSERT INTO public.record_archive_snapshots (
+    source_table, source_record_id, snapshot_version, final_status,
+    record_snapshot, related_files_snapshot, archived_by
+  ) VALUES (
+    'organization_circulars',
+    NEW.id::text,
+    1,
+    'ثبت‌شده',
+    to_jsonb(NEW),
+    jsonb_build_array(jsonb_build_object(
+      'bucket_id', 'organization-circulars',
+      'storage_path', NEW.file_path,
+      'file_name', NEW.file_name,
+      'mime_type', NULL,
+      'file_size', NULL
+    )),
+    NEW.uploaded_by
+  )
+  ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.archive_organization_circular() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS archive_organization_circular_after_insert ON public.organization_circulars;
+CREATE TRIGGER archive_organization_circular_after_insert
+AFTER INSERT ON public.organization_circulars
+FOR EACH ROW EXECUTE FUNCTION private.archive_organization_circular();
+
+CREATE OR REPLACE FUNCTION private.enqueue_circular_archive_file_copy()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_circular_id uuid;
+BEGIN
+  IF NEW.source_table <> 'organization_circulars' THEN RETURN NEW; END IF;
+  v_circular_id := (NEW.source_record_id)::uuid;
+  INSERT INTO public.record_archive_file_copies (
+    snapshot_id, source_bucket_id, source_path, archive_path, file_name, mime_type, file_size
+  )
+  SELECT NEW.id, 'organization-circulars', c.file_path,
+    NEW.id::text || '/' || md5('organization-circulars:' || c.file_path) || '/' || COALESCE(NULLIF(regexp_replace(c.file_path, '^.*/', ''), ''), 'circular-file'),
+    c.file_name, 'application/octet-stream', NULL
+  FROM public.organization_circulars c
+  WHERE c.id = v_circular_id
+  ON CONFLICT (snapshot_id, source_bucket_id, source_path) DO NOTHING;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.enqueue_circular_archive_file_copy() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS enqueue_circular_archive_file_copy ON public.record_archive_snapshots;
+CREATE TRIGGER enqueue_circular_archive_file_copy
+AFTER INSERT ON public.record_archive_snapshots
+FOR EACH ROW EXECUTE FUNCTION private.enqueue_circular_archive_file_copy();
+
+-- Backfill circulars created before the archive migration.
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'organization_circulars', c.id::text, 1, 'ثبت‌شده', to_jsonb(c),
+  jsonb_build_array(jsonb_build_object(
+    'bucket_id', 'organization-circulars',
+    'storage_path', c.file_path,
+    'file_name', c.file_name,
+    'mime_type', NULL,
+    'file_size', NULL
+  )),
+  c.uploaded_by
+FROM public.organization_circulars c
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
