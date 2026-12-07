@@ -284,7 +284,7 @@ export default function UsersPage({ onNotify }: Props) {
             <tbody>
               {visibleUsers.map(user => (
                 <tr key={user.user_id} className="hover:bg-ink-50/60">
-                  <td className="border-b border-ink-200 px-3 py-3"><div className="flex items-center gap-2"><ProfileAvatar userId={user.user_id} name={user.full_name} size={34} /><span>{user.full_name}</span></div></td>
+                  <td className="border-b border-ink-200 px-3 py-3"><div className="flex items-center gap-2"><ProfileAvatar userId={user.user_id} name={user.full_name} size={34} zoomable /><span>{user.full_name}</span></div></td>
                   <td dir="ltr" className="border-b border-ink-200 px-3 py-3 text-right">{user.phone ?? '—'}</td>
                   <td className="border-b border-ink-200 px-3 py-3">{ROLE_LABELS[user.role]}</td>
                   <td className="border-b border-ink-200 px-3 py-3">{user.is_active ? 'فعال' : 'غیرفعال'}</td>
