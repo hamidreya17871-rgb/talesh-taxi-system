@@ -119,7 +119,7 @@ BEGIN
     SELECT v_snapshot.id, 'archive-documents', d.source_path,
       v_snapshot.id::text || '/' || md5('archive-documents:' || d.source_path) || '/' || COALESCE(NULLIF(regexp_replace(d.source_path, '^.*/', ''), ''), 'archive-document'),
       COALESCE(NULLIF(v_snapshot.record_snapshot ->> 'file_name',''), NULLIF(regexp_replace(d.source_path, '^.*/', ''), ''), 'سند بایگانی'),
-      NULLIF(v_snapshot.record_snapshot ->> 'mime_type','application/octet-stream'),
+      COALESCE(NULLIF(v_snapshot.record_snapshot ->> 'mime_type',''), 'application/octet-stream'),
       NULL
     FROM (SELECT NULLIF(v_snapshot.record_snapshot ->> 'file_path','') AS source_path) d
     WHERE d.source_path IS NOT NULL
