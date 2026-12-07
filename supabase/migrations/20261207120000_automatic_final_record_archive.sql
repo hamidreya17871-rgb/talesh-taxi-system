@@ -69,6 +69,15 @@ BEGIN
     WHEN 'licenses' THEN
       v_status := COALESCE(v_row ->> 'permit_status', '');
       v_final := v_status IN ('approved','rejected','voided');
+      IF v_final AND NULLIF(v_row ->> 'file_path','') IS NOT NULL THEN
+        v_files := jsonb_build_array(jsonb_build_object(
+          'bucket_id','driver-licenses',
+          'storage_path',v_row ->> 'file_path',
+          'file_name',NULL,
+          'mime_type',NULL,
+          'file_size',NULL
+        ));
+      END IF;
     WHEN 'line_violation_reports' THEN
       v_status := COALESCE(v_row ->> 'status', '');
       v_final := v_status IN ('سازش انجام شد','تأیید نهایی رأی','مختومه');
