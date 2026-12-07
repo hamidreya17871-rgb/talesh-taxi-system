@@ -294,7 +294,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
 
       <div className="flex items-center gap-2 md:max-w-[420px]">
         <Search size={16} className="text-ink-500" />
-        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder={archiveMode === 'completed' ? 'جست‌وجوی بخش، شماره پرونده یا وضعیت' : 'جست‌وجوی عنوان، نام فایل یا صاحب پرونده'} />
+        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder={archiveMode === 'completed' ? 'جست‌وجو با شماره نامه، شماره پرونده، موضوع یا وضعیت' : 'جست‌وجوی عنوان، نام فایل یا صاحب پرونده'} />
       </div>
 
       {archiveMode === 'completed' ? (
@@ -310,7 +310,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-bold">{({letters:'دبیرخانه',leave_requests:'مرخصی',licenses:'پروانه‌ها',line_violation_reports:'بازرسی و کمیته انضباطی',driver_requests:'درخواست‌های رانندگان',permit_renewal_letters:'نامه تمدید پروانه'} as Record<string,string>)[item.source_table] ?? item.source_table}</p>
-                  <p className="mt-1 text-xs text-ink-600">شناسه: {item.source_record_id} · وضعیت نهایی: {item.final_status} · نسخه {item.snapshot_version} · {formatPersianDate(item.archived_at)}</p>
+                  <p className="mt-1 text-xs text-ink-600">{item.source_table === 'letters' && item.record_snapshot.letter_no != null ? `شماره نامه: ${item.record_snapshot.letter_no} · ` : ''}شناسه پرونده: {item.source_record_id} · وضعیت نهایی: {item.final_status} · نسخه {item.snapshot_version} · {formatPersianDate(item.archived_at)}</p>
                 </div>
                 <button type="button" className="btn-tiny" onClick={() => {
                   const next = expandedSnapshot === item.id ? null : item.id;
