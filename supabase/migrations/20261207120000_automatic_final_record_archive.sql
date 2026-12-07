@@ -130,3 +130,88 @@ BEGIN
   END LOOP;
 END;
 $block$;
+
+
+-- Backfill records that were already finalized before this migration.
+-- Existing source rows and storage objects remain untouched.
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'letters', l.id::text, 1, l.status, to_jsonb(l), '[]'::jsonb,
+  COALESCE(l.manager_signed_by, l.signed_by, l.created_by)
+FROM public.letters l
+WHERE l.status = 'مختومه'
+   OR (l.direction = 'outgoing'
+       AND l.manager_signed_at IS NOT NULL
+       AND l.sent_at IS NOT NULL
+       AND l.status IN ('صادر شده','در انتظار پاسخ'))
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'leave_requests', r.id::text, 1, r.status, to_jsonb(r), '[]'::jsonb, r.reviewed_by
+FROM public.leave_requests r
+WHERE r.status IN ('approved','rejected')
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'licenses', l.id::text, 1, l.permit_status, to_jsonb(l),
+  CASE WHEN NULLIF(l.file_path,'') IS NULL THEN '[]'::jsonb
+       ELSE jsonb_build_array(jsonb_build_object(
+         'bucket_id','driver-licenses','storage_path',l.file_path,
+         'file_name',NULL,'mime_type',NULL,'file_size',NULL
+       )) END,
+  COALESCE(l.approved_by, l.rejected_by, l.voided_by, l.issued_by)
+FROM public.licenses l
+WHERE l.permit_status IN ('approved','rejected','voided')
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'line_violation_reports', r.id::text, 1, r.status, to_jsonb(r),
+  COALESCE((
+    SELECT jsonb_agg(to_jsonb(d) ORDER BY d.created_at)
+    FROM public.line_violation_report_documents d WHERE d.report_id = r.id
+  ), '[]'::jsonb),
+  COALESCE(r.verdict_approved_by, r.committee_decided_by, r.settlement_approved_by, r.reviewed_by)
+FROM public.line_violation_reports r
+WHERE r.status IN ('سازش انجام شد','تأیید نهایی رأی','مختومه')
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'driver_requests', r.id::text, 1, r.status, to_jsonb(r),
+  COALESCE((
+    SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at)
+    FROM public.driver_request_attachments a WHERE a.request_id = r.id
+  ), '[]'::jsonb),
+  COALESCE(r.responded_by, r.referred_by, r.user_id)
+FROM public.driver_requests r
+WHERE r.status IN ('answered','rejected')
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'permit_renewal_letters', r.id::text, 1, r.status, to_jsonb(r), '[]'::jsonb,
+  COALESCE(r.manager_signed_by, r.created_by)
+FROM public.permit_renewal_letters r
+WHERE r.status = 'sent'
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
