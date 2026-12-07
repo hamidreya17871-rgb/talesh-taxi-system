@@ -24,6 +24,16 @@ const FILE_ERROR = 'باز کردن فایل انجام نشد. لطفاً دو�
 const DELETE_ERROR = 'حذف مدرک انجام نشد. لطفاً دوباره تلاش کنید.';
 const POPUP_BLOCKED = 'پنجره فایل باز نشد. لطفاً اجازه باز شدن پنجره را بدهید.';
 
+type ArchivedSnapshot = {
+  id: number;
+  source_table: string;
+  source_record_id: string;
+  snapshot_version: number;
+  final_status: string;
+  record_snapshot: Record<string, unknown>;
+  related_files_snapshot: Record<string, unknown>[];
+  archived_at: string;
+};
 type VehicleOwner = { id: string; plate: string | null; model: string | null };
 type DriverOwner = { id: string; name: string | null };
 
@@ -49,6 +59,37 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [archiveMode, setArchiveMode] = useState<'documents' | 'completed'>('documents');
+  const [snapshots, setSnapshots] = useState<ArchivedSnapshot[]>([]);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
+  const [expandedSnapshot, setExpandedSnapshot] = useState<number | null>(null);
+  const canViewCompleted = profile.role === 'manager' || profile.role === 'admin';
+
+  const loadSnapshots = useCallback(async () => {
+    if (!canViewCompleted) return;
+    setSnapshotError(null);
+    const { data, error } = await supabase.from('record_archive_snapshots')
+      .select('id, source_table, source_record_id, snapshot_version, final_status, record_snapshot, related_files_snapshot, archived_at')
+      .order('archived_at', { ascending: false }).limit(300);
+    if (error) {
+      setSnapshotError('بایگانی پرونده‌های نهایی دریافت نشد. ابتدا باید به‌روزرسانی پایگاه داده اجرا شده باشد.');
+      return;
+    }
+    setSnapshots((data ?? []) as ArchivedSnapshot[]);
+  }, [canViewCompleted]);
+
+  useEffect(() => {
+    if (archiveMode === 'completed') void loadSnapshots();
+  }, [archiveMode, loadSnapshots]);
+
+  const visibleSnapshots = useMemo(() => {
+    const needle = searchText.trim().toLocaleLowerCase();
+    if (!needle) return snapshots;
+    return snapshots.filter(item => [
+      item.source_table, item.source_record_id, item.final_status,
+      JSON.stringify(item.record_snapshot), JSON.stringify(item.related_files_snapshot),
+    ].join(' ').toLocaleLowerCase().includes(needle));
+  }, [snapshots, searchText]);
 
   const load = useCallback(async () => {
     if (!hasArchiveAccess) { setDocuments([]); setLoadError(null); return; }
@@ -188,6 +229,50 @@ export default function ArchivePage({ profile, onNotify }: Props) {
         </div>
       </header>
 
+      {canViewCompleted && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={'btn-tiny ' + (archiveMode === 'documents' ? 'bg-brand-600 text-white' : '')} aria-pressed={archiveMode === 'documents'} onClick={() => setArchiveMode('documents')}>بایگانی اسناد و فایل‌ها</button>
+          <button type="button" className={'btn-tiny ' + (archiveMode === 'completed' ? 'bg-brand-600 text-white' : '')} aria-pressed={archiveMode === 'completed'} onClick={() => setArchiveMode('completed')}>پرونده‌های نهایی‌شده</button>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 md:max-w-[420px]">
+        <Search size={16} className="text-ink-500" />
+        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder={archiveMode === 'completed' ? 'جست‌وجوی بخش، شماره پرونده یا وضعیت' : 'جست‌وجوی عنوان، نام فایل یا صاحب پرونده'} />
+      </div>
+
+      {archiveMode === 'completed' ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-ink-600">نسخه‌های ثبت‌شده خودکار پس از نهایی‌شدن فرایندها؛ سوابق قبلی و نسخه‌های اصلاحی حفظ می‌شوند.</p>
+            <button type="button" className="btn btn-secondary" onClick={() => void loadSnapshots()}><RefreshCw size={15}/>به‌روزرسانی</button>
+          </div>
+          {snapshotError && <p className="panel text-sm text-error-500">{snapshotError}</p>}
+          {!snapshotError && visibleSnapshots.length === 0 && <p className="py-12 text-center text-ink-600">هنوز پرونده نهایی‌شده‌ای در این بایگانی ثبت نشده است.</p>}
+          {visibleSnapshots.map(item => (
+            <article key={item.id} className="panel">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-bold">{({letters:'دبیرخانه',leave_requests:'مرخصی',licenses:'پروانه‌ها',line_violation_reports:'بازرسی و کمیته انضباطی',driver_requests:'درخواست‌های رانندگان',permit_renewal_letters:'نامه تمدید پروانه'} as Record<string,string>)[item.source_table] ?? item.source_table}</p>
+                  <p className="mt-1 text-xs text-ink-600">شناسه: {item.source_record_id} · وضعیت نهایی: {item.final_status} · نسخه {item.snapshot_version} · {formatPersianDate(item.archived_at)}</p>
+                </div>
+                <button type="button" className="btn-tiny" onClick={() => setExpandedSnapshot(expandedSnapshot === item.id ? null : item.id)}>{expandedSnapshot === item.id ? 'بستن جزئیات' : 'مشاهده نسخه بایگانی'}</button>
+              </div>
+              {expandedSnapshot === item.id && (
+                <div className="mt-3 border-t border-ink-200 pt-3">
+                  <p className="mb-2 text-sm font-bold">اطلاعات کامل ثبت‌شده</p>
+                  <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-xs leading-6" dir="ltr">{JSON.stringify(item.record_snapshot, null, 2)}</pre>
+                  {item.related_files_snapshot.length > 0 && <>
+                    <p className="mb-2 mt-3 text-sm font-bold">فهرست پیوست‌ها و مشخصات فایل‌ها</p>
+                    <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-xs leading-6" dir="ltr">{JSON.stringify(item.related_files_snapshot, null, 2)}</pre>
+                  </>}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : (
+      <>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
         <button type="button" className={'btn-tiny ' + (archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={archivedView} onClick={() => setArchivedView(true)}>بایگانی‌شده‌ها</button>
@@ -301,6 +386,8 @@ export default function ArchivePage({ profile, onNotify }: Props) {
             void load();
           }}
         />
+      )}
+      </>
       )}
     </section>
   );
