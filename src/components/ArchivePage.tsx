@@ -121,12 +121,30 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   }
 
   const visibleSnapshots = useMemo(() => {
-    const needle = searchText.trim().toLocaleLowerCase();
+    const normalizeSearch = (value: unknown) => String(value ?? '')
+      .toLocaleLowerCase()
+      .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .replace(/[\\s\\-_/]+/g, '');
+    const needle = normalizeSearch(searchText);
     if (!needle) return snapshots;
-    return snapshots.filter(item => [
-      item.source_table, item.source_record_id, item.final_status,
-      JSON.stringify(item.record_snapshot), JSON.stringify(item.related_files_snapshot),
-    ].join(' ').toLocaleLowerCase().includes(needle));
+    return snapshots.filter(item => {
+      const record = item.record_snapshot ?? {};
+      const letterNumber = item.source_table === 'letters'
+        ? (record.letter_no ?? record.letter_number ?? record.incoming_letter_no ?? record.outgoing_letter_no)
+        : '';
+      const searchable = [
+        item.source_table,
+        item.source_record_id,
+        item.final_status,
+        letterNumber,
+        record.subject,
+        record.correspondent,
+        JSON.stringify(record),
+        JSON.stringify(item.related_files_snapshot),
+      ].map(normalizeSearch).join(' ');
+      return searchable.includes(needle);
+    });
   }, [snapshots, searchText]);
 
   const load = useCallback(async () => {
