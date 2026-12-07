@@ -92,73 +92,88 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 }
 
 export function openLetterPrintWindow(html: string): boolean {
-  // Avoid window.open('_blank') in Android WebView/HTML-to-APK wrappers:
-  // some wrappers route blank target windows to an external URL handler.
-  // A same-document iframe keeps printing inside the installed application.
-  const frame = document.createElement('iframe');
-  frame.setAttribute('title', 'پیش‌نمایش چاپ نامه');
-  frame.setAttribute('aria-hidden', 'true');
-  frame.style.position = 'fixed';
-  frame.style.right = '0';
-  frame.style.bottom = '0';
-  frame.style.width = '1px';
-  frame.style.height = '1px';
-  frame.style.border = '0';
-  frame.style.opacity = '0';
-  frame.style.pointerEvents = 'none';
-  document.body.appendChild(frame);
+  // Android WebView may ignore print() calls made from a tiny/hidden iframe.
+  // Render the document in a same-page preview and call the top-level window.print()
+  // directly from the visible print button, which preserves the app WebView.
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const host = document.createElement('section');
+  host.id = 'letter-print-host';
+  host.setAttribute('role', 'dialog');
+  host.setAttribute('aria-label', 'پیش‌نمایش چاپ نامه');
 
-  const printDocument = frame.contentDocument;
-  const printWindow = frame.contentWindow;
-  if (!printDocument || !printWindow) {
-    frame.remove();
-    return false;
-  }
+  const toolbar = document.createElement('div');
+  toolbar.className = 'letter-print-toolbar';
+  const printButton = document.createElement('button');
+  printButton.type = 'button';
+  printButton.textContent = 'چاپ نامه';
+  printButton.className = 'letter-print-action';
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.textContent = 'بازگشت';
+  closeButton.className = 'letter-print-close';
+  toolbar.append(printButton, closeButton);
+
+  const preview = document.createElement('div');
+  preview.className = 'letter-print-preview';
+  preview.innerHTML = parsed.body.innerHTML;
+  host.append(toolbar, preview);
+
+  const injectedStyles = Array.from(parsed.head.querySelectorAll('style')).map(source => {
+    const style = document.createElement('style');
+    style.textContent = source.textContent ?? '';
+    return style;
+  });
+  const hostStyle = document.createElement('style');
+  hostStyle.id = 'letter-print-host-style';
+  hostStyle.textContent = `
+    #letter-print-host { position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; background:#e9eeeb; overflow:auto; padding:10px; }
+    #letter-print-host .letter-print-toolbar { position:sticky; top:0; z-index:5; display:flex; justify-content:center; gap:12px; padding:10px; background:#fff; border-bottom:1px solid #d5dcd8; }
+    #letter-print-host .letter-print-toolbar button { min-height:44px; padding:8px 24px; border:0; border-radius:8px; font:700 15px Tahoma,Arial,sans-serif; cursor:pointer; }
+    #letter-print-host .letter-print-action { background:#176b4d; color:#fff; }
+    #letter-print-host .letter-print-close { background:#e5e9e7; color:#17211c; }
+    #letter-print-host .letter-print-preview { flex:1; overflow:auto; }
+    @media print {
+      html, body { width:auto!important; height:auto!important; margin:0!important; padding:0!important; background:#fff!important; }
+      body > *:not(#letter-print-host) { display:none!important; }
+      #letter-print-host { position:static!important; display:block!important; inset:auto!important; width:auto!important; height:auto!important; overflow:visible!important; padding:0!important; margin:0!important; background:#fff!important; }
+      #letter-print-host .letter-print-toolbar { display:none!important; }
+      #letter-print-host .letter-print-preview { display:block!important; overflow:visible!important; }
+    }
+  `;
 
   const cleanup = () => {
-    frame.remove();
+    host.remove();
+    hostStyle.remove();
+    injectedStyles.forEach(style => style.remove());
   };
+  closeButton.addEventListener('click', cleanup);
+  printButton.addEventListener('click', () => {
+    // Keep this call synchronous in the real user click for Android WebView.
+    window.focus();
+    window.print();
+  });
 
-  const showPrintError = (message: string) => {
-    cleanup();
-    window.alert(message);
-  };
+  document.head.append(hostStyle, ...injectedStyles);
+  document.body.appendChild(host);
 
-  const writeAndPrint = async () => {
-    try {
-      printDocument.open();
-      printDocument.write(html);
-      printDocument.close();
-
-      const images = Array.from(printDocument.images);
-      await Promise.all(images.map(async image => {
-        if (!image.complete) await new Promise<void>((resolve, reject) => {
-          image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener('error', () => reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.')), { once: true });
-        });
-        if (image.naturalWidth === 0) {
-          throw new Error(image.classList.contains('template-image')
-            ? 'تصویر سربرگ رسمی بارگذاری نشد؛ چاپ متوقف شد.'
-            : 'تصویر مهر یا امضای رسمی بارگذاری نشد؛ چاپ متوقف شد.');
-        }
-        if (typeof image.decode === 'function') {
-          await image.decode().catch(() => {
-            if (image.naturalWidth === 0) throw new Error('آماده‌سازی تصویر مهر، امضا یا سربرگ ناموفق بود.');
-          });
-        }
-      }));
-
-      if (printDocument.fonts?.ready) await printDocument.fonts.ready;
-      printWindow.addEventListener('afterprint', cleanup, { once: true });
-      printWindow.focus();
-      printWindow.print();
-      // Some Android WebView versions do not dispatch afterprint.
-      window.setTimeout(cleanup, 120000);
-    } catch (error) {
-      showPrintError(error instanceof Error ? error.message : 'آماده‌سازی چاپ ناموفق بود.');
+  const images = Array.from(preview.images);
+  void Promise.all(images.map(image => {
+    if (image.complete) {
+      return image.naturalWidth > 0
+        ? Promise.resolve()
+        : Promise.reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.'));
     }
-  };
+    return new Promise<void>((resolve, reject) => {
+      image.addEventListener('load', () => resolve(), { once: true });
+      image.addEventListener('error', () => reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.')), { once: true });
+    });
+  })).then(() => {
+    printButton.disabled = false;
+  }).catch(error => {
+    printButton.disabled = true;
+    window.alert(error instanceof Error ? error.message : 'آماده‌سازی تصویر نامه ناموفق بود.');
+  });
 
-  void writeAndPrint();
+  printButton.disabled = images.some(image => !image.complete);
   return true;
 }
