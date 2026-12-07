@@ -137,15 +137,16 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
     profile.role === 'expert' &&
     profile.is_secretariat_expert === true &&
     profile.is_disciplinary_committee !== true &&
-    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا', 'در انتظار تأیید مدیر'].includes(letter.status);
+    ['ثبت شده', 'در حال بررسی', 'در انتظار بررسی کارشناس', 'در انتظار امضا'].includes(letter.status);
   const isSigningManager = profile.role === 'manager' && profile.user_id === managerUserId;
   const canManagerSign = isSigningManager && letter.status === 'در انتظار تأیید مدیر';
+  const awaitingManagerSignature = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'در انتظار تأیید مدیر';
   const canDispatch = isSigningManager && letter.status === 'امضا شده';
   const canMarkAwaitingResponse = isSigningManager && letter.status === 'صادر شده';
   const canClose = isSigningManager && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const canAttachReceipt = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
 
-  if (!canExpertReview && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
+  if (!canExpertReview && !awaitingManagerSignature && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
 
   return (
     <div className="rounded-lg border border-ink-200 bg-ink-50 p-3 flex flex-col gap-3">
@@ -159,11 +160,13 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
           onClick={() => void submitForManagerSignature()}
         >
           <FileCheck2 size={15} />
-          ثبت بررسی و ارجاع به مدیر برای امضاء
+          ارجاع رسمی به کارتابل مدیر برای امضاء
         </button>
       )}
 
       {canExpertReview && !managerUserId && <p className="text-xs text-ink-500">سامانه گیرنده امضاء را از اطلاعات معتبر مدیر سازمان در پایگاه داده تعیین می‌کند؛ اگر مدیر یا امضای او تنظیم نشده باشد، دلیل خطا نمایش داده می‌شود.</p>}
+
+      {awaitingManagerSignature && <p className="rounded-md bg-gold-50 p-3 text-xs leading-6 text-gold-800">بررسی کارشناسی انجام شده و نامه در کارتابل امضای مدیر قرار دارد. پس از امضای مدیر، نسخه نهایی با امضا و مهر رسمی قابل چاپ خواهد بود.</p>}
 
       {canManagerSign && (
         <>
