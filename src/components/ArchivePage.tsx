@@ -79,6 +79,9 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const loadSnapshots = useCallback(async () => {
     if (!canViewCompleted) return;
     setSnapshotError(null);
+    // Process a small batch of pending binary copies whenever an authorized manager opens the archive.
+    // The Edge Function verifies the session and role again; a failure never blocks record browsing.
+    await supabase.functions.invoke('archive-record-files', { body: { limit: 25 } });
     const { data, error } = await supabase.from('record_archive_snapshots')
       .select('id, source_table, source_record_id, snapshot_version, final_status, record_snapshot, related_files_snapshot, archived_at')
       .order('archived_at', { ascending: false }).limit(300);
