@@ -209,7 +209,15 @@ export function openLetterPrintWindow(html: string): boolean {
   };
   closeButton.addEventListener('click', cleanup);
   printButton.addEventListener('click', () => {
-    // Keep this call synchronous in the real user click for Android WebView.
+    // Use Android's native PrintManager in the APK; keep browser printing on the web.
+    const nativePrint = (window as Window & {
+      TaleshNativePrint?: { print: (paperSize: string) => void };
+    }).TaleshNativePrint;
+    if (nativePrint?.print) {
+      const pageSize = /@page\\s*\\{\\s*size:\\s*A5/i.test(html) ? 'A5' : 'A4';
+      nativePrint.print(pageSize);
+      return;
+    }
     window.focus();
     window.print();
   });
