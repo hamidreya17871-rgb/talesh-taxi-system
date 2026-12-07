@@ -536,7 +536,6 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           letter={referralLetter}
           staff={staff}
           currentUserId={profile.user_id}
-          currentUserRole={profile.role}
           isSecretariatExpert={profile.is_secretariat_expert}
           onNotify={onNotify}
           onClose={() => setReferralLetter(null)}

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { LetterRecord } from '@/components/LetterFormModal';
-import type { StaffRole } from '@/lib/staff';
 
 type StaffOption = { user_id: string; full_name: string; role: 'manager' | 'admin' | 'expert'; signature_data_url?: string | null; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
 
@@ -10,7 +9,6 @@ type Props = {
   letter: LetterRecord;
   staff: StaffOption[];
   currentUserId: string;
-  currentUserRole: StaffRole;
   isSecretariatExpert?: boolean;
   onSaved: () => void;
   onClose: () => void;
@@ -19,7 +17,7 @@ type Props = {
 
 const GENERIC_ERROR = 'ارجاع انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, onSaved, onClose, onNotify }: Props) {
+export default function ReferralModal({ letter, staff, currentUserId, onSaved, onClose, onNotify }: Props) {
   const [referredTo, setReferredTo] = useState('');
   const followUpOnly = letter.direction === 'outgoing' && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const [action, setAction] = useState<'review' | 'follow-up' | 'signature'>(followUpOnly ? 'follow-up' : 'review');
@@ -28,7 +26,7 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
   const [error, setError] = useState<string | null>(null);
 
   const eligible = staff
-    .filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || currentUserRole === 'expert'))
+    .filter(s => s.user_id !== currentUserId && (s.role === 'manager' || (s.role === 'expert' && s.is_secretariat_expert === true)))
     .sort((a, b) => (a.role === 'manager' ? 0 : 1) - (b.role === 'manager' ? 0 : 1) || a.full_name.localeCompare(b.full_name, 'fa'));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
