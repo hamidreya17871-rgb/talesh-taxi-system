@@ -201,7 +201,7 @@ BEGIN
           'x-archive-worker-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'record_archive_worker_secret')
         ),
         body := jsonb_build_object('source', 'scheduled-worker'),
-        timeout_milliseconds := 5000
+        timeout_milliseconds := 60000
       );
     $command$
   );
