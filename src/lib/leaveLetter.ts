@@ -33,14 +33,16 @@ export function buildLeaveLetterHtml(
     : '';
   const footerHtml = `
     <div class="leave-approval">
-      <div class="manager-name">${escapeHtml(managerName?.trim() || 'مدیر سازمان')}</div>
-      <div class="manager-title">سرپرست سازمان مدیریت<br>حمل و نقل شهرداری تالش</div>
-      <div class="signature-stack">
-        ${signatureHtml}
-        <div class="seal"><img class="leave-permit-seal" src="/leave-permit-seal.png" alt="مهر مجوز تردد" /></div>
+      <div class="manager-identity">
+        <div class="manager-name-wrap">
+          <div class="manager-name">${escapeHtml(managerName?.trim() || 'مدیر سازمان')}</div>
+          ${signatureHtml}
+        </div>
+        <div class="manager-title">سرپرست مدیریت سازمان<br>حمل و نقل شهرداری تالش</div>
       </div>
+      <div class="seal"><img class="leave-permit-seal" src="/leave-permit-seal.png" alt="مهر مجوز تردد" /></div>
     </div>`;
-  const footerCss = `.content{bottom:28mm}.leave-approval{position:relative;direction:ltr;margin-top:20mm;margin-left:23mm;margin-right:0;width:72mm;min-height:30mm;text-align:center;font-size:10pt;font-weight:700;line-height:1.65;color:${LETTER_INK};z-index:4;overflow:visible}.leave-approval .manager-name{position:relative;z-index:3;direction:rtl;padding-top:1mm}.leave-approval .manager-title{position:relative;z-index:1;direction:rtl;font-size:9pt;line-height:1.5}.leave-approval .signature-stack{position:relative;z-index:2;width:68mm;height:26mm;margin:1mm auto 0}.leave-approval .hand-signature{position:absolute;z-index:2;left:50%;top:-16mm;transform:translateX(-50%);width:39mm;height:18mm;object-fit:contain;mix-blend-mode:multiply}.leave-approval .seal{position:relative;z-index:3;margin:0 auto;width:25mm;pointer-events:none}.leave-approval .seal img{display:block;width:100%;height:auto;mix-blend-mode:multiply}`;
+  const footerCss = `.content{bottom:28mm}.leave-approval{position:relative;direction:rtl;margin-top:20mm;margin-left:6mm;margin-right:auto;width:72mm;min-height:30mm;text-align:center;font-size:10pt;font-weight:700;line-height:1.65;color:${LETTER_INK};z-index:4;overflow:visible}.leave-approval .manager-identity{position:relative;display:block;width:68mm;margin:0 auto;padding-top:1mm;direction:rtl;text-align:center;z-index:2}.leave-approval .manager-name-wrap{position:relative;display:table;margin:0 auto;direction:rtl;z-index:2}.leave-approval .manager-name{position:relative;z-index:3;direction:rtl}.leave-approval .manager-title{position:relative;z-index:4;display:block;direction:rtl;text-align:center;font-size:9pt;line-height:1.5;margin:0;visibility:visible;opacity:1}.leave-approval .hand-signature{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:46mm;height:14mm;object-fit:contain;background:transparent;mix-blend-mode:multiply;pointer-events:none}.leave-approval .seal{position:relative;z-index:3;display:block;margin:2mm auto 0;width:32mm;height:auto;overflow:visible;pointer-events:none}.leave-approval .seal img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;mix-blend-mode:multiply}`;
 
   return buildLetterPageHtml(`نامه شماره ${letterNo}`, {
     letterNo,
