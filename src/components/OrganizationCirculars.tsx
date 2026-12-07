@@ -110,9 +110,10 @@ export default function OrganizationCirculars({ profile, onNotify }: {
       onNotify(`حذف بخشنامه انجام نشد: ${rowError.message}`, 'error');
       return;
     }
-    const { error: fileError } = await supabase.storage.from(BUCKET).remove([item.file_path]);
+    // Keep the original object until the asynchronous archive worker has copied it.
+    // The permanent snapshot and copy queue were created when this circular was inserted.
     setBusy(false);
-    onNotify(fileError ? 'رکورد بخشنامه حذف شد، اما پاک‌سازی فایل نیازمند بررسی مدیر فنی است.' : 'بخشنامه حذف شد.', fileError ? 'error' : 'success');
+    onNotify('رکورد بخشنامه حذف شد؛ فایل اصلی برای تکمیل نسخه مستقل بایگانی نگهداری می‌شود.');
     await load();
   }
 
