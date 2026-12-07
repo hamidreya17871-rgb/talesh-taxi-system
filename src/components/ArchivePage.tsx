@@ -125,7 +125,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       .toLocaleLowerCase()
       .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
       .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-      .replace(/[\\s\\-_/]+/g, '');
+      .replace(/[\s\-_/]+/g, '');
     const needle = normalizeSearch(searchText);
     if (!needle) return snapshots;
     return snapshots.filter(item => {
