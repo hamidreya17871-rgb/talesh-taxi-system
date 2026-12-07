@@ -113,6 +113,18 @@ BEGIN
     WHERE e.report_id::text = v_snapshot.source_record_id
     ON CONFLICT (snapshot_id, source_bucket_id, source_path) DO NOTHING;
 
+  ELSIF v_snapshot.source_table = 'archive_documents' THEN
+    INSERT INTO public.record_archive_file_copies
+      (snapshot_id, source_bucket_id, source_path, archive_path, file_name, mime_type, file_size)
+    SELECT v_snapshot.id, 'archive-documents', d.source_path,
+      v_snapshot.id::text || '/' || md5('archive-documents:' || d.source_path) || '/' || COALESCE(NULLIF(regexp_replace(d.source_path, '^.*/', ''), ''), 'archive-document'),
+      COALESCE(NULLIF(v_snapshot.record_snapshot ->> 'file_name',''), NULLIF(regexp_replace(d.source_path, '^.*/', ''), ''), 'سند بایگانی'),
+      NULLIF(v_snapshot.record_snapshot ->> 'mime_type','application/octet-stream'),
+      NULL
+    FROM (SELECT NULLIF(v_snapshot.record_snapshot ->> 'file_path','') AS source_path) d
+    WHERE d.source_path IS NOT NULL
+    ON CONFLICT (snapshot_id, source_bucket_id, source_path) DO NOTHING;
+
   ELSIF v_snapshot.source_table = 'driver_requests' THEN
     INSERT INTO public.record_archive_file_copies
       (snapshot_id, source_bucket_id, source_path, archive_path, file_name, mime_type, file_size)
