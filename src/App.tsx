@@ -179,7 +179,13 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
 
   const roleItems = [
     ...navItemsForRole(profile.role),
-    ...(profile.role === 'expert' && !profile.is_disciplinary_committee
+    ...(profile.role === 'expert' && (
+      !profile.is_disciplinary_committee ||
+      profile.is_secretariat_expert ||
+      profile.is_organization_inspector ||
+      profile.is_license_expert ||
+      profile.is_line_station_expert
+    )
       ? [{
           ...navItems.find(item => item.key === 'drivers')!,
           key: 'requests' as PageKey,
