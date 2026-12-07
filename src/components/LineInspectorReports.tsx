@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ReportActivity from '@/components/ReportActivity';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
+import { formatPersianDateTime } from '@/lib/format';
 
 type Evidence = {
   id: string;
@@ -238,7 +240,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
             <input required minLength={3} maxLength={240} value={location} onChange={e => setLocation(e.target.value)} className="field-input" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">زمان وقوع (اختیاری)
-            <input type="datetime-local" value={occurredAt} onChange={e => setOccurredAt(e.target.value)} className="field-input" />
+            <JalaliDateTimeInput id="line-inspector-occurred-at" value={occurredAt} onChange={setOccurredAt} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">شرح گزارش
             <textarea required minLength={10} maxLength={3000} rows={3} value={description} onChange={e => setDescription(e.target.value)} className="field-input" />
@@ -283,6 +285,7 @@ export default function LineInspectorReports({ profile, mode }: { profile: Profi
               </div>
               {mode === 'staff' && <div className="flex items-center gap-2 text-xs text-ink-600"><ProfileAvatar userId={report.reporter_user_id} name={report.reporter_name} size={34} /><span>بازرس خط: {report.reporter_name} · تماس: {report.reporter_phone || 'ثبت نشده'}</span></div>}
               <p className="text-xs text-ink-600">راننده مورد گزارش: {report.accused_driver_name || 'نامشخص'} · محل: {report.location}</p>
+              <p className="text-xs text-ink-500">زمان وقوع: {formatPersianDateTime(report.occurred_at)} · تاریخ ثبت: {formatPersianDateTime(report.created_at)}</p>
               <p className="whitespace-pre-wrap text-sm leading-6">{report.description}</p>
               {evidence.length > 0 && (
                 <div className="flex flex-col gap-2 rounded-lg bg-ink-50 p-3">
