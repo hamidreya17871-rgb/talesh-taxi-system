@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Upload } from 'lucide-react';
 import Field from '@/components/FormField';
+import JalaliDateInput from '@/components/JalaliDateInput';
 import {
   LICENSE_FILES_BUCKET,
   LICENSE_PENDING_STATUS,
@@ -137,7 +138,7 @@ export default function LicenseUploadModal({ driverId, driverName, license = nul
             </select>
           </div>
           <Field id="license-number" label="شماره پروانه" value={number} onChange={setNumber} ltr />
-          <Field id="license-issued" label="تاریخ صدور" value={issuedOn} onChange={setIssuedOn} type="date" required />
+          <div className="flex flex-col gap-[7px]"><label className="text-xs text-ink-600">تاریخ صدور (شمسی)</label><JalaliDateInput id="license-issued" value={issuedOn} onChange={setIssuedOn} required /></div>
           <div className="flex flex-col gap-[7px]">
             <span className="text-xs text-ink-600">تاریخ انقضا (دو سال پس از صدور)</span>
             <p className="field-input bg-ink-50 text-ink-700">{expiresOn ? formatPersianDate(expiresOn) : 'پس از انتخاب تاریخ صدور نمایش داده می‌شود'}</p>
