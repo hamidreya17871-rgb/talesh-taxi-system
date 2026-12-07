@@ -12,7 +12,6 @@ type Props = {
   currentUserId: string;
   currentUserRole: StaffRole;
   isSecretariatExpert?: boolean;
-  isDisciplinaryCommittee?: boolean;
   onSaved: () => void;
   onClose: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
@@ -20,7 +19,7 @@ type Props = {
 
 const GENERIC_ERROR = 'ارجاع انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, isSecretariatExpert, isDisciplinaryCommittee, onSaved, onClose, onNotify }: Props) {
+export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, isSecretariatExpert, onSaved, onClose, onNotify }: Props) {
   const [referredTo, setReferredTo] = useState('');
   const followUpOnly = letter.direction === 'outgoing' && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const [action, setAction] = useState<'review' | 'follow-up' | 'signature'>(followUpOnly ? 'follow-up' : 'review');
@@ -29,7 +28,7 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
   const [error, setError] = useState<string | null>(null);
 
   const eligible = staff
-    .filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)))
+    .filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (currentUserRole === 'expert' && isSecretariatExpert === true)))
     .sort((a, b) => (a.role === 'manager' ? 0 : 1) - (b.role === 'manager' ? 0 : 1) || a.full_name.localeCompare(b.full_name, 'fa'));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
