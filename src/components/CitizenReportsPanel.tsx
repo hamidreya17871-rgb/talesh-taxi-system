@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ShieldAlert, Send, ClipboardCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { formatPersianDateTime } from '@/lib/format';
 import type { Profile } from '@/lib/staff';
 
 type Report = {
@@ -105,7 +106,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="font-bold">{report.violation_type}</p>
-              <p className="text-xs text-ink-600">{new Date(report.created_at).toLocaleString('fa-IR')}</p>
+              <p className="text-xs text-ink-600">{formatPersianDateTime(report.created_at)}</p>
             </div>
             <span className="rounded-full bg-gold-100 px-3 py-1 text-xs">{report.status}</span>
           </div>
@@ -120,7 +121,7 @@ export default function CitizenReportsPanel({ profile }: { profile: Profile }) {
             <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
               <p className="mb-1 text-xs font-bold text-brand-900">دستور مدیر برای بازرسی</p>
               <p className="whitespace-pre-wrap text-sm leading-7">{report.manager_instruction}</p>
-              {report.manager_directed_at && <p className="mt-2 text-xs text-ink-500">تاریخ دستور: {new Date(report.manager_directed_at).toLocaleString('fa-IR')}</p>}
+              {report.manager_directed_at && <p className="mt-2 text-xs text-ink-500">تاریخ دستور: {formatPersianDateTime(report.manager_directed_at)}</p>}
             </div>
           )}
           {isManager ? (
