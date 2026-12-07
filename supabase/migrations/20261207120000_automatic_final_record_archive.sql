@@ -95,6 +95,18 @@ BEGIN
     WHEN 'permit_renewal_letters' THEN
       v_status := COALESCE(v_row ->> 'status', '');
       v_final := v_status = 'sent';
+    WHEN 'archive_documents' THEN
+      v_status := 'ثبت‌شده';
+      v_final := true;
+      IF NULLIF(v_row ->> 'file_path','') IS NOT NULL THEN
+        v_files := jsonb_build_array(jsonb_build_object(
+          'bucket_id','archive-documents',
+          'storage_path',v_row ->> 'file_path',
+          'file_name',v_row ->> 'file_name',
+          'mime_type',v_row ->> 'mime_type',
+          'file_size',NULL
+        ));
+      END IF;
     ELSE
       RETURN NEW;
   END CASE;
@@ -125,7 +137,7 @@ DECLARE
   v_table text;
   v_tables text[] := ARRAY[
     'letters','leave_requests','licenses','line_violation_reports',
-    'driver_requests','permit_renewal_letters'
+    'driver_requests','permit_renewal_letters','archive_documents'
   ];
 BEGIN
   FOREACH v_table IN ARRAY v_tables LOOP
@@ -142,6 +154,23 @@ $block$;
 
 
 -- Backfill records that were already finalized before this migration.
+INSERT INTO public.record_archive_snapshots (
+  source_table, source_record_id, snapshot_version, final_status,
+  record_snapshot, related_files_snapshot, archived_by
+)
+SELECT
+  'archive_documents', d.id::text, 1, 'ثبت‌شده', to_jsonb(d),
+  jsonb_build_array(jsonb_build_object(
+    'bucket_id','archive-documents',
+    'storage_path',d.file_path,
+    'file_name',d.file_name,
+    'mime_type',d.mime_type,
+    'file_size',NULL
+  )),
+  d.uploaded_by
+FROM public.archive_documents d
+ON CONFLICT (source_table, source_record_id, snapshot_version) DO NOTHING;
+
 -- Existing source rows and storage objects remain untouched.
 INSERT INTO public.record_archive_snapshots (
   source_table, source_record_id, snapshot_version, final_status,
