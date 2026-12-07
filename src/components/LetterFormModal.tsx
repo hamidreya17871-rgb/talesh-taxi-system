@@ -51,7 +51,7 @@ const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوب�
 
 type MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
-export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName, managerSignature }: Props) {
+export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName = 'اسحاق قربانی', managerSignature }: Props) {
   const isEdit = !!letter;
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>(letter?.direction ?? 'outgoing');
   const [subject, setSubject] = useState(letter?.subject ?? '');
