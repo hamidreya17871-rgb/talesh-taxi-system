@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MessageSquareText, RefreshCw, Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { formatPersianDateTime } from '@/lib/format';
 
 type Feedback = {
   id: string;
@@ -69,7 +70,7 @@ export default function CitizenFeedbackPanel({ userId }: { userId: string }) {
       {rows.map(row => (
         <article key={row.id} className="flex flex-col gap-2 border-t border-ink-100 pt-3 first:border-0 first:pt-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><p className="font-bold">{drivers[row.driver_id] || 'راننده'}</p><p className="text-xs text-ink-500">{row.feedback_type} · {new Date(row.created_at).toLocaleString('fa-IR')}</p></div>
+            <div><p className="font-bold">{drivers[row.driver_id] || 'راننده'}</p><p className="text-xs text-ink-500">{row.feedback_type} · {formatPersianDateTime(row.created_at)}</p></div>
             <span className="inline-flex items-center gap-1 text-sm font-bold text-gold-600"><Star size={15} fill="currentColor"/>{row.rating} از ۵</span>
           </div>
           <p className="whitespace-pre-wrap rounded-lg bg-ink-50 p-3 text-sm leading-7">{row.message}</p>

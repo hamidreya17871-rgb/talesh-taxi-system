@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock3, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { formatPersianDateTime } from '@/lib/format';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import type { Profile } from '@/lib/staff';
 
@@ -74,7 +75,7 @@ export default function ReportActivity({ reportId, profile }: { reportId: string
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">{actorName} <span className="font-normal text-ink-500">· {role}</span></p>
                 <p className="mt-0.5 text-xs text-ink-700">{action}</p>
-                <time className="mt-0.5 block text-[10px] text-ink-500">{new Date(event.event_at).toLocaleString('fa-IR')}</time>
+                <time className="mt-0.5 block text-[10px] text-ink-500">{formatPersianDateTime(event.event_at)}</time>
               </div>
             </li>
           );

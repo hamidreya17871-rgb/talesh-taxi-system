@@ -3,6 +3,8 @@ import { Paperclip, RefreshCw, Send, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 import ReportActivity from '@/components/ReportActivity';
+import JalaliDateTimeInput from '@/components/JalaliDateTimeInput';
+import { formatPersianDateTime } from '@/lib/format';
 
 type CaseDocument = {
   id: string;
@@ -212,7 +214,7 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
         <input required minLength={3} maxLength={240} value={location} onChange={e => setLocation(e.target.value)} className="field-input"/>
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-600">زمان وقوع (اختیاری)
-        <input type="datetime-local" value={occurredAt} onChange={e => setOccurredAt(e.target.value)} className="field-input"/>
+        <JalaliDateTimeInput id="in-person-occurred-at" value={occurredAt} onChange={setOccurredAt} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-600 sm:col-span-2">شرح گزارش و خلاصه متن مکتوب
         <textarea required minLength={10} maxLength={5000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className="field-input"/>
@@ -236,7 +238,8 @@ export default function InPersonViolationReports({ profile }: { profile: Profile
           <strong className="text-sm">{item.violation_type} · تاکسی {item.taxi_identifier}</strong>
           <span className="rounded-full bg-ink-100 px-3 py-1 text-xs">{item.status}</span>
         </div>
-        <p className="text-xs text-ink-600">راننده: {item.accused_driver_name || 'ثبت نشده'} · ثبت‌کننده: {item.reporter_name} · {new Date(item.created_at).toLocaleString('fa-IR')}</p>
+        <p className="text-xs text-ink-600">راننده: {item.accused_driver_name || 'ثبت نشده'} · ثبت‌کننده: {item.reporter_name}</p>
+        <p className="text-xs text-ink-500">زمان وقوع: {formatPersianDateTime(item.occurred_at)} · تاریخ ثبت: {formatPersianDateTime(item.created_at)}</p>
         <p className="whitespace-pre-wrap text-sm leading-6">{item.description}</p>
         {(item.line_violation_report_documents ?? []).map(doc => <button key={doc.id} type="button" onClick={() => void openDocument(doc)} className="flex items-center gap-2 text-right text-xs text-brand-700 underline"><Paperclip size={14}/>{doc.file_name} · {doc.document_type}</button>)}
         <ReportActivity reportId={item.id} profile={profile}/>
