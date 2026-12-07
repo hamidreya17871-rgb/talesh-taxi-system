@@ -75,6 +75,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
     setLoadError(null);
+    setLetters(null);
     try {
       const [lettersResult, referralsResult, eventsResult, staffResult] = await Promise.all([
         (showArchived ? supabase.from('letters').select('*').not('deleted_at', 'is', null) : supabase.from('letters').select('*').is('deleted_at', null)).order('created_at', { ascending: false }),
