@@ -70,16 +70,25 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (claimError || !claimed) { skipped++; continue; }
 
-    const { error: copyError } = await admin.storage
-      .from(claimed.source_bucket_id)
-      .copy(claimed.source_path, claimed.archive_path, { destinationBucket: claimed.archive_bucket_id });
+    const folder = claimed.archive_path.slice(0, claimed.archive_path.lastIndexOf("/"));
+    const filename = claimed.archive_path.slice(claimed.archive_path.lastIndexOf("/") + 1);
+    const destination = admin.storage.from(claimed.archive_bucket_id);
+    const { data: existingFiles } = await destination.list(folder, { search: filename, limit: 10 });
+    let copyError: { message: string } | null = null;
+    if (!(existingFiles ?? []).some((file) => file.name === filename)) {
+      const result = await admin.storage.from(claimed.source_bucket_id)
+        .copy(claimed.source_path, claimed.archive_path, { destinationBucket: claimed.archive_bucket_id });
+      copyError = result.error;
+    }
+    const { data: verifiedFiles, error: verifyError } = await destination.list(folder, { search: filename, limit: 10 });
+    const copyVerified = !verifyError && (verifiedFiles ?? []).some((file) => file.name === filename);
 
-    if (copyError) {
+    if (copyError || !copyVerified) {
       const terminal = nextAttempt >= 5;
       await admin.from("record_archive_file_copies").update({
         status: terminal ? "failed" : "pending",
         locked_at: null,
-        last_error: copyError.message.slice(0, 500),
+        last_error: (copyError?.message ?? verifyError?.message ?? "نسخه مقصد پس از کپی تأیید نشد").slice(0, 500),
       }).eq("id", claimed.id);
       failed++;
       continue;
