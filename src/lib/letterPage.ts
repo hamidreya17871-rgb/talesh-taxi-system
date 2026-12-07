@@ -116,32 +116,86 @@ export function openLetterPrintWindow(html: string): boolean {
   const preview = document.createElement('div');
   preview.className = 'letter-print-preview';
   preview.innerHTML = parsed.body.innerHTML;
+  const page = preview.querySelector<HTMLElement>('.page');
+  const pageFrame = document.createElement('div');
+  pageFrame.className = 'letter-print-page-frame';
+  if (page) {
+    page.parentElement?.insertBefore(pageFrame, page);
+    pageFrame.appendChild(page);
+  }
   host.append(toolbar, preview);
 
+  // Scope the generated letter CSS to the preview. In particular, the source
+  // document's html/body dimensions must never resize the actual app viewport.
   const injectedStyles = Array.from(parsed.head.querySelectorAll('style')).map(source => {
     const style = document.createElement('style');
-    style.textContent = source.textContent ?? '';
+    const temporaryStyle = document.createElement('style');
+    temporaryStyle.textContent = source.textContent ?? '';
+    document.head.appendChild(temporaryStyle);
+    const sheet = temporaryStyle.sheet;
+    if (sheet) {
+      const scopeRules = (rules: CSSRuleList) => {
+        Array.from(rules).forEach(rule => {
+          if (rule.type === 1) {
+            const styleRule = rule as CSSStyleRule;
+            styleRule.selectorText = styleRule.selectorText.split(',').map(selector => {
+              const trimmed = selector.trim();
+              if (trimmed === 'html' || trimmed === 'body') {
+                return '#letter-print-host .letter-print-preview';
+              }
+              if (/^(html|body)\\s/.test(trimmed)) {
+                return '#letter-print-host .letter-print-preview' + trimmed.replace(/^(html|body)/, '');
+              }
+              return '#letter-print-host .letter-print-preview ' + trimmed;
+            }).join(', ');
+          } else if ('cssRules' in rule) {
+            scopeRules((rule as CSSGroupingRule).cssRules);
+          }
+        });
+      };
+      scopeRules(sheet.cssRules);
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\\n');
+    } else {
+      style.textContent = source.textContent ?? '';
+    }
+    temporaryStyle.remove();
     return style;
   });
   const hostStyle = document.createElement('style');
   hostStyle.id = 'letter-print-host-style';
   hostStyle.textContent = `
-    #letter-print-host { position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; background:#e9eeeb; overflow:auto; padding:10px; }
-    #letter-print-host .letter-print-toolbar { position:sticky; top:0; z-index:5; display:flex; justify-content:center; gap:12px; padding:10px; background:#fff; border-bottom:1px solid #d5dcd8; }
+    #letter-print-host { position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; background:#e9eeeb; overflow:hidden; padding:10px; }
+    #letter-print-host .letter-print-toolbar { position:relative; flex:0 0 auto; z-index:5; display:flex; justify-content:center; gap:12px; padding:10px; background:#fff; border-bottom:1px solid #d5dcd8; }
     #letter-print-host .letter-print-toolbar button { min-height:44px; padding:8px 24px; border:0; border-radius:8px; font:700 15px Tahoma,Arial,sans-serif; cursor:pointer; }
     #letter-print-host .letter-print-action { background:#176b4d; color:#fff; }
     #letter-print-host .letter-print-close { background:#e5e9e7; color:#17211c; }
-    #letter-print-host .letter-print-preview { flex:1; overflow:auto; }
+    #letter-print-host .letter-print-preview { flex:1 1 auto; min-height:0; width:100%!important; height:auto!important; margin:0!important; padding:12px 0!important; box-sizing:border-box; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+    #letter-print-host .letter-print-page-frame { position:relative; width:100%; margin:0 auto; }
+    #letter-print-host .letter-print-page-frame > .page { position:absolute!important; top:0!important; left:50%!important; margin:0!important; transform-origin:top center; }
     @media print {
       html, body { width:auto!important; height:auto!important; margin:0!important; padding:0!important; background:#fff!important; }
       body > *:not(#letter-print-host) { display:none!important; }
       #letter-print-host { position:static!important; display:block!important; inset:auto!important; width:auto!important; height:auto!important; overflow:visible!important; padding:0!important; margin:0!important; background:#fff!important; }
       #letter-print-host .letter-print-toolbar { display:none!important; }
-      #letter-print-host .letter-print-preview { display:block!important; overflow:visible!important; }
+      #letter-print-host .letter-print-preview { display:block!important; width:auto!important; height:auto!important; min-height:0!important; overflow:visible!important; padding:0!important; }
+      #letter-print-host .letter-print-page-frame { width:auto!important; height:auto!important; }
+      #letter-print-host .letter-print-page-frame > .page { position:relative!important; top:auto!important; left:auto!important; transform:none!important; margin:0!important; }
     }
   `;
 
+  const updatePreviewScale = () => {
+    if (!page) return;
+    const pageWidth = page.offsetWidth;
+    const pageHeight = page.offsetHeight;
+    if (!pageWidth || !pageHeight) return;
+    const availableWidth = Math.max(240, preview.clientWidth - 24);
+    const scale = Math.min(1, availableWidth / pageWidth);
+    page.style.transform = `translateX(-50%) scale(${scale})`;
+    pageFrame.style.height = `${pageHeight * scale}px`;
+  };
+
   const cleanup = () => {
+    window.removeEventListener('resize', updatePreviewScale);
     host.remove();
     hostStyle.remove();
     injectedStyles.forEach(style => style.remove());
@@ -155,6 +209,8 @@ export function openLetterPrintWindow(html: string): boolean {
 
   document.head.append(hostStyle, ...injectedStyles);
   document.body.appendChild(host);
+  updatePreviewScale();
+  window.addEventListener('resize', updatePreviewScale);
 
   const images = Array.from(preview.images);
   void Promise.all(images.map(image => {
