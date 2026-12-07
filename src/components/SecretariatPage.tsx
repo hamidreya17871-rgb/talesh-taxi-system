@@ -449,7 +449,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                         includeLetterhead: true,
                         paperSize,
                         managerApproved: Boolean(letter.manager_signed_at),
-                        managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'مدیر سازمان',
+                        managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'اسحاق قربانی',
                         managerSignature: staff.find(member => member.user_id === letter.manager_signed_by)?.signature_data_url ?? null,
                       })
                     }
@@ -472,7 +472,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                         includeLetterhead: false,
                         paperSize,
                         managerApproved: Boolean(letter.manager_signed_at),
-                        managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'مدیر سازمان',
+                        managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'اسحاق قربانی',
                         managerSignature: staff.find(member => member.user_id === letter.manager_signed_by)?.signature_data_url ?? null,
                       })
                     }
@@ -520,7 +520,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       {editor !== undefined && (
         <LetterFormModal
           letter={editor}
-          managerName={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.full_name ?? 'مدیر سازمان' : undefined}
+          managerName={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.full_name ?? 'اسحاق قربانی' : undefined}
           managerSignature={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.signature_data_url ?? null : null}
           onNotify={onNotify}
           onClose={() => setEditor(undefined)}
