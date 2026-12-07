@@ -1,3 +1,4 @@
+// Preview-only branch: validate leave-letter A4/A5 approval layout before production.
 import { formatPersianDate, todayIso } from '@/lib/format';
 import { buildLetterPageHtml, openLetterPrintWindow, paragraphsHtml, LETTER_INK, escapeHtml } from '@/lib/letterPage';
 
