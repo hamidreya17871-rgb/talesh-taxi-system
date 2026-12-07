@@ -19,12 +19,28 @@ export function formatPersianDateTime(value: string | null | undefined): string 
   if (!value) return '—';
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-    dateStyle: 'short',
-    timeStyle: 'short',
+
+  // Derive the Tehran Gregorian calendar date first, then convert it with our
+  // own Jalali implementation. Some Android WebViews ignore the Persian
+  // calendar locale extension and otherwise display Gregorian years.
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = (type: string) => dateParts.find(item => item.type === type)?.value ?? '01';
+  const tehranIsoDate = `${part('year')}-${part('month')}-${part('day')}`;
+  const jalali = isoToJalali(tehranIsoDate);
+  if (!jalali) return '—';
+
+  const time = new Intl.DateTimeFormat('fa-IR', {
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone: 'Asia/Tehran',
     numberingSystem: 'arabext',
   }).format(date);
+  return `${formatJalaliDate(jalali)}، ساعت ${time}`;
 }
 
 export function todayIso(): string {
