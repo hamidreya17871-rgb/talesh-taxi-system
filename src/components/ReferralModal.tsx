@@ -28,7 +28,9 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const eligible = staff.filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (Boolean(s.signature_data_url) && currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)));
+  const eligible = staff
+    .filter(s => s.user_id !== currentUserId && s.role !== 'admin' && (s.is_disciplinary_committee !== true || s.is_secretariat_expert === true) && (s.role !== 'expert' || s.is_secretariat_expert === true) && (s.role !== 'manager' || letter.direction !== 'outgoing' || (currentUserRole === 'expert' && isSecretariatExpert === true && isDisciplinaryCommittee !== true)))
+    .sort((a, b) => (a.role === 'manager' ? 0 : 1) - (b.role === 'manager' ? 0 : 1) || a.full_name.localeCompare(b.full_name, 'fa'));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,7 +74,7 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
             <select id="referral-to" value={referredTo} onChange={e => { const id = e.target.value; setReferredTo(id); const target = eligible.find(item => item.user_id === id); if (target?.role === 'manager') setAction('signature'); else if (target?.role === 'expert' && !followUpOnly) setAction('review'); }} className="field-input">
               <option value="">انتخاب کنید…</option>
               {eligible.map(s => (
-                <option key={s.user_id} value={s.user_id}>{s.full_name}</option>
+                <option key={s.user_id} value={s.user_id}>{s.role === 'manager' ? `مدیر سازمان — ${s.full_name}` : `کارشناس — ${s.full_name}`}</option>
               ))}
             </select>
           </div>
