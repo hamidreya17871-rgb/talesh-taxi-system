@@ -1,5 +1,6 @@
 name: Android APK
 # Keep the Android versionCode increasing so existing installations can upgrade.
+# Print compatibility update: keep the existing package ID and release signing key.
 
 on:
   push:
