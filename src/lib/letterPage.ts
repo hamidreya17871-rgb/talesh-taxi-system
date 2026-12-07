@@ -219,7 +219,7 @@ export function openLetterPrintWindow(html: string): boolean {
   updatePreviewScale();
   window.addEventListener('resize', updatePreviewScale);
 
-  const images = Array.from(preview.images);
+  const images = Array.from(preview.querySelectorAll('img'));
   void Promise.all(images.map(image => {
     if (image.complete) {
       return image.naturalWidth > 0
