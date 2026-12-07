@@ -143,7 +143,7 @@ export function openLetterPrintWindow(html: string): boolean {
               if (trimmed === 'html' || trimmed === 'body') {
                 return '#letter-print-host .letter-print-preview';
               }
-              if (/^(html|body)\\s/.test(trimmed)) {
+              if (/^(html|body)\s/.test(trimmed)) {
                 return '#letter-print-host .letter-print-preview' + trimmed.replace(/^(html|body)/, '');
               }
               return '#letter-print-host .letter-print-preview ' + trimmed;
@@ -154,7 +154,7 @@ export function openLetterPrintWindow(html: string): boolean {
         });
       };
       scopeRules(sheet.cssRules);
-      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\\n');
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
     } else {
       style.textContent = source.textContent ?? '';
     }
