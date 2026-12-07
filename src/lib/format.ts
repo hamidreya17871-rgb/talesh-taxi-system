@@ -23,7 +23,7 @@ export function formatPersianDateTime(value: string | null | undefined): string 
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'Asia/Tehran',
-    numberingSystem: 'arab',
+    numberingSystem: 'arabext',
   }).format(date);
 }
 
