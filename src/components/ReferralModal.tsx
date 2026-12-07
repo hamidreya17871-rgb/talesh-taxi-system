@@ -72,7 +72,7 @@ export default function ReferralModal({ letter, staff, currentUserId, currentUse
             <select id="referral-to" value={referredTo} onChange={e => { const id = e.target.value; setReferredTo(id); const target = eligible.find(item => item.user_id === id); if (target?.role === 'manager') setAction('signature'); else if (target?.role === 'expert' && !followUpOnly) setAction('review'); }} className="field-input">
               <option value="">انتخاب کنید…</option>
               {eligible.map(s => (
-                <option key={s.user_id} value={s.user_id}>{s.full_name}</option>
+                <option key={s.user_id} value={s.user_id}>{s.role === 'manager' ? `مدیر سازمان — ${s.full_name}` : s.role === 'admin' ? `مدیر سامانه — ${s.full_name}` : `کارشناس — ${s.full_name}`}</option>
               ))}
             </select>
           </div>
