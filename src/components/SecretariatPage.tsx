@@ -240,8 +240,8 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           <p className="mt-1 text-sm text-ink-600">{managerInboxOnly ? 'نامه‌های ارجاع‌شده برای امضای نهایی مدیر' : showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {isManager && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
-          {profile.role !== 'driver' && !showArchived && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(value => !value); }}>{showClosedArchive ? "بازگشت به مکاتبات فعال" : "بایگانی مکاتبات"}</button>}
+          {isManager && <button type="button" className="btn btn-secondary" onClick={() => { setManagerInboxOnly(false); setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
+          {profile.role !== 'driver' && !showArchived && <button type="button" className="btn btn-secondary" onClick={() => { setManagerInboxOnly(false); setSearch(''); setStatusFilter('all'); setShowClosedArchive(value => !value); }}>{showClosedArchive ? "بازگشت به مکاتبات فعال" : "بایگانی مکاتبات"}</button>}
           <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
             به‌روزرسانی
