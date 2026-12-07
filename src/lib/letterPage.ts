@@ -72,7 +72,10 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image,.page.plain .field { display:none; }
-    .page.plain .content { top:50mm; left:15mm; right:15mm; bottom:58mm; }
+    .plain-motto { margin:0 0 6mm; text-align:center; color:#202020; }
+    .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
+    .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
+    .page.plain .content { top:15mm; left:15mm; right:15mm; bottom:58mm; }
     ${input.footerCss ?? ''}
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
     @media print { html,body { margin:0!important; padding:0!important; } .page { margin:0!important; box-shadow:none!important; } }
@@ -81,7 +84,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 <body>
   <div class="page${includeLetterhead ? '' : ' plain'}">
     ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(String(input.letterNo))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(attachmentText)}</div>` : ''}
-    <div class="content">${input.contentHtml}</div>
+    <div class="content">${includeLetterhead ? '' : '<div class="plain-motto"><div class="motto-title">اقتصاد مقاومتی در سایه وحدت ملی و امنیت ملی</div><div class="motto-source">(مقام معظم رهبری)</div></div>'}${input.contentHtml}</div>
     ${input.footerHtml ?? ''}
   </div>
 </body>
