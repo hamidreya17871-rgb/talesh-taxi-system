@@ -17,28 +17,40 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const authorization = req.headers.get("Authorization") ?? "";
-  if (!supabaseUrl || !anonKey || !serviceKey || !authorization.startsWith("Bearer ")) {
-    return json({ error: "Unauthorized" }, 401);
-  }
-
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const { data: authData, error: authError } = await userClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
+  const internalSecret = req.headers.get("x-archive-worker-secret") ?? "";
+  if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "Server configuration unavailable" }, 500);
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const { data: profile, error: profileError } = await admin
-    .from("profiles")
-    .select("role,is_active,approval_status")
-    .eq("user_id", authData.user.id)
-    .maybeSingle();
-  if (profileError) return json({ error: "Unable to verify access" }, 500);
-  if (!profile || !["manager", "admin"].includes(profile.role) || !profile.is_active || profile.approval_status !== "approved") {
-    return json({ error: "Forbidden" }, 403);
+
+  // Scheduled calls are authenticated with a high-entropy secret stored in Vault.
+  // Interactive calls must present a valid user session with an active manager/admin profile.
+  let isAuthorizedWorker = false;
+  if (internalSecret) {
+    const { data, error } = await admin.rpc("verify_record_archive_worker_secret", { p_secret: internalSecret });
+    if (error) return json({ error: "Unable to verify worker credentials" }, 500);
+    isAuthorizedWorker = data === true;
+  }
+
+  if (!isAuthorizedWorker) {
+    if (!authorization.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
+
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("role,is_active,approval_status")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (profileError) return json({ error: "Unable to verify access" }, 500);
+    if (!profile || !["manager", "admin"].includes(profile.role) || !profile.is_active || profile.approval_status !== "approved") {
+      return json({ error: "Forbidden" }, 403);
+    }
   }
 
   const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
