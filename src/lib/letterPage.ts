@@ -75,10 +75,17 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .plain-motto { margin:0 0 6mm; text-align:center; color:#202020; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
-    .page.plain .content { top:15mm; left:15mm; right:15mm; bottom:58mm; }
+    .page.plain { display:block; position:relative; background:#fff; color:#202020; }
+    .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:15mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; z-index:1; color:#202020!important; background:transparent!important; }
+    .page.plain .content h2,.page.plain .content p,.page.plain .content .plain-motto { display:block; visibility:visible; color:#202020!important; }
     ${input.footerCss ?? ''}
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
-    @media print { html,body { margin:0!important; padding:0!important; } .page { margin:0!important; box-shadow:none!important; } }
+    @media print {
+      html,body { margin:0!important; padding:0!important; }
+      .page { margin:0!important; box-shadow:none!important; }
+      .page.plain { display:block!important; position:relative!important; width:${pageWidth}!important; height:${pageHeight}!important; overflow:visible!important; background:#fff!important; }
+      .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:15mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; color:#202020!important; z-index:1!important; }
+    }
   </style>
 </head>
 <body>
@@ -92,49 +99,144 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 }
 
 export function openLetterPrintWindow(html: string): boolean {
-  const printWindow = window.open('', '_blank', 'width=900,height=1000');
-  if (!printWindow) return false;
+  // Android WebView may ignore print() calls made from a tiny/hidden iframe.
+  // Render the document in a same-page preview and call the top-level window.print()
+  // directly from the visible print button, which preserves the app WebView.
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const host = document.createElement('section');
+  host.id = 'letter-print-host';
+  host.setAttribute('role', 'dialog');
+  host.setAttribute('aria-label', 'پیش‌نمایش چاپ نامه');
 
-  const showPrintError = (message: string) => {
-    if (printWindow.closed) return;
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Tahoma,Arial,sans-serif;padding:32px;text-align:center;line-height:2">${escapeHtml(message)}</body></html>`);
-    printWindow.document.close();
-  };
+  const toolbar = document.createElement('div');
+  toolbar.className = 'letter-print-toolbar';
+  const printButton = document.createElement('button');
+  printButton.type = 'button';
+  printButton.textContent = 'چاپ نامه';
+  printButton.className = 'letter-print-action';
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.textContent = 'بازگشت';
+  closeButton.className = 'letter-print-close';
+  toolbar.append(printButton, closeButton);
 
-  const writeAndPrint = async () => {
-    try {
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      const images = Array.from(printWindow.document.images);
-      await Promise.all(images.map(async image => {
-        if (!image.complete) await new Promise<void>((resolve, reject) => {
-          image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener('error', () => reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.')), { once: true });
+  const preview = document.createElement('div');
+  preview.className = 'letter-print-preview';
+  preview.innerHTML = parsed.body.innerHTML;
+  const page = preview.querySelector<HTMLElement>('.page');
+  const pageFrame = document.createElement('div');
+  pageFrame.className = 'letter-print-page-frame';
+  if (page) {
+    page.parentElement?.insertBefore(pageFrame, page);
+    pageFrame.appendChild(page);
+  }
+  host.append(toolbar, preview);
+
+  // Scope the generated letter CSS to the preview. In particular, the source
+  // document's html/body dimensions must never resize the actual app viewport.
+  const injectedStyles = Array.from(parsed.head.querySelectorAll('style')).map(source => {
+    const style = document.createElement('style');
+    const temporaryStyle = document.createElement('style');
+    temporaryStyle.textContent = source.textContent ?? '';
+    document.head.appendChild(temporaryStyle);
+    const sheet = temporaryStyle.sheet;
+    if (sheet) {
+      const scopeRules = (rules: CSSRuleList) => {
+        Array.from(rules).forEach(rule => {
+          if (rule.type === 1) {
+            const styleRule = rule as CSSStyleRule;
+            styleRule.selectorText = styleRule.selectorText.split(',').map(selector => {
+              const trimmed = selector.trim();
+              if (trimmed === 'html' || trimmed === 'body') {
+                return '#letter-print-host .letter-print-preview';
+              }
+              if (/^(html|body)\s/.test(trimmed)) {
+                return '#letter-print-host .letter-print-preview' + trimmed.replace(/^(html|body)/, '');
+              }
+              return '#letter-print-host .letter-print-preview ' + trimmed;
+            }).join(', ');
+          } else if ('cssRules' in rule) {
+            scopeRules((rule as CSSGroupingRule).cssRules);
+          }
         });
-        if (image.naturalWidth === 0) {
-          throw new Error(image.classList.contains('template-image')
-            ? 'تصویر سربرگ رسمی بارگذاری نشد؛ چاپ متوقف شد.'
-            : 'تصویر مهر یا امضای رسمی بارگذاری نشد؛ چاپ متوقف شد.');
-        }
-        if (typeof image.decode === 'function') {
-          await image.decode().catch(() => {
-            if (image.naturalWidth === 0) throw new Error('آماده‌سازی تصویر مهر، امضا یا سربرگ ناموفق بود.');
-          });
-        }
-      }));
-      if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
-      if (printWindow.closed) return;
-      printWindow.focus();
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        if (!printWindow.closed) printWindow.print();
-      }));
-    } catch (error) {
-      showPrintError(error instanceof Error ? error.message : 'آماده‌سازی چاپ ناموفق بود.');
+      };
+      scopeRules(sheet.cssRules);
+      style.textContent = Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+    } else {
+      style.textContent = source.textContent ?? '';
     }
+    temporaryStyle.remove();
+    return style;
+  });
+  const hostStyle = document.createElement('style');
+  hostStyle.id = 'letter-print-host-style';
+  hostStyle.textContent = `
+    #letter-print-host { position:fixed; inset:0; z-index:2147483647; display:flex; flex-direction:column; background:#e9eeeb; overflow:hidden; padding:10px; }
+    #letter-print-host .letter-print-toolbar { position:relative; flex:0 0 auto; z-index:5; display:flex; justify-content:center; gap:12px; padding:10px; background:#fff; border-bottom:1px solid #d5dcd8; }
+    #letter-print-host .letter-print-toolbar button { min-height:44px; padding:8px 24px; border:0; border-radius:8px; font:700 15px Tahoma,Arial,sans-serif; cursor:pointer; }
+    #letter-print-host .letter-print-action { background:#176b4d; color:#fff; }
+    #letter-print-host .letter-print-close { background:#e5e9e7; color:#17211c; }
+    #letter-print-host .letter-print-preview { flex:1 1 auto; min-height:0; width:100%!important; height:auto!important; margin:0!important; padding:12px 0!important; box-sizing:border-box; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+    #letter-print-host .letter-print-page-frame { position:relative; width:100%; margin:0 auto; }
+    #letter-print-host .letter-print-page-frame > .page { position:absolute!important; top:0!important; left:50%!important; margin:0!important; transform-origin:top center; }
+    @media print {
+      html, body { width:auto!important; height:auto!important; margin:0!important; padding:0!important; background:#fff!important; }
+      body > *:not(#letter-print-host) { display:none!important; }
+      #letter-print-host { position:static!important; display:block!important; inset:auto!important; width:auto!important; height:auto!important; overflow:visible!important; padding:0!important; margin:0!important; background:#fff!important; }
+      #letter-print-host .letter-print-toolbar { display:none!important; }
+      #letter-print-host .letter-print-preview { display:block!important; width:auto!important; height:auto!important; min-height:0!important; overflow:visible!important; padding:0!important; }
+      #letter-print-host .letter-print-page-frame { width:auto!important; height:auto!important; }
+      #letter-print-host .letter-print-page-frame > .page { position:relative!important; top:auto!important; left:auto!important; transform:none!important; margin:0!important; }
+    }
+  `;
+
+  const updatePreviewScale = () => {
+    if (!page) return;
+    const pageWidth = page.offsetWidth;
+    const pageHeight = page.offsetHeight;
+    if (!pageWidth || !pageHeight) return;
+    const availableWidth = Math.max(240, preview.clientWidth - 24);
+    const scale = Math.min(1, availableWidth / pageWidth);
+    page.style.transform = `translateX(-50%) scale(${scale})`;
+    pageFrame.style.height = `${pageHeight * scale}px`;
   };
 
-  void writeAndPrint();
+  const cleanup = () => {
+    window.removeEventListener('resize', updatePreviewScale);
+    host.remove();
+    hostStyle.remove();
+    injectedStyles.forEach(style => style.remove());
+  };
+  closeButton.addEventListener('click', cleanup);
+  printButton.addEventListener('click', () => {
+    // Keep this call synchronous in the real user click for Android WebView.
+    window.focus();
+    window.print();
+  });
+
+  document.head.append(hostStyle, ...injectedStyles);
+  document.body.appendChild(host);
+  updatePreviewScale();
+  window.addEventListener('resize', updatePreviewScale);
+
+  const images = Array.from(preview.images);
+  void Promise.all(images.map(image => {
+    if (image.complete) {
+      return image.naturalWidth > 0
+        ? Promise.resolve()
+        : Promise.reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.'));
+    }
+    return new Promise<void>((resolve, reject) => {
+      image.addEventListener('load', () => resolve(), { once: true });
+      image.addEventListener('error', () => reject(new Error('بارگذاری تصویر مهر، امضا یا سربرگ ناموفق بود.')), { once: true });
+    });
+  })).then(() => {
+    printButton.disabled = false;
+  }).catch(error => {
+    printButton.disabled = true;
+    window.alert(error instanceof Error ? error.message : 'آماده‌سازی تصویر نامه ناموفق بود.');
+  });
+
+  printButton.disabled = images.some(image => !image.complete);
   return true;
 }
