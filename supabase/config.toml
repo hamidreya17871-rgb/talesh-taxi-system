@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.daily-news]
 verify_jwt = true
+
+[functions.archive-record-files]
+verify_jwt = true
