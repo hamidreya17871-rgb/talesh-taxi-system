@@ -218,14 +218,14 @@ export default function ArchivePage({ profile, onNotify }: Props) {
           <p className="mt-1 text-sm text-ink-600">ثبت، دسته‌بندی، جست‌وجو، چاپ و بازیابی مدارک</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" className="btn btn-secondary" onClick={() => void load()}>
+          {archiveMode === 'documents' && <button type="button" className="btn btn-secondary" onClick={() => void load()}>
             <RefreshCw size={16} />
             به‌روزرسانی
-          </button>
-          <button type="button" className="btn" onClick={() => setUploading(true)}>
+          </button>}
+          {archiveMode === 'documents' && <button type="button" className="btn" onClick={() => setUploading(true)}>
             <Plus size={16} />
             افزودن مدرک
-          </button>
+          </button>}
         </div>
       </header>
 
@@ -276,11 +276,6 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={'btn-tiny ' + (!archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={!archivedView} onClick={() => setArchivedView(false)}>مدارک فعال</button>
         <button type="button" className={'btn-tiny ' + (archivedView ? 'bg-brand-600 text-white' : '')} aria-pressed={archivedView} onClick={() => setArchivedView(true)}>بایگانی‌شده‌ها</button>
-      </div>
-
-      <div className="flex items-center gap-2 md:max-w-[420px]">
-        <Search size={16} className="text-ink-500" />
-        <input className="field-input" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="جست‌وجوی عنوان، نام فایل یا صاحب پرونده" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="بخش‌های بایگانی">
