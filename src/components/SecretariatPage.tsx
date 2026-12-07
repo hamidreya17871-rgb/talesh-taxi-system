@@ -480,6 +480,32 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
+                  {!showArchived && !showClosedArchive && letter.direction === 'outgoing' && !letter.manager_signed_at && (
+                    <button
+                      type="button"
+                      className="btn-tiny"
+                      onClick={() =>
+                        printLetter({
+                          letterNo: letter.letter_no,
+                          date: letter.letter_date ?? letter.created_at,
+                          subject: letter.subject,
+                          body: letter.body,
+                          correspondent: letter.correspondent ?? undefined,
+                          attachment: letter.attachment_path,
+                          direction: 'outgoing',
+                          includeLetterhead: true,
+                          paperSize,
+                          managerApproved: false,
+                          previewOfficialSeal: true,
+                          managerName: 'اسحاق قربانی',
+                          managerSignature: null,
+                        })
+                      }
+                    >
+                      <Printer size={13} />
+                      چاپ آزمایشی مهر
+                    </button>
+                  )}
                   {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
