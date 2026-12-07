@@ -19,7 +19,7 @@ type Props = {
 
 const GENERIC_ERROR = 'ارجاع انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, isSecretariatExpert, onSaved, onClose, onNotify }: Props) {
+export default function ReferralModal({ letter, staff, currentUserId, currentUserRole, onSaved, onClose, onNotify }: Props) {
   const [referredTo, setReferredTo] = useState('');
   const followUpOnly = letter.direction === 'outgoing' && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const [action, setAction] = useState<'review' | 'follow-up' | 'signature'>(followUpOnly ? 'follow-up' : 'review');
