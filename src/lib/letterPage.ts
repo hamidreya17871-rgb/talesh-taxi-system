@@ -92,22 +92,45 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 }
 
 export function openLetterPrintWindow(html: string): boolean {
-  const printWindow = window.open('', '_blank', 'width=900,height=1000');
-  if (!printWindow) return false;
+  // Avoid window.open('_blank') in Android WebView/HTML-to-APK wrappers:
+  // some wrappers route blank target windows to an external URL handler.
+  // A same-document iframe keeps printing inside the installed application.
+  const frame = document.createElement('iframe');
+  frame.setAttribute('title', 'پیش‌نمایش چاپ نامه');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.position = 'fixed';
+  frame.style.right = '0';
+  frame.style.bottom = '0';
+  frame.style.width = '1px';
+  frame.style.height = '1px';
+  frame.style.border = '0';
+  frame.style.opacity = '0';
+  frame.style.pointerEvents = 'none';
+  document.body.appendChild(frame);
+
+  const printDocument = frame.contentDocument;
+  const printWindow = frame.contentWindow;
+  if (!printDocument || !printWindow) {
+    frame.remove();
+    return false;
+  }
+
+  const cleanup = () => {
+    frame.remove();
+  };
 
   const showPrintError = (message: string) => {
-    if (printWindow.closed) return;
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Tahoma,Arial,sans-serif;padding:32px;text-align:center;line-height:2">${escapeHtml(message)}</body></html>`);
-    printWindow.document.close();
+    cleanup();
+    window.alert(message);
   };
 
   const writeAndPrint = async () => {
     try {
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      const images = Array.from(printWindow.document.images);
+      printDocument.open();
+      printDocument.write(html);
+      printDocument.close();
+
+      const images = Array.from(printDocument.images);
       await Promise.all(images.map(async image => {
         if (!image.complete) await new Promise<void>((resolve, reject) => {
           image.addEventListener('load', () => resolve(), { once: true });
@@ -124,12 +147,13 @@ export function openLetterPrintWindow(html: string): boolean {
           });
         }
       }));
-      if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
-      if (printWindow.closed) return;
+
+      if (printDocument.fonts?.ready) await printDocument.fonts.ready;
+      printWindow.addEventListener('afterprint', cleanup, { once: true });
       printWindow.focus();
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        if (!printWindow.closed) printWindow.print();
-      }));
+      printWindow.print();
+      // Some Android WebView versions do not dispatch afterprint.
+      window.setTimeout(cleanup, 120000);
     } catch (error) {
       showPrintError(error instanceof Error ? error.message : 'آماده‌سازی چاپ ناموفق بود.');
     }
