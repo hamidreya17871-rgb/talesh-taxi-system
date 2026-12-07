@@ -38,10 +38,10 @@ export function buildLeaveLetterHtml(
       <div class="manager-title">سرپرست سازمان مدیریت<br>حمل و نقل شهرداری تالش</div>
       <div class="signature-stack">
         ${signatureHtml}
-        <div class="seal">${municipalSealSvg('official')}<div class="seal-caption">مجوز تردد</div></div>
+        <div class="seal">${municipalSealSvg('official')}</div>
       </div>
     </div>`;
-  const footerCss = `.leave-approval{position:absolute;left:7mm;bottom:8mm;width:72mm;min-height:45mm;text-align:center;font-size:10pt;font-weight:700;line-height:1.65;color:${LETTER_INK};z-index:4}.leave-approval .manager-name{padding-top:1mm}.leave-approval .manager-title{font-size:9pt;line-height:1.5}.leave-approval .signature-stack{position:relative;width:68mm;height:32mm;margin:1mm auto 0}.leave-approval .hand-signature{position:absolute;z-index:2;left:0;top:3mm;width:39mm;height:18mm;object-fit:contain}.leave-approval .seal{position:absolute;z-index:3;right:0;bottom:0;width:25mm;text-align:center;opacity:.92;mix-blend-mode:multiply;pointer-events:none}.leave-approval .seal svg,.leave-approval .seal img{display:block;width:100%;height:auto}.leave-approval .seal-caption{font-size:8pt;line-height:1.2;font-weight:800;margin-top:0.5mm;color:${LETTER_INK}}`;
+  const footerCss = `.leave-approval{position:absolute;left:7mm;bottom:8mm;width:72mm;min-height:45mm;text-align:center;font-size:10pt;font-weight:700;line-height:1.65;color:${LETTER_INK};z-index:4}.leave-approval .manager-name{padding-top:1mm}.leave-approval .manager-title{font-size:9pt;line-height:1.5}.leave-approval .signature-stack{position:relative;width:68mm;height:27mm;margin:1mm auto 0}.leave-approval .hand-signature{position:absolute;z-index:2;left:0;top:3mm;width:39mm;height:18mm;object-fit:contain}.leave-approval .seal{position:absolute;z-index:3;right:0;bottom:0;width:25mm;opacity:.92;mix-blend-mode:multiply;pointer-events:none}.leave-approval .seal svg,.leave-approval .seal img{display:block;width:100%;height:auto}`;
 
   return buildLetterPageHtml(`نامه شماره ${letterNo}`, {
     letterNo,
