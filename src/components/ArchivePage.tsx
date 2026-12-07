@@ -24,6 +24,16 @@ const FILE_ERROR = 'باز کردن فایل انجام نشد. لطفاً دو�
 const DELETE_ERROR = 'حذف مدرک انجام نشد. لطفاً دوباره تلاش کنید.';
 const POPUP_BLOCKED = 'پنجره فایل باز نشد. لطفاً اجازه باز شدن پنجره را بدهید.';
 
+type ArchivedFileCopy = {
+  id: string;
+  source_bucket_id: string;
+  archive_bucket_id: string;
+  archive_path: string;
+  file_name: string;
+  mime_type: string | null;
+  file_size: number | null;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+};
 type ArchivedSnapshot = {
   id: number;
   source_table: string;
@@ -63,6 +73,7 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   const [snapshots, setSnapshots] = useState<ArchivedSnapshot[]>([]);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [expandedSnapshot, setExpandedSnapshot] = useState<number | null>(null);
+  const [snapshotFiles, setSnapshotFiles] = useState<Record<number, ArchivedFileCopy[]>>({});
   const canViewCompleted = profile.role === 'manager' || profile.role === 'admin';
 
   const loadSnapshots = useCallback(async () => {
@@ -81,6 +92,30 @@ export default function ArchivePage({ profile, onNotify }: Props) {
   useEffect(() => {
     if (archiveMode === 'completed') void loadSnapshots();
   }, [archiveMode, loadSnapshots]);
+
+  async function loadSnapshotFiles(snapshotId: number) {
+    const { data, error } = await supabase.from('record_archive_file_copies')
+      .select('id, source_bucket_id, archive_bucket_id, archive_path, file_name, mime_type, file_size, status')
+      .eq('snapshot_id', snapshotId).order('created_at', { ascending: true });
+    if (!error) setSnapshotFiles(current => ({ ...current, [snapshotId]: (data ?? []) as ArchivedFileCopy[] }));
+  }
+
+  async function openArchivedCopy(file: ArchivedFileCopy, mode: 'view' | 'print' | 'download') {
+    if (file.status !== 'completed') return;
+    const options = mode === 'download' ? { download: file.file_name } : undefined;
+    const { data, error } = await supabase.storage.from(file.archive_bucket_id)
+      .createSignedUrl(file.archive_path, 300, options);
+    if (error || !data?.signedUrl) {
+      onNotify('بازکردن نسخه مستقل بایگانی‌شده انجام نشد.', 'error');
+      return;
+    }
+    const win = window.open(data.signedUrl, '_blank');
+    if (!win) {
+      onNotify(POPUP_BLOCKED, 'error');
+      return;
+    }
+    if (mode === 'print') win.addEventListener('load', () => win.print(), { once: true });
+  }
 
   const visibleSnapshots = useMemo(() => {
     const needle = searchText.trim().toLocaleLowerCase();
@@ -256,16 +291,38 @@ export default function ArchivePage({ profile, onNotify }: Props) {
                   <p className="font-bold">{({letters:'دبیرخانه',leave_requests:'مرخصی',licenses:'پروانه‌ها',line_violation_reports:'بازرسی و کمیته انضباطی',driver_requests:'درخواست‌های رانندگان',permit_renewal_letters:'نامه تمدید پروانه'} as Record<string,string>)[item.source_table] ?? item.source_table}</p>
                   <p className="mt-1 text-xs text-ink-600">شناسه: {item.source_record_id} · وضعیت نهایی: {item.final_status} · نسخه {item.snapshot_version} · {formatPersianDate(item.archived_at)}</p>
                 </div>
-                <button type="button" className="btn-tiny" onClick={() => setExpandedSnapshot(expandedSnapshot === item.id ? null : item.id)}>{expandedSnapshot === item.id ? 'بستن جزئیات' : 'مشاهده نسخه بایگانی'}</button>
+                <button type="button" className="btn-tiny" onClick={() => {
+                  const next = expandedSnapshot === item.id ? null : item.id;
+                  setExpandedSnapshot(next);
+                  if (next !== null) void loadSnapshotFiles(item.id);
+                }}>{expandedSnapshot === item.id ? 'بستن جزئیات' : 'مشاهده نسخه بایگانی'}</button>
               </div>
               {expandedSnapshot === item.id && (
                 <div className="mt-3 border-t border-ink-200 pt-3">
                   <p className="mb-2 text-sm font-bold">اطلاعات کامل ثبت‌شده</p>
                   <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-xs leading-6" dir="ltr">{JSON.stringify(item.record_snapshot, null, 2)}</pre>
                   {item.related_files_snapshot.length > 0 && <>
-                    <p className="mb-2 mt-3 text-sm font-bold">فهرست پیوست‌ها و مشخصات فایل‌ها</p>
-                    <pre className="max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-xs leading-6" dir="ltr">{JSON.stringify(item.related_files_snapshot, null, 2)}</pre>
+                    <p className="mb-2 mt-3 text-sm font-bold">مشخصات پیوست‌های پرونده</p>
+                    <pre className="max-h-[180px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-xs leading-6" dir="ltr">{JSON.stringify(item.related_files_snapshot, null, 2)}</pre>
                   </>}
+                  <div className="mt-3 border-t border-ink-200 pt-3">
+                    <p className="mb-2 text-sm font-bold">نسخه‌های مستقل فایل در بایگانی</p>
+                    {!snapshotFiles[item.id] && <p className="text-xs text-ink-600">برای مشاهده وضعیت فایل‌ها، دوباره «مشاهده نسخه بایگانی» را بزنید.</p>}
+                    {(snapshotFiles[item.id] ?? []).length === 0 && snapshotFiles[item.id] && <p className="text-xs text-ink-600">برای این پرونده فایل پیوست ثبت نشده است.</p>}
+                    {(snapshotFiles[item.id] ?? []).map(file => (
+                      <div key={file.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm">{file.file_name}</p>
+                          <p className="text-xs text-ink-600">{file.status === 'completed' ? 'کپی مستقل آماده است' : file.status === 'failed' ? 'کپی ناموفق؛ نیازمند تلاش مجدد' : 'در صف کپی خودکار'}</p>
+                        </div>
+                        {file.status === 'completed' && <div className="flex flex-wrap gap-1">
+                          <button type="button" className="btn-tiny" onClick={() => void openArchivedCopy(file, 'view')}><ExternalLink size={14}/>مشاهده</button>
+                          <button type="button" className="btn-tiny" onClick={() => void openArchivedCopy(file, 'print')}><Printer size={14}/>چاپ</button>
+                          <button type="button" className="btn-tiny" onClick={() => void openArchivedCopy(file, 'download')}><Download size={14}/>دریافت</button>
+                        </div>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </article>
