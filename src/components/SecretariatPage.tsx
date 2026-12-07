@@ -68,6 +68,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
   const [showArchived, setShowArchived] = useState(false);
   const [showClosedArchive, setShowClosedArchive] = useState(false);
+  const [managerInboxOnly, setManagerInboxOnly] = useState(false);
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert;
@@ -215,8 +216,10 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     const statusMatches = statusFilter === 'all' || l.status === statusFilter;
     const searchable = normalizeSearch([l.letter_no, l.subject, l.body, l.correspondent].filter(Boolean).join(' '));
     const archiveMatches = !showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status);
-    return directionMatches && statusMatches && archiveMatches && (!query || searchable.includes(query));
+    const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر');
+    return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
+  const managerSignaturePendingCount = (letters ?? []).filter(l => l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر').length;
   const pendingCount = (letters ?? []).filter(l =>
     ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا', 'در انتظار پاسخ'].includes(l.status)
   ).length;
@@ -234,7 +237,7 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">دبیرخانه</h2>
-          <p className="mt-1 text-sm text-ink-600">{showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
+          <p className="mt-1 text-sm text-ink-600">{managerInboxOnly ? 'نامه‌های ارجاع‌شده برای امضای نهایی مدیر' : showArchived ? "سطل بازیافت؛ نامه‌های حذف‌شده و قابل‌بازیابی" : showClosedArchive ? "بایگانی مکاتبات نهایی؛ فقط مشاهده و چاپ" : "مدیریت نامه‌های ورودی و خروجی با سربرگ سازمان"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {isManager && <button type="button" className="btn btn-secondary" onClick={() => { setSearch(''); setStatusFilter('all'); setShowClosedArchive(false); setShowArchived(value => !value); }}>{showArchived ? "بازگشت به نامه‌های فعال" : "سطل بازیافت"}</button>}
@@ -264,6 +267,12 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
           <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : pendingCount}</p>
         </div>
       </div>
+
+      {profile.role === 'manager' && (
+        <button type="button" className={`btn-tiny ${managerInboxOnly ? 'bg-brand-600 text-white' : ''}`} aria-pressed={managerInboxOnly} onClick={() => { setManagerInboxOnly(value => !value); setShowClosedArchive(false); setShowArchived(false); setFilter('all'); setStatusFilter('all'); }}>
+          کارتابل امضای مدیر ({managerSignaturePendingCount})
+        </button>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs text-ink-600" htmlFor="secretariat-paper-size">اندازه چاپ:</label>
