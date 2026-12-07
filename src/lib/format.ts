@@ -15,6 +15,18 @@ export function formatPersianDate(isoDate: string | null | undefined): string {
   return jalali ? formatJalaliDate(jalali) : '—';
 }
 
+export function formatPersianDateTime(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Asia/Tehran',
+    numberingSystem: 'arab',
+  }).format(date);
+}
+
 export function todayIso(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tehran',
