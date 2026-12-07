@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase, supabaseUrl } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 
 export type SessionStatus = 'loading' | 'signed-out' | 'ready' | 'pending' | 'rejected' | 'inactive' | 'error';
@@ -28,6 +28,7 @@ export function useSession() {
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [profile, setProfile] = useState<Profile | null>(null);
   const readyUserIdRef = useRef<string | null>(null);
+  const signOutRequestedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -103,7 +104,9 @@ export function useSession() {
     }
 
     // Subscribe first so a slow getSession() cannot overwrite a newer auth event.
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN') signOutRequestedRef.current = false;
+      if (signOutRequestedRef.current && session) return;
       authEventSeen = true;
       // Supabase invokes auth listeners while holding its internal auth lock.
       // Defer profile I/O until after this synchronous callback has returned.
@@ -128,8 +131,30 @@ export function useSession() {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!isSupabaseConfigured) return;
-    await supabase.auth.signOut();
+    signOutRequestedRef.current = true;
+
+    try {
+      if (isSupabaseConfigured) {
+        const { error } = await withTimeout(
+          supabase.auth.signOut({ scope: 'local' }),
+          8000,
+        );
+        if (error) throw error;
+      }
+    } catch {
+      // If the logout endpoint is unreachable, remove only this project's
+      // Supabase browser session so the user can still return to the login page.
+      try {
+        const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
+        window.localStorage.removeItem(`sb-${projectRef}-auth-token`);
+      } catch {
+        // The UI is still switched to signed-out below.
+      }
+    }
+
+    readyUserIdRef.current = null;
+    setProfile(null);
+    setStatus('signed-out');
   }, []);
 
   return { status, profile, signOut };
