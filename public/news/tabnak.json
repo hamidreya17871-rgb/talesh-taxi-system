@@ -1,7 +1,7 @@
 {
   "provider": "tabnak",
   "providerLabel": "تابناک",
-  "updatedAt": "2026-12-08T01:27:25.301Z",
+  "updatedAt": "2026-12-08T03:08:26.070Z",
   "items": [],
-  "warning": "خبر فارسی در فید پیدا نشد."
+  "warning": "The operation was aborted due to timeout"
 }
