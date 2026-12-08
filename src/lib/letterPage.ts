@@ -81,8 +81,8 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page.plain .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
     .page.plain .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
-    .plain-motto-art { position:relative; display:block; width:calc(100% + ${paperSize === 'A5' ? '20mm' : '30mm'}); height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:0 -${paperSize === 'A5' ? '10mm' : '15mm'} 2mm; overflow:hidden; direction:ltr; }
-    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:-49.8mm; width:210mm; height:297mm; max-width:none; object-fit:fill; }
+    .plain-motto-art { position:relative; display:block; width:${paperSize === 'A5' ? '100%' : 'calc(100% + 30mm)'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:${paperSize === 'A5' ? '0 0 2mm' : '0 -15mm 2mm'}; overflow:hidden; direction:ltr; }
+    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-70mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
     .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }
     .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:2.4mm; }
     .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:3.2mm; }
