@@ -208,14 +208,41 @@ export function openLetterPrintWindow(html: string): boolean {
     injectedStyles.forEach(style => style.remove());
   };
   closeButton.addEventListener('click', cleanup);
-  printButton.addEventListener('click', () => {
+  printButton.addEventListener('click', async () => {
     // Native Android WebView does not reliably implement window.print().
-    // Use the app's Android PrintManager bridge to open the system printer picker.
+    // Its separate WebView cannot resolve assets served by Capacitor's local
+    // server, so embed every document image as a data URL before handing it off.
     const nativePrint = (window as Window & { NativePrint?: { print?: (html: string, baseUrl: string) => void } }).NativePrint;
     if (nativePrint?.print) {
-      // Send the actual letter document to Android. Printing the app's main
-      // WebView would otherwise print the preview shell instead of the letter.
-      nativePrint.print(parsed.documentElement.outerHTML, window.location.origin + '/');
+      printButton.disabled = true;
+      const originalLabel = printButton.textContent;
+      printButton.textContent = 'آماده‌سازی تصاویر برای چاپ…';
+      try {
+        const printDocument = new DOMParser().parseFromString(html, 'text/html');
+        const imageElements = Array.from(printDocument.querySelectorAll('img'));
+        await Promise.all(imageElements.map(async image => {
+          const source = image.getAttribute('src')?.trim();
+          if (!source || /^(data:|blob:)/i.test(source)) return;
+          const assetUrl = new URL(source, window.location.href);
+          const response = await fetch(assetUrl.toString(), { credentials: 'include' });
+          if (!response.ok) throw new Error('دریافت تصویر مهر یا سربرگ ناموفق بود: ' + assetUrl.pathname);
+          const blob = await response.blob();
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let binary = '';
+          const chunkSize = 0x8000;
+          for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+            binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+          }
+          image.setAttribute('src', 'data:' + (blob.type || 'application/octet-stream') + ';base64,' + btoa(binary));
+        }));
+        // Keep the native print document self-contained: the secondary Android
+        // WebView has no access to the primary Capacitor asset-server handler.
+        nativePrint.print(printDocument.documentElement.outerHTML, 'https://localhost/');
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : 'آماده‌سازی تصاویر برای چاپ ناموفق بود.');
+        printButton.disabled = false;
+        printButton.textContent = originalLabel;
+      }
       return;
     }
     window.focus();
