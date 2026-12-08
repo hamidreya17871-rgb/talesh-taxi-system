@@ -50,7 +50,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
-  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: دبیرخانه</div>`;
+  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: ${escapeHtml(toPersianDigits(attachmentText))}</div>`;
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
