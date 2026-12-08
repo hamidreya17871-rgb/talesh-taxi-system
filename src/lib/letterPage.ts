@@ -84,10 +84,9 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .plain-motto-art { position:relative; top:auto; left:auto; right:auto; display:block; width:${paperSize === 'A5' ? 'calc(100% + 21.2mm)' : 'calc(100% + 30mm)'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:${paperSize === 'A5' ? '0 -10.6mm 1.4mm' : '0 -15mm 2mm'}; overflow:hidden; direction:ltr; }
     .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-35.1mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
     .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }
-    .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:${paperSize === 'A5' ? '1.1mm' : '0'}; }
-    .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:${paperSize === 'A5' ? '0.8mm' : '0'}; }
+    .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:${paperSize === 'A5' ? '1.2mm' : '0'}; }
+    .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:${paperSize === 'A5' ? '2.2mm' : '0'}; }
     .plain-motto-art .plain-motto-mask-right { top:0; bottom:0; right:0; width:${paperSize === 'A5' ? '0.8mm' : '0'}; }
-    .plain-motto-art .plain-motto-mask-bottom { left:0; right:0; bottom:0; height:${paperSize === 'A5' ? '1.2mm' : '0'}; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
     .page.plain { display:block; position:relative; background:#fff; color:#202020; }
@@ -106,7 +105,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 <body>
   <div class="page${includeLetterhead ? '' : ' plain'}">
     ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(toPersianDigits(String(input.letterNo)))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>` : plainMetaHtml}
-    <div class="content">${includeLetterhead ? '' : `<div class="plain-motto-art"><img src="${getLetterheadUrl()}" alt="کادر شعار رسمی سربرگ" /><span class="plain-motto-mask plain-motto-mask-top"></span><span class="plain-motto-mask plain-motto-mask-left"></span><span class="plain-motto-mask plain-motto-mask-right"></span><span class="plain-motto-mask plain-motto-mask-bottom"></span></div>`}${input.contentHtml}</div>
+    <div class="content">${includeLetterhead ? '' : `<div class="plain-motto-art"><img src="${getLetterheadUrl()}" alt="کادر شعار رسمی سربرگ" /><span class="plain-motto-mask plain-motto-mask-top"></span><span class="plain-motto-mask plain-motto-mask-left"></span><span class="plain-motto-mask plain-motto-mask-right"></span></div>`}${input.contentHtml}</div>
     ${input.footerHtml ?? ''}
   </div>
 </body>
