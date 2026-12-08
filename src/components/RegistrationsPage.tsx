@@ -28,7 +28,7 @@ type ImportedDriver = { row: number; full_name: string; phone: string; activatio
 type ExistingDriverCode = { name: string; phone: string; activation_code: string; expires_at: string };
 type SkippedRow = { row: number; full_name?: string; phone?: string; reason: string };
 
-type Props = { onNotify: (message: string, kind?: 'success' | 'error') => void; canImport: boolean };
+type Props = { onNotify: (message: string, kind?: 'success' | 'error') => void; canImport: boolean; canUploadDocuments: boolean };
 
 const TEMPLATE = [
   ['نام و نام خانوادگی', 'کد ملی', 'شماره موبایل', 'شماره پلاک', 'مدل خودرو', 'ردیف تاکسی'],
@@ -104,7 +104,7 @@ function downloadCsv(filename: string, rows: string[][]) {
   URL.revokeObjectURL(url);
 }
 
-export default function RegistrationsPage({ onNotify, canImport }: Props) {
+export default function RegistrationsPage({ onNotify, canImport, canUploadDocuments }: Props) {
   const [items, setItems] = useState<PendingRegistration[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
