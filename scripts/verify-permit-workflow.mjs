@@ -7,7 +7,7 @@ const renewal = await readFile(new URL('../src/components/PermitRenewalLetters.t
 const migration = await readFile(new URL('../supabase/migrations/20261203120000_complete_taxi_permit_and_atomic_renewal.sql', import.meta.url), 'utf8');
 
 assert.ok(app.includes("import TaxiPermitPage from '@/components/TaxiPermitPage';"));
-assert.ok(app.includes("if (page === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true)))"));
+assert.ok(app.includes("if (page === 'licenses' && licenseSection === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true)))"));
 assert.ok(app.includes('<TaxiPermitPage profile={profile} onNotify={showToast} />'));
 assert.ok(permit.includes("const canIssue = profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true"));
 assert.ok(permit.includes("supabase.rpc('submit_taxi_permit_for_approval'"));
