@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Upload, UserPlus, X } from 'lucide-react';
+import { Check, Copy, UserPlus, X } from 'lucide-react';
 import { callStaffApi } from '@/lib/staffApi';
 import { normalizePhone, isValidPhone } from '@/lib/phone';
 import PlateInput from '@/components/PlateInput';
