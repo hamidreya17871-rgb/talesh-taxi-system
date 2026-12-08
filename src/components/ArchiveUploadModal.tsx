@@ -17,6 +17,7 @@ export type ArchiveOwnerOption = { id: string; label: string };
 
 type Props = {
   defaultCategory: ArchiveCategory;
+  defaultDocumentType?: ArchiveDocumentType;
   allowedCategories?: ArchiveCategory[];
   drivers: ArchiveOwnerOption[];
   vehicles: ArchiveOwnerOption[];
@@ -26,11 +27,11 @@ type Props = {
 
 const SAVE_ERROR = 'ذخیره مدرک انجام نشد. لطفاً دوباره تلاش کنید.';
 
-export default function ArchiveUploadModal({ defaultCategory, allowedCategories = [...ARCHIVE_CATEGORIES], drivers, vehicles, onClose, onSaved }: Props) {
+export default function ArchiveUploadModal({ defaultCategory, defaultDocumentType = 'other', allowedCategories = [...ARCHIVE_CATEGORIES], drivers, vehicles, onClose, onSaved }: Props) {
   const [category, setCategory] = useState<ArchiveCategory>(defaultCategory);
   const [ownerId, setOwnerId] = useState('');
   const [title, setTitle] = useState('');
-  const [documentType, setDocumentType] = useState<ArchiveDocumentType>('other');
+  const [documentType, setDocumentType] = useState<ArchiveDocumentType>(defaultDocumentType);
   const [file, setFile] = useState<File | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
