@@ -21,6 +21,7 @@ import RecordFormModal from '@/components/RecordFormModal';
 import RecordsPage from '@/components/RecordsPage';
 import RegistrationsPage from '@/components/RegistrationsPage';
 import SingleDriverModal from '@/components/SingleDriverModal';
+import ArchiveUploadModal from '@/components/ArchiveUploadModal';
 import LeavePage from '@/components/LeavePage';
 import SecretariatPage from '@/components/SecretariatPage';
 import NotificationsPage from '@/components/NotificationsPage';
@@ -172,6 +173,8 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
+  const [renewalUploadDriverId, setRenewalUploadDriverId] = useState('');
+  const [renewalUploadOpen, setRenewalUploadOpen] = useState(false);
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
   const [singleDriverOpen, setSingleDriverOpen] = useState(false);
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -412,7 +415,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         </section>
       );
     }
-    if (page === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true))) {
+    if (page === 'licenses' && licenseSection === 'licenses' && (profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_license_expert === true))) {
       return <TaxiPermitPage profile={profile} onNotify={showToast} />;
     }
     if (page === 'licenses' || page === 'documents') {
@@ -430,6 +433,16 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
               {profile.role !== 'driver' && <button type="button" onClick={() => { setLicenseSection('review'); setPage('licenses'); }} className={`rounded-lg px-4 py-2 text-sm ${activeSection === 'review' ? 'bg-brand-700 font-bold text-white' : 'text-ink-600'}`}>کارتابل ثبت پروانه ({data.licenses.filter(item => item.status === LICENSE_PENDING_STATUS).length})</button>}
             </div>
           </div>
+          {activeSection === 'documents' && profile.role !== 'driver' && (
+            <section className="panel flex flex-wrap items-end gap-3 p-4">
+              <div className="min-w-[220px] flex-1">
+                <h3 className="font-bold">بارگذاری مدارک تمدید راننده</h3>
+                <p className="mt-1 text-xs leading-6 text-ink-600">فایل‌های PDF و تصویر در پرونده راننده و بایگانی اسناد ثبت می‌شوند؛ سوابق موجود تغییر نمی‌کنند.</p>
+                <label className="field-wrap mt-2"><span>راننده</span><select className="field-input" value={renewalUploadDriverId} onChange={event => setRenewalUploadDriverId(event.target.value)}><option value="">انتخاب راننده</option>{data.drivers.map(driver => <option key={driver.id} value={driver.id}>{String(driver.name ?? 'راننده')}</option>)}</select></label>
+              </div>
+              <button type="button" className="btn" disabled={!renewalUploadDriverId} onClick={() => setRenewalUploadOpen(true)}>بارگذاری مدرک</button>
+            </section>
+          )}
           {activeSection === 'licenses' && profile.role === 'driver' ? (
             <DriverLicensesPage licenses={data.licenses} driverId={profile.driver_id} driverName={profile.full_name} onNotify={showToast} onUploaded={() => void reload()} />
           ) : activeSection === 'documents' && profile.role === 'driver' ? (
@@ -447,6 +460,20 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
               onExport={() => handleExport(activeSection === 'review' ? 'licenses' : activeSection)}
             />
           )}
+          {renewalUploadOpen && activeSection === 'documents' && (() => {
+            const selected = data.drivers.find(driver => driver.id === renewalUploadDriverId);
+            return selected ? (
+              <ArchiveUploadModal
+                defaultCategory="driver"
+                defaultDocumentType="license"
+                allowedCategories={["driver"]}
+                drivers={[{ id: selected.id, label: String(selected.name ?? 'راننده') }]}
+                vehicles={[]}
+                onClose={() => setRenewalUploadOpen(false)}
+                onSaved={() => { setRenewalUploadOpen(false); showToast('مدرک تمدید به پرونده راننده و بایگانی افزوده شد.'); }}
+              />
+            ) : null;
+          })()}
         </section>
       );
     }
