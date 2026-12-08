@@ -13,6 +13,9 @@ const [app, registrations, registerApi, singleDriver, permit, archiveModal, arch
 ]);
 
 assert.ok(app.includes("import SingleDriverModal from '@/components/SingleDriverModal';"));
+assert.ok(app.includes("import ArchiveUploadModal from '@/components/ArchiveUploadModal';"));
+assert.ok(app.includes("licenseSection === 'licenses'"), 'permit issuance must not block the renewal-documents tab');
+assert.ok(app.includes('بارگذاری مدارک تمدید راننده'), 'staff must be able to upload renewal documents from the documents tab');
 assert.ok(app.includes("setSingleDriverOpen(true)"), 'manager/admin driver creation must open the account-creation flow');
 assert.ok(app.includes('<SingleDriverModal'), 'single-driver flow must be mounted in the workspace');
 
