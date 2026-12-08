@@ -50,7 +50,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
-  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">شماره دبیرخانه: ${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: دبیرخانه</div>`;
+  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: دبیرخانه</div>`;
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -82,7 +82,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
     .page.plain { display:block; position:relative; background:#fff; color:#202020; }
-    .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:65mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; z-index:1; color:#202020!important; background:transparent!important; }
+    .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:55mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; z-index:1; color:#202020!important; background:transparent!important; }
     .page.plain .content h2,.page.plain .content p,.page.plain .content .plain-motto { display:block; visibility:visible; color:#202020!important; }
     ${input.footerCss ?? ''}
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
@@ -90,7 +90,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
       html,body { margin:0!important; padding:0!important; }
       .page { margin:0!important; box-shadow:none!important; }
       .page.plain { display:block!important; position:relative!important; width:${pageWidth}!important; height:${pageHeight}!important; overflow:visible!important; background:#fff!important; }
-      .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:65mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; color:#202020!important; z-index:1!important; }
+      .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:55mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; color:#202020!important; z-index:1!important; }
     }
   </style>
 </head>
