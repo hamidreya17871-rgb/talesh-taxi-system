@@ -183,9 +183,9 @@ jobs:
               }
           }
           JAVA
-          sed -i 's/versionCode 1/versionCode 20773215/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.12.08.5"/' android/app/build.gradle
-          grep -q 'versionCode 20773215' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 20773216/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2026.12.08.6"/' android/app/build.gradle
+          grep -q 'versionCode 20773216' android/app/build.gradle
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
