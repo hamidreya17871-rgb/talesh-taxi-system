@@ -23,6 +23,8 @@ assert.ok(registerApi.includes('driver_id: driverId, name: fullName, phone, acti
 assert.ok(registerApi.includes('driver_id: profile.driver_id,'), 'pending registration API must expose the driver id');
 assert.ok(registrations.includes('driver_id: string | null;'));
 assert.ok(registrations.includes('بارگذاری مدارک'));
+assert.ok(registrations.includes('canUploadDocuments'), 'secretariat specialists must have the upload action');
+assert.ok(app.includes('canUploadDocuments='), 'workspace must pass the upload permission to registration review');
 assert.ok(registrations.includes('<ArchiveUploadModal'), 'pending registrations must support adding driver documents');
 
 assert.ok(singleDriver.includes('type="file"'));
