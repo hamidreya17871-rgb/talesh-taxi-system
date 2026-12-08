@@ -37,6 +37,8 @@ jobs:
         run: npm run lint
       - name: Permit issuance and renewal workflow invariants
         run: node scripts/verify-permit-workflow.mjs
+      - name: Driver registration and document upload invariants
+        run: node scripts/verify-document-workflows.mjs
       - name: Production build
         run: npm run build
       - name: Smoke test production server
