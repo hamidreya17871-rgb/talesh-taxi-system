@@ -66,20 +66,20 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page { position: relative; width: ${pageWidth}; height: ${pageHeight}; overflow: hidden; background: #fff; }
     .template-image { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; }
     /* Overlay values precisely inside the three printed header boxes. Coordinates are measured from the supplied A4 letterhead image. */
-    .field { position:absolute; left:6.4mm; width:55.3mm; height:10mm; line-height:10mm; text-align:left; padding-left:2mm; direction:rtl; font-size:10.5pt; font-weight:700; color:#17211c; overflow:hidden; white-space:nowrap; }
-    .field-number { top:7.8mm; }
-    .field-date { top:20.1mm; }
-    .field-attachment { top:32.3mm; }
+    .field { position:absolute; left:${paperSize === 'A5' ? '8mm' : '6.4mm'}; width:${paperSize === 'A5' ? '38.5mm' : '55.3mm'}; height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; line-height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; text-align:left; padding-left:${paperSize === 'A5' ? '1.5mm' : '2mm'}; direction:rtl; font-size:10.5pt; font-weight:700; color:#17211c; overflow:hidden; white-space:nowrap; }
+    .field-number { top:${paperSize === 'A5' ? '5.7mm' : '7.8mm'}; }
+    .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
+    .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     /* Keep a clean 10mm breathing space below the letterhead frame before the body text. */
     .content { position:absolute; top:${paperSize === 'A5' ? '58mm' : '82mm'}; left:${paperSize === 'A5' ? '12mm' : '17mm'}; right:${paperSize === 'A5' ? '12mm' : '17mm'}; bottom:${paperSize === 'A5' ? '41mm' : '58mm'}; overflow:hidden; direction:rtl; text-align:right; font-size:${paperSize === 'A5' ? '10.5pt' : '12.5pt'}; line-height:1.9; color:#202020; }
     .content h2 { font-size:13pt; margin:0 0 3mm; text-align:right; font-weight:800; }
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image { display:none; }
-    .page.plain .field { display:block!important; width:55.3mm; height:10mm; line-height:10mm; left:6.4mm; padding-left:2mm; text-align:left; direction:rtl; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
-    .page.plain .field-number { top:7.8mm; }
-    .page.plain .field-date { top:20.1mm; }
-    .page.plain .field-attachment { top:32.3mm; }
+    .page.plain .field { display:block!important; width:${paperSize === 'A5' ? '38.5mm' : '55.3mm'}; height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; line-height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; left:${paperSize === 'A5' ? '8mm' : '6.4mm'}; padding-left:${paperSize === 'A5' ? '1.5mm' : '2mm'}; text-align:left; direction:rtl; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
+    .page.plain .field-number { top:${paperSize === 'A5' ? '5.7mm' : '7.8mm'}; }
+    .page.plain .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
+    .page.plain .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto-art { position:relative; display:block; width:calc(100% + 30mm); height:26mm; margin:0 -15mm 2mm; overflow:hidden; direction:ltr; }
     .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:-49.8mm; width:210mm; height:297mm; max-width:none; object-fit:fill; }
