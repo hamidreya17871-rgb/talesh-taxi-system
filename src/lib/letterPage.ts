@@ -211,9 +211,11 @@ export function openLetterPrintWindow(html: string): boolean {
   printButton.addEventListener('click', () => {
     // Native Android WebView does not reliably implement window.print().
     // Use the app's Android PrintManager bridge to open the system printer picker.
-    const nativePrint = (window as Window & { NativePrint?: { print?: () => void } }).NativePrint;
+    const nativePrint = (window as Window & { NativePrint?: { print?: (html: string, baseUrl: string) => void } }).NativePrint;
     if (nativePrint?.print) {
-      nativePrint.print();
+      // Send the actual letter document to Android. Printing the app's main
+      // WebView would otherwise print the preview shell instead of the letter.
+      nativePrint.print(parsed.documentElement.outerHTML, window.location.origin + '/');
       return;
     }
     window.focus();
