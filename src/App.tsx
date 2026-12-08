@@ -392,7 +392,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
             </div>
           </div>
           {activeSection === 'registrations' ? (
-            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager' || profile.role === 'admin'} />
+            <RegistrationsPage onNotify={showToast} canImport={profile.role === 'manager' || profile.role === 'admin'} canUploadDocuments={profile.role === 'manager' || profile.role === 'admin' || (profile.role === 'expert' && profile.is_secretariat_expert === true)} />
           ) : (
             <RecordsPage
               key={activeSection}
