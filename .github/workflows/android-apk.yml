@@ -62,9 +62,11 @@ jobs:
 
           import android.app.Activity;
           import android.content.Context;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.print.PrintAttributes;
+          import android.print.PrintJob;
           import android.print.PrintManager;
-          import android.view.View;
           import android.view.ViewGroup;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
@@ -73,6 +75,7 @@ jobs:
           public final class NativePrintBridge {
               private final Activity activity;
               private WebView printWebView;
+              private final Handler handler = new Handler(Looper.getMainLooper());
 
               NativePrintBridge(Activity activity, WebView ignoredWebView) {
                   this.activity = activity;
@@ -85,33 +88,81 @@ jobs:
                       PrintManager manager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                       if (manager == null) return;
 
-                      if (printWebView != null) {
-                          try {
-                              ((ViewGroup) printWebView.getParent()).removeView(printWebView);
-                          } catch (Exception ignored) { }
-                          printWebView.destroy();
-                      }
-
-                      printWebView = new WebView(activity);
-                      printWebView.setVisibility(View.INVISIBLE);
-                      activity.addContentView(printWebView,
-                          new ViewGroup.LayoutParams(1, 1));
-                      WebView target = printWebView;
+                      removePrintWebView();
+                      WebView target = new WebView(activity);
+                      printWebView = target;
+                      target.getSettings().setJavaScriptEnabled(true);
+                      target.setBackgroundColor(android.graphics.Color.WHITE);
+                      // A 1x1 INVISIBLE WebView can produce a blank Android print preview.
+                      // Keep a full-size attached WebView so Chromium can lay out the document.
+                      activity.addContentView(target,
+                          new ViewGroup.LayoutParams(
+                              ViewGroup.LayoutParams.MATCH_PARENT,
+                              ViewGroup.LayoutParams.MATCH_PARENT));
                       target.setWebViewClient(new WebViewClient() {
                           @Override
                           public void onPageFinished(WebView view, String url) {
                               if (view != printWebView) return;
-                              PrintAttributes attributes = new PrintAttributes.Builder()
-                                  .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                  .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                                  .build();
-                              manager.print("نامه تاکسیرانی تالش",
-                                  target.createPrintDocumentAdapter("نامه تاکسیرانی تالش"),
-                                  attributes);
+                              waitForDocumentImages(target, manager, html.contains("size: A5"), 0);
                           }
                       });
-                      target.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
+                      target.loadDataWithBaseURL(
+                          baseUrl == null || baseUrl.isEmpty() ? "https://localhost/" : baseUrl,
+                          html, "text/html", "UTF-8", null);
                   });
+              }
+
+              private void waitForDocumentImages(WebView target, PrintManager manager, boolean isA5, int attempt) {
+                  if (target != printWebView) return;
+                  String readyCheck = "(function(){var a=Array.from(document.images);return document.readyState==='complete'&&a.every(function(i){return i.complete&&i.naturalWidth>0;});})()";
+                  target.evaluateJavascript(readyCheck, result -> {
+                      if (target != printWebView) return;
+                      if ("true".equals(result)) {
+                          PrintAttributes.MediaSize mediaSize = isA5
+                              ? PrintAttributes.MediaSize.ISO_A5
+                              : PrintAttributes.MediaSize.ISO_A4;
+                          PrintAttributes attributes = new PrintAttributes.Builder()
+                              .setMediaSize(mediaSize)
+                              .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                              .build();
+                          PrintJob job = manager.print(
+                              "نامه تاکسیرانی تالش",
+                              target.createPrintDocumentAdapter("نامه تاکسیرانی تالش"),
+                              attributes);
+                          monitorPrintJob(job, target, 0);
+                      } else if (attempt < 24) {
+                          handler.postDelayed(
+                              () -> waitForDocumentImages(target, manager, isA5, attempt + 1), 250);
+                      } else {
+                          // Never send a blank page to the printer if document assets failed to load.
+                          removePrintWebView();
+                      }
+                  });
+              }
+
+              private void monitorPrintJob(PrintJob job, WebView target, int attempt) {
+                  handler.postDelayed(() -> {
+                      if (target != printWebView) return;
+                      if (job.isCompleted() || job.isCancelled() || job.isFailed() || attempt >= 300) {
+                          removePrintWebView();
+                      } else {
+                          monitorPrintJob(job, target, attempt + 1);
+                      }
+                  }, 1000);
+              }
+
+              private void removePrintWebView() {
+                  if (printWebView == null) return;
+                  WebView old = printWebView;
+                  printWebView = null;
+                  handler.removeCallbacksAndMessages(null);
+                  try {
+                      if (old.getParent() instanceof ViewGroup) {
+                          ((ViewGroup) old.getParent()).removeView(old);
+                      }
+                  } catch (Exception ignored) { }
+                  old.stopLoading();
+                  old.destroy();
               }
           }
           JAVA
