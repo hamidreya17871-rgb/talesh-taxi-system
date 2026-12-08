@@ -50,7 +50,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
-  const plainMetaHtml = `<div class="plain-header-fields"><span>شماره دبیرخانه: ${escapeHtml(plainNumberText)}</span><span>پیوست: دبیرخانه</span></div>`;
+  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">شماره دبیرخانه: ${escapeHtml(plainNumberText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: دبیرخانه</div>`;
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -73,7 +73,10 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .content h2 { font-size:13pt; margin:0 0 3mm; text-align:right; font-weight:800; }
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
-    .page.plain .template-image,.page.plain .field { display:none; }
+    .page.plain .template-image { display:none; }
+    .page.plain .field { display:block!important; width:35mm; height:9mm; line-height:9mm; left:7mm; text-align:center; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
+    .page.plain .field-number { top:8.6mm; }
+    .page.plain .field-attachment { top:32.9mm; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto { margin:0 0 6mm; text-align:center; color:#202020; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
