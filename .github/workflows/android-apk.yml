@@ -64,29 +64,53 @@ jobs:
           import android.content.Context;
           import android.print.PrintAttributes;
           import android.print.PrintManager;
+          import android.view.View;
+          import android.view.ViewGroup;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
+          import android.webkit.WebViewClient;
 
           public final class NativePrintBridge {
               private final Activity activity;
-              private final WebView webView;
+              private WebView printWebView;
 
-              NativePrintBridge(Activity activity, WebView webView) {
+              NativePrintBridge(Activity activity, WebView ignoredWebView) {
                   this.activity = activity;
-                  this.webView = webView;
               }
 
               @JavascriptInterface
-              public void print() {
+              public void print(String html, String baseUrl) {
+                  if (html == null || html.isEmpty()) return;
                   activity.runOnUiThread(() -> {
                       PrintManager manager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
-                      if (manager == null || webView == null) return;
-                      PrintAttributes attributes = new PrintAttributes.Builder()
-                          .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                          .build();
-                      manager.print("نامه تاکسیرانی تالش",
-                          webView.createPrintDocumentAdapter("نامه تاکسیرانی تالش"),
-                          attributes);
+                      if (manager == null) return;
+
+                      if (printWebView != null) {
+                          try {
+                              ((ViewGroup) printWebView.getParent()).removeView(printWebView);
+                          } catch (Exception ignored) { }
+                          printWebView.destroy();
+                      }
+
+                      printWebView = new WebView(activity);
+                      printWebView.setVisibility(View.INVISIBLE);
+                      activity.addContentView(printWebView,
+                          new ViewGroup.LayoutParams(1, 1));
+                      WebView target = printWebView;
+                      target.setWebViewClient(new WebViewClient() {
+                          @Override
+                          public void onPageFinished(WebView view, String url) {
+                              if (view != printWebView) return;
+                              PrintAttributes attributes = new PrintAttributes.Builder()
+                                  .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                  .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                  .build();
+                              manager.print("نامه تاکسیرانی تالش",
+                                  target.createPrintDocumentAdapter("نامه تاکسیرانی تالش"),
+                                  attributes);
+                          }
+                      });
+                      target.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
                   });
               }
           }
