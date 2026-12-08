@@ -65,18 +65,20 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     body { font-family: Tahoma, Arial, sans-serif; color: ${LETTER_INK}; }
     .page { position: relative; width: ${pageWidth}; height: ${pageHeight}; overflow: hidden; background: #fff; }
     .template-image { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; }
-    .field { position:absolute; left:7mm; width:35mm; height:9mm; line-height:9mm; text-align:center; font-size:10.5pt; font-weight:700; color:#17211c; overflow:hidden; white-space:nowrap; }
-    .field-number { top:8.6mm; }
-    .field-date { top:20.8mm; }
-    .field-attachment { top:32.9mm; }
+    /* Overlay values precisely inside the three printed header boxes. Coordinates are measured from the supplied A4 letterhead image. */
+    .field { position:absolute; left:6.4mm; width:55.3mm; height:10mm; line-height:10mm; text-align:left; padding-left:2mm; direction:rtl; font-size:10.5pt; font-weight:700; color:#17211c; overflow:hidden; white-space:nowrap; }
+    .field-number { top:7.8mm; }
+    .field-date { top:20.1mm; }
+    .field-attachment { top:32.3mm; }
     .content { position:absolute; top:84mm; left:17mm; right:17mm; bottom:58mm; overflow:hidden; direction:rtl; text-align:right; font-size:12.5pt; line-height:1.9; color:#202020; }
     .content h2 { font-size:13pt; margin:0 0 3mm; text-align:right; font-weight:800; }
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image { display:none; }
-    .page.plain .field { display:block!important; width:35mm; height:9mm; line-height:9mm; left:7mm; text-align:center; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
-    .page.plain .field-number { top:8.6mm; }
-    .page.plain .field-attachment { top:32.9mm; }
+    .page.plain .field { display:block!important; width:55.3mm; height:10mm; line-height:10mm; left:6.4mm; padding-left:2mm; text-align:left; direction:rtl; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
+    .page.plain .field-number { top:7.8mm; }
+    .page.plain .field-date { top:20.1mm; }
+    .page.plain .field-attachment { top:32.3mm; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto { margin:0 0 6mm; text-align:center; color:#202020; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
