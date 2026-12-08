@@ -1,6 +1,7 @@
 import { todayIso } from '@/lib/format';
 import { buildLetterPageHtml, escapeHtml, openLetterPrintWindow, paragraphsHtml } from '@/lib/letterPage';
 import { municipalSealSvg } from '@/lib/municipalSeal';
+import { toPersianDigits } from '@/lib/jalali';
 
 export type LetterheadData = {
   letterNo: number | string;
@@ -21,7 +22,7 @@ export type LetterheadData = {
 export function buildLetterHtml(data: LetterheadData): string {
   const correspondentLabel = data.direction === 'incoming' ? 'فرستنده' : 'گیرنده';
   const correspondentHtml = data.correspondent
-    ? `<p class="correspondent">${escapeHtml(correspondentLabel)}: ${escapeHtml(data.correspondent)}</p>`
+    ? `<p class="correspondent">${escapeHtml(correspondentLabel)}: ${escapeHtml(toPersianDigits(data.correspondent))}</p>`
     : '';
   const managerSignatureHtml = data.managerSignature
     ? '<img class="hand-signature" src="' + escapeHtml(data.managerSignature) + '" alt="امضای مدیر" />'
@@ -38,7 +39,7 @@ export function buildLetterHtml(data: LetterheadData): string {
     ? '.test-watermark{position:absolute;left:0;right:0;bottom:2mm;z-index:5;text-align:center;font-size:10pt;font-weight:800;color:#a21c1c;border:1px solid #a21c1c;padding:1.5mm 0;background:rgba(255,255,255,.92);letter-spacing:.2px}'
     : '';
   const approvalCss = `.content{bottom:10mm!important;overflow:visible!important}.approval-signature{position:relative!important;width:72mm!important;min-height:42mm!important;height:auto!important;margin:20mm auto 0 13mm!important;display:block!important;visibility:visible!important;opacity:1!important;text-align:center!important;color:#182b28!important;z-index:2!important;isolation:isolate;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.page.plain .approval-signature{margin-left:15mm!important}.approval-signature .manager-identity{position:relative!important;width:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;padding:0!important;background:transparent!important}.approval-signature .manager-title-group{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;width:max-content!important;max-width:100%!important;margin:0 auto!important}.approval-signature .manager-name-line{position:relative!important;display:block!important;min-width:42mm!important;min-height:8mm!important;margin:0 auto 0!important;text-align:center!important}.approval-signature .manager-name{position:relative!important;z-index:2!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;text-align:center!important;color:#182b28!important;opacity:1!important;font-size:10pt!important;font-weight:800!important;line-height:1.6!important}.approval-signature .hand-signature{position:absolute!important;z-index:1!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;width:37mm!important;height:12mm!important;object-fit:contain!important;opacity:.72!important;pointer-events:none!important}.approval-signature .manager-title-primary,.approval-signature .manager-title-secondary{position:relative!important;z-index:2!important;display:block!important;width:100%!important;margin:0!important;text-align:center!important;white-space:nowrap!important;color:#182b28!important;opacity:1!important;font-size:9pt!important;font-weight:700!important;line-height:1.5!important}.approval-signature .seal{position:relative!important;display:block!important;flex:none!important;width:20mm!important;height:auto!important;margin:2mm auto 0!important;opacity:.9!important;mix-blend-mode:multiply!important;z-index:1!important}.approval-signature .seal svg,.approval-signature .seal img{display:block!important;width:100%!important;height:auto!important;margin:0 auto!important}`;
-  const contentHtml = `<h2>موضوع: ${escapeHtml(data.subject)}</h2>${correspondentHtml}${paragraphsHtml(data.body)}`;
+  const contentHtml = `<h2>موضوع: ${escapeHtml(toPersianDigits(data.subject))}</h2>${correspondentHtml}${paragraphsHtml(toPersianDigits(data.body))}`;
 
   return buildLetterPageHtml(`نامه شماره ${data.letterNo}`, {
     letterNo: data.letterNo,
