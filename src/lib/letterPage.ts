@@ -70,7 +70,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .field-number { top:7.8mm; }
     .field-date { top:20.1mm; }
     .field-attachment { top:32.3mm; }
-    .content { position:absolute; top:84mm; left:17mm; right:17mm; bottom:58mm; overflow:hidden; direction:rtl; text-align:right; font-size:12.5pt; line-height:1.9; color:#202020; }
+    .content { position:absolute; top:72mm; left:17mm; right:17mm; bottom:58mm; overflow:hidden; direction:rtl; text-align:right; font-size:12.5pt; line-height:1.9; color:#202020; }
     .content h2 { font-size:13pt; margin:0 0 3mm; text-align:right; font-weight:800; }
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
