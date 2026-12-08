@@ -48,7 +48,9 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
   const dateText = jalaliDate
     ? toPersianDigits(`${jalaliDate.year}/${String(jalaliDate.month).padStart(2, '0')}/${String(jalaliDate.day).padStart(2, '0')}`)
     : '—';
-  const attachmentText = input.attachment?.trim() ? input.attachment.trim() : 'ندارد';
+  const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
+  const plainNumberText = toPersianDigits(String(input.letterNo));
+  const plainMetaHtml = `<div class="plain-header-fields"><span>شماره دبیرخانه: ${escapeHtml(plainNumberText)}</span><span>پیوست: دبیرخانه</span></div>`;
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -72,6 +74,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image,.page.plain .field { display:none; }
+    .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto { margin:0 0 6mm; text-align:center; color:#202020; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
@@ -90,7 +93,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 </head>
 <body>
   <div class="page${includeLetterhead ? '' : ' plain'}">
-    ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(String(input.letterNo))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(attachmentText)}</div>` : ''}
+    ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(toPersianDigits(String(input.letterNo)))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>` : plainMetaHtml}
     <div class="content">${includeLetterhead ? '' : '<div class="plain-motto"><div class="motto-title">اقتصاد مقاومتی در سایه وحدت ملی و امنیت ملی</div><div class="motto-source">(مقام معظم رهبری)</div></div>'}${input.contentHtml}</div>
     ${input.footerHtml ?? ''}
   </div>
