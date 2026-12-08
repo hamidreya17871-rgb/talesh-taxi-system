@@ -179,7 +179,7 @@ export function openLetterPrintWindow(html: string): boolean {
   const previewStyle = parsed.createElement('style');
   previewStyle.textContent = '@media screen{html,body{width:100%!important;height:auto!important;min-height:100%}body{margin:0!important;padding:12px 0!important;box-sizing:border-box;overflow:auto!important;background:#e9eeeb!important}.page{margin:0 auto!important}}@media print{html,body{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important}body{overflow:visible!important}.page{zoom:1!important;margin:0!important;box-shadow:none!important}}';
   parsed.head.appendChild(previewStyle);
-  frame.srcdoc = '<!doctype html>\\n' + parsed.documentElement.outerHTML;
+  frame.srcdoc = '<!doctype html>\n' + parsed.documentElement.outerHTML;
   printButton.disabled = true;
   window.addEventListener('resize', setPreviewFit);
   printButton.addEventListener('click', async () => {
