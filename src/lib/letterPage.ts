@@ -82,7 +82,11 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page.plain .field-attachment { top:32.3mm; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto-art { position:relative; display:block; width:calc(100% + 30mm); height:26mm; margin:0 -15mm 2mm; overflow:hidden; direction:ltr; }
-    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:-49.8mm; width:210mm; height:297mm; max-width:none; object-fit:fill; }\n     .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }\n     .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:2.4mm; }\n     .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:3.2mm; }\n     .plain-motto-art .plain-motto-mask-right { top:0; bottom:0; right:0; width:3.2mm; }
+    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:-49.8mm; width:210mm; height:297mm; max-width:none; object-fit:fill; }
+    .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }
+    .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:2.4mm; }
+    .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:3.2mm; }
+    .plain-motto-art .plain-motto-mask-right { top:0; bottom:0; right:0; width:3.2mm; }
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
     .page.plain { display:block; position:relative; background:#fff; color:#202020; }
