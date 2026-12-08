@@ -729,7 +729,7 @@ async function handleCreateSingleDriver(req: Request, body: Record<string, unkno
       p_user_id: userId, p_code_hash: await sha256Hex(activationCode), p_expires_at: expiresAt,
     });
     if (tokenError) throw tokenError;
-    return json({ name: fullName, phone, activation_code: activationCode, expires_at: expiresAt });
+    return json({ driver_id: driverId, name: fullName, phone, activation_code: activationCode, expires_at: expiresAt });
   } catch (error) {
     await admin.from("profiles").delete().eq("user_id", userId);
     if (driverId) {
