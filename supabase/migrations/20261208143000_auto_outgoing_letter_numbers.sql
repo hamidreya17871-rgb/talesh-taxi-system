@@ -23,7 +23,7 @@ SET search_path = ''
 AS $$
 BEGIN
   IF NEW.direction = 'outgoing' THEN
-    IF TG_OP = 'INSERT' OR OLD.direction <> 'outgoing' THEN
+    IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.direction <> 'outgoing') THEN
       NEW.letter_no := nextval('public.outgoing_letter_no_seq'::regclass);
     ELSIF TG_OP = 'UPDATE' THEN
       NEW.letter_no := OLD.letter_no;
