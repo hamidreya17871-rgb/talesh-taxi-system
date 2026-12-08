@@ -55,8 +55,68 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
-          sed -i 's/versionCode 1/versionCode 20773212/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "2026.12.08.2"/' android/app/build.gradle
+          # Register a narrow native bridge so Android's system print picker is opened
+          # from the existing letter preview without changing its HTML/CSS layout.
+          cat > android/app/src/main/java/ir/talesh/taxi/NativePrintBridge.java <<'JAVA'
+          package ir.talesh.taxi;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+
+          public final class NativePrintBridge {
+            private final Activity activity;
+            private final WebView webView;
+
+            public NativePrintBridge(Activity activity, WebView webView) {
+              this.activity = activity;
+              this.webView = webView;
+            }
+
+            @JavascriptInterface
+            public void print(String paperSize) {
+              activity.runOnUiThread(() -> {
+                PrintManager printManager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                if (printManager == null) return;
+                PrintAttributes.MediaSize mediaSize =
+                    "A5".equalsIgnoreCase(paperSize)
+                      ? PrintAttributes.MediaSize.ISO_A5
+                      : PrintAttributes.MediaSize.ISO_A4;
+                PrintAttributes attributes = new PrintAttributes.Builder()
+                    .setMediaSize(mediaSize)
+                    .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                    .build();
+                printManager.print(
+                    "Talesh Taxi Letter",
+                    webView.createPrintDocumentAdapter("Talesh Taxi Letter"),
+                    attributes
+                );
+              });
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/ir/talesh/taxi/MainActivity.java <<'JAVA'
+          package ir.talesh.taxi;
+
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              WebView webView = getBridge().getWebView();
+              webView.addJavascriptInterface(new NativePrintBridge(this, webView), "TaleshNativePrint");
+            }
+          }
+          JAVA
+          sed -i 's/versionCode 1/versionCode 20773213/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "2026.12.08.3"/' android/app/build.gradle
           grep -q 'versionCode 20773212' android/app/build.gradle
           test -s public/icons/icon-512.png
           node --input-type=module <<'NODE'
