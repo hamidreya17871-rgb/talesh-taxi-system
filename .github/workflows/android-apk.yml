@@ -55,6 +55,59 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+          # Register a native Android PrintManager bridge for WebView letter printing.
+          mkdir -p android/app/src/main/java/ir/talesh/taxi
+          cat > android/app/src/main/java/ir/talesh/taxi/NativePrintBridge.java <<'JAVA'
+          package ir.talesh.taxi;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+
+          public final class NativePrintBridge {
+              private final Activity activity;
+              private final WebView webView;
+
+              NativePrintBridge(Activity activity, WebView webView) {
+                  this.activity = activity;
+                  this.webView = webView;
+              }
+
+              @JavascriptInterface
+              public void print() {
+                  activity.runOnUiThread(() -> {
+                      PrintManager manager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                      if (manager == null || webView == null) return;
+                      PrintAttributes attributes = new PrintAttributes.Builder()
+                          .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                          .build();
+                      manager.print("نامه تاکسیرانی تالش",
+                          webView.createPrintDocumentAdapter("نامه تاکسیرانی تالش"),
+                          attributes);
+                  });
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/ir/talesh/taxi/MainActivity.java <<'JAVA'
+          package ir.talesh.taxi;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().addJavascriptInterface(
+                      new NativePrintBridge(this, getBridge().getWebView()),
+                      "NativePrint"
+                  );
+              }
+          }
+          JAVA
           sed -i 's/versionCode 1/versionCode 20773213/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "2026.12.08.3"/' android/app/build.gradle
           grep -q 'versionCode 20773213' android/app/build.gradle
