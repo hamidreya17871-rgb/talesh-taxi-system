@@ -20,6 +20,7 @@ import CitizenPortal from '@/components/CitizenPortal';
 import RecordFormModal from '@/components/RecordFormModal';
 import RecordsPage from '@/components/RecordsPage';
 import RegistrationsPage from '@/components/RegistrationsPage';
+import SingleDriverModal from '@/components/SingleDriverModal';
 import LeavePage from '@/components/LeavePage';
 import SecretariatPage from '@/components/SecretariatPage';
 import NotificationsPage from '@/components/NotificationsPage';
@@ -172,6 +173,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
   const [ownerSection, setOwnerSection] = useState<'owners' | 'vehicles' | 'registrations'>('owners');
+  const [singleDriverOpen, setSingleDriverOpen] = useState(false);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [objectionReview, setObjectionReview] = useState<FleetRecord | null>(null);
   const { data, status, reload, saveRecord, removeRecord, restoreBackup } = useFleetData();
@@ -394,7 +396,13 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
               entity={activeSection === 'owners' ? 'drivers' : 'vehicles'}
               records={data[activeSection === 'owners' ? 'drivers' : 'vehicles']}
               readOnly={readOnly}
-              onCreate={() => setEditor({ entity: activeSection === 'owners' ? 'drivers' : 'vehicles', record: null })}
+              onCreate={() => {
+                if (activeSection === 'owners' && (profile.role === 'manager' || profile.role === 'admin')) {
+                  setSingleDriverOpen(true);
+                } else {
+                  setEditor({ entity: activeSection === 'owners' ? 'drivers' : 'vehicles', record: null });
+                }
+              }}
               onEdit={record => setEditor({ entity: activeSection === 'owners' ? 'drivers' : 'vehicles', record })}
               onDelete={record => void handleDelete(activeSection === 'owners' ? 'drivers' : 'vehicles', record)}
               onReview={record => void handleReview(activeSection === 'owners' ? 'drivers' : 'vehicles', record)}
@@ -503,6 +511,13 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       <MobileNav items={items} keys={mobileKeys} page={page} onNavigate={setPage} />
       <MobileDrawer items={items} page={page} profileName={profile.full_name} open={drawerOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setDrawerOpen(false)} />
       <QuickMenuDrawer page={page} profileName={profile.full_name} isDriver={profile.role === 'driver'} open={quickMenuOpen} onNavigate={setPage} onSignOut={onSignOut} onClose={() => setQuickMenuOpen(false)} />
+      {singleDriverOpen && (
+        <SingleDriverModal
+          onClose={() => setSingleDriverOpen(false)}
+          onCreated={() => void reload()}
+          onNotify={showToast}
+        />
+      )}
       {editor && (
         <RecordFormModal
           entity={editor.entity}
