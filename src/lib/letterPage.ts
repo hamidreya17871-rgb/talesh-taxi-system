@@ -98,7 +98,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
       html,body { margin:0!important; padding:0!important; }
       .page { margin:0!important; box-shadow:none!important; }
       .page.plain { display:block!important; position:relative!important; width:${pageWidth}!important; height:${pageHeight}!important; overflow:visible!important; background:#fff!important; }
-      .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:44mm!important; left:15mm!important; right:15mm!important; bottom:28mm!important; overflow:visible!important; color:#202020!important; z-index:1!important; }
+      .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:${paperSize === 'A5' ? '31mm' : '44mm'}!important; left:${paperSize === 'A5' ? '10.5mm' : '15mm'}!important; right:${paperSize === 'A5' ? '10.5mm' : '15mm'}!important; bottom:${paperSize === 'A5' ? '20mm' : '28mm'}!important; overflow:visible!important; color:#202020!important; z-index:1!important; }
     }
   </style>
 </head>
