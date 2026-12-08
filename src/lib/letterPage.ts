@@ -50,7 +50,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
-  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">پیوست: ${escapeHtml(toPersianDigits(attachmentText))}</div>`;
+  const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>`;
 
   return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -101,7 +101,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
 <body>
   <div class="page${includeLetterhead ? '' : ' plain'}">
     ${includeLetterhead ? `<img class="template-image" src="${getLetterheadUrl()}" alt="سربرگ رسمی سازمان مدیریت حمل و نقل شهرداری تالش" /><div class="field field-number">${escapeHtml(toPersianDigits(String(input.letterNo)))}</div><div class="field field-date">${escapeHtml(dateText)}</div><div class="field field-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>` : plainMetaHtml}
-    <div class="content">${includeLetterhead ? '' : '<div class="plain-motto-art"><img src="${getLetterheadUrl()}" alt="کادر شعار رسمی سربرگ" /></div>'}${input.contentHtml}</div>
+    <div class="content">${includeLetterhead ? '' : `<div class="plain-motto-art"><img src="${getLetterheadUrl()}" alt="کادر شعار رسمی سربرگ" /></div>`}${input.contentHtml}</div>
     ${input.footerHtml ?? ''}
   </div>
 </body>
