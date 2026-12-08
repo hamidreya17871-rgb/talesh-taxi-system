@@ -418,7 +418,7 @@ export default function RegistrationsPage({ onNotify, canImport }: Props) {
                 <Detail label="مدل خودرو" value={item.model} />
               </dl>
               <div className="flex flex-wrap gap-2">
-                {canImport && <button type="button" className="btn btn-secondary" disabled={!item.driver_id} onClick={() => setUploadingFor(item)}><Upload size={16}/> بارگذاری مدارک</button>}
+                {canUploadDocuments && <button type="button" className="btn btn-secondary" disabled={!item.driver_id} onClick={() => setUploadingFor(item)}><Upload size={16}/> بارگذاری مدارک</button>}
                 <button type="button" className="btn flex-1" disabled={busyId === item.user_id} onClick={() => void decide(item, 'approve')}>
                   <Check size={16} /> تأیید
                 </button>
