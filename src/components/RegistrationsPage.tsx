@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { Check, RefreshCw, X, Upload, Download, FileSpreadsheet, KeyRound } from 'lucide-react';
 import { callStaffApi } from '@/lib/staffApi';
+import ArchiveUploadModal from '@/components/ArchiveUploadModal';
 
 export type PendingRegistration = {
   user_id: string;
+  driver_id: string | null;
   full_name: string;
   phone: string;
   national_code: string;
@@ -118,6 +120,7 @@ export default function RegistrationsPage({ onNotify, canImport }: Props) {
   const [existingCodes, setExistingCodes] = useState<ExistingDriverCode[]>([]);
   const [existingSkipped, setExistingSkipped] = useState<Array<{ name?: string; phone?: string; reason: string }>>([]);
   const [codesBusy, setCodesBusy] = useState(false);
+  const [uploadingFor, setUploadingFor] = useState<PendingRegistration | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -414,7 +417,8 @@ export default function RegistrationsPage({ onNotify, canImport }: Props) {
                 <Detail label="پلاک خودرو" value={item.plate} />
                 <Detail label="مدل خودرو" value={item.model} />
               </dl>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {canImport && <button type="button" className="btn btn-secondary" disabled={!item.driver_id} onClick={() => setUploadingFor(item)}><Upload size={16}/> بارگذاری مدارک</button>}
                 <button type="button" className="btn flex-1" disabled={busyId === item.user_id} onClick={() => void decide(item, 'approve')}>
                   <Check size={16} /> تأیید
                 </button>
@@ -426,6 +430,17 @@ export default function RegistrationsPage({ onNotify, canImport }: Props) {
           ))}
         </div>
         </>
+      )}
+      {uploadingFor?.driver_id && (
+        <ArchiveUploadModal
+          defaultCategory="driver"
+          defaultDocumentType="identity"
+          allowedCategories={["driver"]}
+          drivers={[{ id: uploadingFor.driver_id, label: uploadingFor.full_name }]}
+          vehicles={[]}
+          onClose={() => setUploadingFor(null)}
+          onSaved={() => { setUploadingFor(null); onNotify('مدارک راننده در پرونده بایگانی شد.'); }}
+        />
       )}
     </section>
   );
