@@ -209,7 +209,13 @@ export function openLetterPrintWindow(html: string): boolean {
   };
   closeButton.addEventListener('click', cleanup);
   printButton.addEventListener('click', () => {
-    // Keep this call synchronous in the real user click for Android WebView.
+    // Native Android WebView does not reliably implement window.print().
+    // Use the app's Android PrintManager bridge to open the system printer picker.
+    const nativePrint = (window as Window & { NativePrint?: { print?: () => void } }).NativePrint;
+    if (nativePrint?.print) {
+      nativePrint.print();
+      return;
+    }
     window.focus();
     window.print();
   });
