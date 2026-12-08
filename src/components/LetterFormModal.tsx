@@ -209,15 +209,15 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
     const normalizedNo = trimmedNo
       .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
       .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-    const numberValue = trimmedNo === '' ? null : Number(normalizedNo);
-    if (numberValue !== null && (!Number.isInteger(numberValue) || numberValue <= 0)) {
+    const numberValue = direction === 'incoming' && trimmedNo !== '' ? Number(normalizedNo) : null;
+    if (direction === 'incoming' && numberValue !== null && (!Number.isInteger(numberValue) || numberValue <= 0)) {
       setError('شماره نامه باید عدد صحیح مثبت باشد.');
       return;
     }
     setBusy(true);
     setError(null);
     const payload = {
-      ...(numberValue !== null ? { letter_no: numberValue } : {}),
+      ...(direction === 'incoming' && numberValue !== null ? { letter_no: numberValue } : {}),
       direction,
       subject: subject.trim(),
       body: body.trim(),
@@ -289,8 +289,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
         <form onSubmit={handleSubmit} className="flex flex-col gap-[13px]">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-[7px]">
-              <label htmlFor="letter-number" className="text-xs text-ink-600">شماره نامه</label>
-              <input id="letter-number" type="text" inputMode="numeric" disabled={isLocked} value={letterNo} onChange={e => setLetterNo(e.target.value)} placeholder="خودکار" className="field-input" />
+              <label htmlFor="letter-number" className="text-xs text-ink-600">{direction === 'outgoing' ? 'شماره نامه (تخصیص خودکار)' : 'شماره نامه وارده'}</label>
+              <input id="letter-number" type="text" inputMode="numeric" disabled={isLocked || direction === 'outgoing'} value={letterNo} onChange={e => setLetterNo(e.target.value)} placeholder={direction === 'outgoing' ? 'پس از ثبت، خودکار تعیین می‌شود' : 'شماره درج‌شده روی نامه'} className="field-input" />
             </div>
             <div className="flex flex-col gap-[7px]">
               <label htmlFor="letter-attachment" className="text-xs text-ink-600">شرح پیوست (اختیاری)</label>
