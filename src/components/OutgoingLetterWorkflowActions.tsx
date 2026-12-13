@@ -160,8 +160,9 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   const canMarkAwaitingResponse = isSigningManager && letter.status === 'صادر شده';
   const canClose = isSigningManager && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const canAttachReceipt = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
+  const awaitingSecretariatDispatch = letter.status === 'امضا شده' && Boolean(letter.manager_signed_at && letter.manager_signed_by);
 
-  if (!canExpertReview && !awaitingManagerSignature && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
+  if (!canExpertReview && !awaitingManagerSignature && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path && !awaitingSecretariatDispatch) return null;
 
   return (
     <div className="rounded-lg border border-ink-200 bg-ink-50 p-3 flex flex-col gap-3">
@@ -211,6 +212,10 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
             تأیید و امضای مدیر
           </button>
         </>
+      )}
+
+      {awaitingSecretariatDispatch && !canDispatch && (
+        <p className="rounded-md bg-gold-50 p-3 text-xs leading-6 text-gold-800">این نامه امضای مدیر را دارد و آماده ابلاغ است؛ ثبت ابلاغ فقط با حساب فعال و تأییدشدهٔ کارشناس دبیرخانه امکان‌پذیر است. با حساب کارشناس دبیرخانه وارد شوید تا دکمهٔ «ثبت ابلاغ و انتقال به بایگانی» نمایش داده شود.</p>
       )}
 
       {canDispatch && (
