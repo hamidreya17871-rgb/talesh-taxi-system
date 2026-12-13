@@ -76,10 +76,10 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .content .correspondent { font-weight:700; margin:0 0 3mm; }
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image { display:none; }
-    .page.plain .field { display:block!important; width:${paperSize === 'A5' ? '39.1mm' : '55.3mm'}; height:${paperSize === 'A5' ? '7.5mm' : '10mm'}; line-height:${paperSize === 'A5' ? '7.5mm' : '10mm'}; left:${paperSize === 'A5' ? '4.4mm' : '6.4mm'}; padding-left:${paperSize === 'A5' ? '1.5mm' : '2mm'}; text-align:left; direction:rtl; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
-    .page.plain .field-number { top:${paperSize === 'A5' ? '5.5mm' : '7.8mm'}; }
-    .page.plain .field-date { top:${paperSize === 'A5' ? '14.1mm' : '20.1mm'}; }
-    .page.plain .field-attachment { top:${paperSize === 'A5' ? '22.9mm' : '32.3mm'}; }
+    .page.plain .field { display:block!important; width:${paperSize === 'A5' ? '38.5mm' : '55.3mm'}; height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; line-height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; left:${paperSize === 'A5' ? '8mm' : '6.4mm'}; padding-left:${paperSize === 'A5' ? '1.5mm' : '2mm'}; text-align:left; direction:rtl; font-size:10.5pt; font-weight:700; color:#17211c; overflow:hidden; white-space:nowrap; }
+    .page.plain .field-number { top:${paperSize === 'A5' ? '5.7mm' : '7.8mm'}; }
+    .page.plain .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
+    .page.plain .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto-art { position:absolute; top:${paperSize === 'A5' ? '35.4mm' : '44mm'}; left:0; right:auto; display:block; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:0; overflow:hidden; direction:ltr; }
     .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-35.1mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
