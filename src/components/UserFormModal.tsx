@@ -31,6 +31,9 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
   const [isLicenseExpert, setIsLicenseExpert] = useState(user?.is_license_expert ?? false);
   const [isSecretariatExpert, setIsSecretariatExpert] = useState(user?.is_secretariat_expert ?? false);
   const [isLineStationExpert, setIsLineStationExpert] = useState(user?.is_line_station_expert ?? false);
+  const [isAdministrativeAffairs, setIsAdministrativeAffairs] = useState(user?.is_administrative_affairs ?? false);
+  const [isArchivist, setIsArchivist] = useState(user?.is_archivist ?? false);
+  const [isLegalExpert, setIsLegalExpert] = useState(user?.is_legal_expert ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -71,6 +74,9 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
           is_license_expert: role === 'expert' && isLicenseExpert,
           is_secretariat_expert: role === 'expert' && isSecretariatExpert,
           is_line_station_expert: role === 'expert' && isLineStationExpert,
+          is_administrative_affairs: role === 'expert' && isAdministrativeAffairs,
+          is_archivist: role === 'expert' && isArchivist,
+          is_legal_expert: role === 'expert' && isLegalExpert,
           ...(password ? { password } : {}),
         });
       } else {
@@ -86,6 +92,9 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
           is_license_expert: role === 'expert' && isLicenseExpert,
           is_secretariat_expert: role === 'expert' && isSecretariatExpert,
           is_line_station_expert: role === 'expert' && isLineStationExpert,
+          is_administrative_affairs: role === 'expert' && isAdministrativeAffairs,
+          is_archivist: role === 'expert' && isArchivist,
+          is_legal_expert: role === 'expert' && isLegalExpert,
         });
       }
       onNotify(isEdit ? 'اطلاعات کاربر ذخیره شد' : 'کاربر جدید ساخته شد');
@@ -164,6 +173,9 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLicenseExpert} onChange={e => setIsLicenseExpert(e.target.checked)} /> کارشناس صدور پروانه</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isSecretariatExpert} onChange={e => setIsSecretariatExpert(e.target.checked)} /> کارشناس دبیرخانه</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLineStationExpert} onChange={e => setIsLineStationExpert(e.target.checked)} /> کارشناس ایستگاه و خط (ویرایش و اختصاص رانندگان)</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isAdministrativeAffairs} onChange={e => setIsAdministrativeAffairs(e.target.checked)} /> امور اداری</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isArchivist} onChange={e => setIsArchivist(e.target.checked)} /> بایگان</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isLegalExpert} onChange={e => setIsLegalExpert(e.target.checked)} /> کارشناس حقوقی</label>
             </div>
           )}
 
