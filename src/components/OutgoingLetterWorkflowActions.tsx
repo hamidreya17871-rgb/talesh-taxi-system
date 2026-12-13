@@ -42,7 +42,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
       .maybeSingle();
     setBusy(false);
     if (updateError || !data) {
-      setError('وضعیت نامه تغییر کرده یا مجوز انجام عملیات را ندارید؛ فهرست را به‌روزرسانی کنید.');
+      setError(updateError ? `ثبت عملیات ناموفق بود: ${updateError.message}` : 'وضعیت نامه تغییر کرده یا فهرست به‌روز نیست؛ فهرست را به‌روزرسانی کنید.');
       return false;
     }
     onNotify(success);
