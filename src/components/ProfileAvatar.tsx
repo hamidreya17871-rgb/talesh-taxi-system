@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ImageLightbox from '@/components/ImageLightbox';
 import { UserRound } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 
 type Props = {
   userId?: string | null;
@@ -34,23 +35,26 @@ export default function ProfileAvatar({ userId, name, size = 40, className = '',
       return;
     }
 
-    // Download through the authenticated Storage API. This avoids relying on a
-    // signed-image URL surviving browser/CDN caching and keeps the bucket private.
-    const { data: blob, error: downloadError } = await supabase.storage
+    // Use a short-lived signed URL through the same-origin storage proxy.
+    // This keeps the avatar bucket private and avoids direct browser access to
+    // the Supabase Storage hostname, which may be unreachable on some networks.
+    const { data: signed, error: signedError } = await supabase.storage
       .from('driver-avatars')
-      .download(photo.storage_path);
+      .createSignedUrl(photo.storage_path, 300);
 
-    if (downloadError || !blob) {
+    if (signedError || !signed?.signedUrl) {
       setUrl(null);
-      if (downloadError) console.warn('Profile photo could not be downloaded:', downloadError.message);
+      if (signedError) console.warn('Profile photo URL could not be created:', signedError.message);
       return;
     }
 
-    const objectUrl = URL.createObjectURL(blob);
-    setUrl(previous => {
-      if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
-      return objectUrl;
-    });
+    const proxyUrl = toStorageProxyUrl(signed.signedUrl);
+    if (!proxyUrl) {
+      setUrl(null);
+      console.warn('Profile photo URL could not be routed through the storage proxy.');
+      return;
+    }
+    setUrl(proxyUrl);
   }, [userId]);
 
   useEffect(() => {
