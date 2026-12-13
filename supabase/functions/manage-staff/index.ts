@@ -213,6 +213,7 @@ type ProfileValues = {
   is_administrative_affairs?: boolean;
   is_archivist?: boolean;
   is_legal_expert?: boolean;
+};
 
 async function insertProfile(userId: string, values: ProfileValues): Promise<void> {
   const { error } = await admin.from("profiles").insert({ user_id: userId, ...values });
