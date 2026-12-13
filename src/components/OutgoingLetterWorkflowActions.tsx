@@ -156,7 +156,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   const isSigningManager = profile.role === 'manager' && (profile.user_id === managerUserId || profile.user_id === letter.manager_signed_by);
   const canManagerSign = isSigningManager && letter.status === 'در انتظار تأیید مدیر';
   const awaitingManagerSignature = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'در انتظار تأیید مدیر';
-  const canDispatch = isSigningManager && letter.status === 'امضا شده';
+  const canDispatch = letter.status === 'امضا شده' && (isSigningManager || (profile.role === 'admin' && Boolean(letter.manager_signed_at && letter.manager_signed_by)));
   const canMarkAwaitingResponse = isSigningManager && letter.status === 'صادر شده';
   const canClose = isSigningManager && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
   const canAttachReceipt = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
