@@ -77,7 +77,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
   const isSystemAdmin = profile.role === 'admin';
-  const isLegalOnly = profile.role === 'expert' && Boolean(profile.is_legal_expert) && !profile.is_secretariat_expert && !profile.is_administrative_affairs && !profile.is_archivist && !profile.is_disciplinary_committee;
+  const isLegalOnly = profile.role === 'expert' && Boolean(profile.is_legal_expert) && !profile.is_secretariat_expert;
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert && !isLegalOnly;
 
   const load = useCallback(async () => {
