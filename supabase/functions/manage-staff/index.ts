@@ -160,7 +160,7 @@ async function requireOrganizationStaff(req: Request): Promise<string> {
   const userId = await requireStaff(req, ["manager", "expert"]);
   const { data: profile, error } = await admin
     .from("profiles")
-    .select("is_disciplinary_committee, is_secretariat_expert, is_organization_inspector, is_license_expert, is_line_station_expert")
+    .select("role, is_disciplinary_committee, is_secretariat_expert, is_organization_inspector, is_license_expert, is_line_station_expert")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
@@ -170,7 +170,7 @@ async function requireOrganizationStaff(req: Request): Promise<string> {
     profile?.is_license_expert ||
     profile?.is_line_station_expert
   );
-  if (profile?.is_disciplinary_committee && !hasOtherSpecialty) {
+  if (profile?.role !== "admin" && profile?.is_disciplinary_committee && !hasOtherSpecialty) {
     throw new RequestError("این حساب فقط به کارتابل کمیته انضباطی دسترسی دارد.", 403);
   }
   return userId;
