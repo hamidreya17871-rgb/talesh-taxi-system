@@ -46,6 +46,8 @@ const PRIORITY_LABELS: Record<string, string> = { normal: 'عادی', urgent: '�
 const EVENT_LABELS: Record<string, string> = { letter_registered: 'ثبت نامه', letter_edited: 'ویرایش محتوای نامه', priority_changed: 'تغییر فوریت', status_changed: 'تغییر وضعیت', referred: 'ارجاع به کارشناس', referral_completed: 'ثبت انجام ارجاع', deadline_changed: 'تغییر سررسید اقدام' };
 const FIELD_LABELS: Record<string, string> = { subject: 'موضوع', body: 'متن', correspondent: 'فرستنده/گیرنده', letter_no: 'شماره نامه', letter_date: 'تاریخ نامه', attachment_path: 'پیوست' };
 const ARCHIVED_LETTER_STATUSES = ['صادر شده', 'در انتظار پاسخ', 'مختومه'];
+const isInFinalArchive = (letter: LetterRecord) =>
+  ARCHIVED_LETTER_STATUSES.includes(letter.status) || Boolean(letter.sent_at);
 const formatTehranDateTime = (value: string) => new Date(value).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' });
 const workflowValue = (value: unknown) => {
   if (typeof value !== 'string') return value == null ? '—' : String(value);
@@ -229,14 +231,14 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
     const statusMatches = statusFilter === 'all' || l.status === statusFilter;
     const searchable = normalizeSearch([l.letter_no, l.subject, l.body, l.correspondent].filter(Boolean).join(' '));
     const archiveMatches = showArchived || (showClosedArchive
-      ? ARCHIVED_LETTER_STATUSES.includes(l.status)
-      : !ARCHIVED_LETTER_STATUSES.includes(l.status));
+      ? isInFinalArchive(l)
+      : !isInFinalArchive(l));
     const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر');
     return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
   const countableLetters = (letters ?? []).filter(l => showArchived || (showClosedArchive
-    ? ARCHIVED_LETTER_STATUSES.includes(l.status)
-    : !ARCHIVED_LETTER_STATUSES.includes(l.status)));
+    ? isInFinalArchive(l)
+    : !isInFinalArchive(l)));
   const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر').length;
   const pendingCount = countableLetters.filter(l =>
     ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا'].includes(l.status)
@@ -282,7 +284,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'مجموع نهایی' : 'در جریان اقدام'}</p>
-          <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ARCHIVED_LETTER_STATUSES.includes(l.status)).length : pendingCount}</p>
+          <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(isInFinalArchive).length : pendingCount}</p>
         </div>
       </div>
 
