@@ -58,7 +58,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
     let active = true;
     const loadPendingSignatures = async () => {
       const { count, error } = await supabase.from('letters').select('id', { count: 'exact', head: true })
-        .eq('direction', 'outgoing').eq('status', 'در انتظار تأیید مدیر').is('deleted_at', null);
+        .eq('direction', 'outgoing').or(`status.eq.در انتظار تأیید مدیر,and(status.eq.امضا شده,manager_signed_by.eq.${profile.user_id})`).is('deleted_at', null);
       if (active && !error) setPendingSignatures(count ?? 0);
     };
     void loadPendingSignatures();
