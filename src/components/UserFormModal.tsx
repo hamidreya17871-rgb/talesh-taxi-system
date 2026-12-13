@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Save, X } from 'lucide-react';
 import { callStaffApi } from '@/lib/staffApi';
-import { supabase } from '@/lib/supabase';
 import { isValidPhone, normalizePhone } from '@/lib/phone';
 import { ROLE_LABELS, ROLE_OPTIONS, type Profile, type StaffRole } from '@/lib/staff';
 
@@ -66,40 +65,28 @@ export default function UserFormModal({ user, drivers, canManageManagers, onSave
           role,
           driver_id: linkedDriverId,
           is_active: isActive,
+          is_line_inspector: role === 'driver' && isLineInspector,
+          is_disciplinary_committee: role === 'expert' && isDisciplinaryCommittee,
+          is_organization_inspector: role === 'expert' && isOrganizationInspector,
+          is_license_expert: role === 'expert' && isLicenseExpert,
+          is_secretariat_expert: role === 'expert' && isSecretariatExpert,
+          is_line_station_expert: role === 'expert' && isLineStationExpert,
           ...(password ? { password } : {}),
         });
-        const { error: inspectorError } = await supabase.from('profiles')
-          .update({ is_line_inspector: role === 'driver' && isLineInspector })
-          .eq('user_id', user.user_id);
-        if (inspectorError) throw new Error('تغییر نقش بازرس خط ذخیره نشد.');
-        const { error: specialtyError } = await supabase.from('profiles')
-          .update({
-            is_disciplinary_committee: role === 'expert' && isDisciplinaryCommittee,
-            is_organization_inspector: role === 'expert' && isOrganizationInspector,
-            is_license_expert: role === 'expert' && isLicenseExpert,
-            is_secretariat_expert: role === 'expert' && isSecretariatExpert,
-            is_line_station_expert: role === 'expert' && isLineStationExpert,
-          })
-          .eq('user_id', user.user_id);
-        if (specialtyError) throw new Error('تغییر سمت تخصصی کارشناس ذخیره نشد.');
       } else {
-        const created = await callStaffApi('create', {
+        await callStaffApi('create', {
           full_name: fullName,
           phone: normalizedPhone,
           password,
           role,
           driver_id: linkedDriverId,
-        }) as { user_id?: string };
-        if (role === 'expert' && created?.user_id) {
-          const { error: specialtyError } = await supabase.from('profiles').update({
-            is_disciplinary_committee: isDisciplinaryCommittee,
-            is_organization_inspector: isOrganizationInspector,
-            is_license_expert: isLicenseExpert,
-            is_secretariat_expert: isSecretariatExpert,
-            is_line_station_expert: isLineStationExpert,
-          }).eq('user_id', created.user_id);
-          if (specialtyError) throw new Error('حساب ساخته شد اما سمت تخصصی ذخیره نشد؛ از ویرایش کاربر دوباره انتخاب کنید.');
-        }
+          is_line_inspector: role === 'driver' && isLineInspector,
+          is_disciplinary_committee: role === 'expert' && isDisciplinaryCommittee,
+          is_organization_inspector: role === 'expert' && isOrganizationInspector,
+          is_license_expert: role === 'expert' && isLicenseExpert,
+          is_secretariat_expert: role === 'expert' && isSecretariatExpert,
+          is_line_station_expert: role === 'expert' && isLineStationExpert,
+        });
       }
       onNotify(isEdit ? 'اطلاعات کاربر ذخیره شد' : 'کاربر جدید ساخته شد');
       onSaved();
