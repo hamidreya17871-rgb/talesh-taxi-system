@@ -1,10 +1,10 @@
-import { Bell, LogOut, Menu, MessageSquare } from 'lucide-react';
+import { Bell, FileSignature, LogOut, Menu, MessageSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS, type Profile } from '@/lib/staff';
 import ProfileAvatar from '@/components/ProfileAvatar';
 
-type StaffNotification = { id: string; title: string; body: string; created_at: string; read_at: string | null };
+type StaffNotification = { id: string; title: string; body: string; created_at: string; read_at: string | null; notification_type: string; letter_id: string | null; referral_id: string | null };
 
 type TopBarProps = {
   title: string;
@@ -14,12 +14,14 @@ type TopBarProps = {
   onQuickMenuClick: () => void;
   onMessagesClick: () => void;
   onSecretariatClick: () => void;
+  onSignatureInboxClick: () => void;
 };
 
-export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuickMenuClick, onMessagesClick, onSecretariatClick }: TopBarProps) {
+export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuickMenuClick, onMessagesClick, onSecretariatClick, onSignatureInboxClick }: TopBarProps) {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [notifications, setNotifications] = useState<StaffNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [pendingSignatures, setPendingSignatures] = useState(0);
 
   useEffect(() => {
     if (profile.role !== 'driver' || !profile.driver_id) {
@@ -48,11 +50,29 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
   }, [profile.driver_id, profile.role, profile.user_id]);
 
   useEffect(() => {
+    if (profile.role !== 'manager') {
+      setPendingSignatures(0);
+      return;
+    }
+    let active = true;
+    const loadPendingSignatures = async () => {
+      const { count, error } = await supabase.from('letters').select('id', { count: 'exact', head: true })
+        .eq('direction', 'outgoing').eq('status', 'در انتظار تأیید مدیر').is('deleted_at', null);
+      if (active && !error) setPendingSignatures(count ?? 0);
+    };
+    void loadPendingSignatures();
+    const letterChannel = supabase.channel(`manager-letter-signatures:${profile.user_id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'letters' }, () => void loadPendingSignatures())
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(letterChannel); };
+  }, [profile.role, profile.user_id]);
+
+  useEffect(() => {
     if (profile.role === 'driver') return;
     let active = true;
     const loadNotifications = async () => {
       const { data, error } = await supabase.from('staff_notifications')
-        .select('id, title, body, created_at, read_at')
+        .select('id, title, body, created_at, read_at, notification_type, letter_id, referral_id')
         .order('created_at', { ascending: false })
         .limit(12);
       if (!active || error) return;
@@ -76,7 +96,11 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
       if (!error) setNotifications(items => items.map(item => item.id === notification.id ? { ...item, read_at: now } : item));
     }
     setNotificationsOpen(false);
-    onSecretariatClick();
+    if (profile.role === 'manager' && notification.notification_type === 'letter_referral' && notification.title === 'نامه در انتظار امضای مدیر') {
+      onSignatureInboxClick();
+    } else {
+      onSecretariatClick();
+    }
   }
 
   const unreadNotificationCount = notifications.filter(item => !item.read_at).length;
@@ -92,6 +116,13 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
         </div>
       </div>
       <div className="flex items-center gap-2.5">
+        {profile.role === 'manager' && (
+          <button type="button" className="btn-tiny relative" onClick={onSignatureInboxClick} aria-label={`کارتابل امضای مدیر، ${pendingSignatures} نامه در انتظار`}>
+            <FileSignature size={15} />
+            <span className="max-[650px]:hidden">امضای نامه‌ها</span>
+            {pendingSignatures > 0 && <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">{pendingSignatures > 99 ? '۹۹+' : pendingSignatures.toLocaleString('fa-IR')}</span>}
+          </button>
+        )}
         {profile.role === 'driver' && (
           <button type="button" className="btn-tiny relative" onClick={onMessagesClick} aria-label={unreadMessages > 0 ? `${unreadMessages} پیام خوانده‌نشده` : 'پیام‌ها'}>
             <MessageSquare size={15} />
