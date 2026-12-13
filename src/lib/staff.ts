@@ -14,6 +14,9 @@ export type Profile = {
   is_license_expert?: boolean;
   is_secretariat_expert?: boolean;
   is_line_station_expert?: boolean;
+  is_administrative_affairs?: boolean;
+  is_archivist?: boolean;
+  is_legal_expert?: boolean;
   approval_status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   signature_data_url?: string | null;
