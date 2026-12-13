@@ -232,7 +232,7 @@ export const navItems: NavItem[] = [
 
 export function navItemsForRole(role: StaffRole): NavItem[] {
   const availableItems = role === 'admin'
-    ? navItems.filter(item => item.key !== 'documents' && item.key !== 'reminders' && item.key !== 'vehicles' && item.key !== 'requests')
+    ? navItems.filter(item => item.key !== 'documents' && item.key !== 'reminders' && item.key !== 'vehicles' && item.key !== 'requests' && item.key !== 'correspondence')
     : navItems.filter(item =>
         item.roles.includes(role) &&
         item.key !== 'documents' &&
