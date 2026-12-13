@@ -35,6 +35,7 @@ export default function NotificationsPage(props: Props) {
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
   const isSystemAdmin = profile.role === 'admin';
 
   const load = useCallback(async () => {
@@ -51,6 +52,16 @@ export default function NotificationsPage(props: Props) {
   }, [onNotify]);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function deleteNotification(item: Notification) {
+    if (!window.confirm('این اعلان حذف شود؟')) return;
+    setDeletingNotificationId(item.id);
+    const { data, error } = await supabase.from('staff_notifications').delete().eq('id', item.id).select('id').maybeSingle();
+    setDeletingNotificationId(null);
+    if (error || !data?.id) { onNotify('حذف اعلان انجام نشد؛ دسترسی حساب کاربری را بررسی کنید.', 'error'); return; }
+    setNotifications(rows => rows.filter(row => row.id !== item.id));
+    onNotify('اعلان حذف شد.');
+  }
 
   async function markRead(item: Notification) {
     if (!item.read_at) {
@@ -163,15 +174,16 @@ export default function NotificationsPage(props: Props) {
       {notificationError && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{notificationError}</p>}
       {loading && notifications.length === 0 && <p className="py-10 text-center text-sm text-ink-500">در حال دریافت اعلان‌ها…</p>}
       {!loading && !notificationError && notifications.length === 0 && <div className="panel text-center text-sm text-ink-500">اعلانی برای نمایش وجود ندارد.</div>}
-      {notifications.map(item => <article key={item.id} className={`panel flex flex-col gap-2 ${item.read_at ? '' : 'border-r-4 border-r-gold-400'}`}>
+      {notifications.map(item => <article key={item.id} className={item.read_at ? 'panel flex flex-col gap-2' : 'panel flex flex-col gap-2 border-r-4 border-r-gold-400'}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.title}</h3><time className="text-xs text-ink-500">{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
         <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{item.body}</p>
         {profile.role === 'manager' && item.notification_type === 'letter_referral' && item.title === 'نامه در انتظار امضای مدیر' && (
-          <button type="button" className="btn self-start" onClick={() => { void markRead(item); props.onSignatureInboxClick(); }}>
-            <FileText size={14} /> ورود به کارتابل امضای مدیر
-          </button>
+          <button type="button" className="btn self-start" onClick={() => { void markRead(item); props.onSignatureInboxClick(); }}><FileText size={14} /> ورود به کارتابل امضای مدیر</button>
         )}
-        {!item.read_at && <button type="button" className="btn-tiny self-start" onClick={() => void markRead(item)}>علامت‌گذاری به‌عنوان خوانده‌شده</button>}
+        <div className="flex flex-wrap gap-2">
+          {!item.read_at && <button type="button" className="btn-tiny self-start" onClick={() => void markRead(item)}>علامت‌گذاری به‌عنوان خوانده‌شده</button>}
+          <button type="button" className="btn-tiny btn-tiny-danger self-start" disabled={deletingNotificationId === item.id} onClick={() => void deleteNotification(item)}><Trash2 size={13}/>{deletingNotificationId === item.id ? 'در حال حذف…' : 'حذف اعلان'}</button>
+        </div>
       </article>)}
     </div>}
 
