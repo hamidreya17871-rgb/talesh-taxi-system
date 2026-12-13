@@ -111,6 +111,13 @@ function readPassword(value: unknown): string {
   return value;
 }
 
+function readOptionalBoolean(body: Record<string, unknown>, key: string, fallback = false): boolean {
+  const value = body[key];
+  if (value === undefined) return fallback;
+  if (typeof value !== "boolean") throw invalid();
+  return value;
+}
+
 function readRole(body: Record<string, unknown>): string {
   const role = body.role;
   if (typeof role !== "string" || !ROLES.includes(role)) throw invalid();
@@ -197,6 +204,12 @@ type ProfileValues = {
   driver_id: string | null;
   is_active: boolean;
   approval_status: "pending" | "approved";
+  is_line_inspector?: boolean;
+  is_disciplinary_committee?: boolean;
+  is_organization_inspector?: boolean;
+  is_license_expert?: boolean;
+  is_secretariat_expert?: boolean;
+  is_line_station_expert?: boolean;
 };
 
 async function insertProfile(userId: string, values: ProfileValues): Promise<void> {
@@ -257,6 +270,14 @@ async function handleCreate(req: Request, body: Record<string, unknown>): Promis
   const password = readPassword(body.password);
   const fullName = readText(body, "full_name", 100);
   const role = readRole(body);
+  const specialtyValues = {
+    is_line_inspector: role === "driver" && readOptionalBoolean(body, "is_line_inspector"),
+    is_disciplinary_committee: role === "expert" && readOptionalBoolean(body, "is_disciplinary_committee"),
+    is_organization_inspector: role === "expert" && readOptionalBoolean(body, "is_organization_inspector"),
+    is_license_expert: role === "expert" && readOptionalBoolean(body, "is_license_expert"),
+    is_secretariat_expert: role === "expert" && readOptionalBoolean(body, "is_secretariat_expert"),
+    is_line_station_expert: role === "expert" && readOptionalBoolean(body, "is_line_station_expert"),
+  };
   if (role === "admin") {
     throw new RequestError("ایجاد مدیرکل از فرم کاربران مجاز نیست؛ مدیرکل اولیه باید از مسیر امن راه‌اندازی تعیین شود.", 403);
   }
@@ -273,6 +294,7 @@ async function handleCreate(req: Request, body: Record<string, unknown>): Promis
     driver_id: driverId,
     is_active: true,
     approval_status: "approved",
+    ...specialtyValues,
   });
   return json({ user_id: userId });
 }
@@ -420,7 +442,7 @@ async function handleUpdate(req: Request, body: Record<string, unknown>): Promis
 
   const { data: target, error: targetError } = await admin
     .from("profiles")
-    .select("user_id, role")
+    .select("user_id, role, is_line_inspector, is_disciplinary_committee, is_organization_inspector, is_license_expert, is_secretariat_expert, is_line_station_expert")
     .eq("user_id", userId)
     .maybeSingle();
   if (targetError) throw targetError;
@@ -433,6 +455,14 @@ async function handleUpdate(req: Request, body: Record<string, unknown>): Promis
   const driverId = await readDriverId(body, role);
   if (typeof body.is_active !== "boolean") throw invalid();
   const isActive = body.is_active;
+  const specialtyValues = {
+    is_line_inspector: role === "driver" && readOptionalBoolean(body, "is_line_inspector", Boolean(target.is_line_inspector)),
+    is_disciplinary_committee: role === "expert" && readOptionalBoolean(body, "is_disciplinary_committee", Boolean(target.is_disciplinary_committee)),
+    is_organization_inspector: role === "expert" && readOptionalBoolean(body, "is_organization_inspector", Boolean(target.is_organization_inspector)),
+    is_license_expert: role === "expert" && readOptionalBoolean(body, "is_license_expert", Boolean(target.is_license_expert)),
+    is_secretariat_expert: role === "expert" && readOptionalBoolean(body, "is_secretariat_expert", Boolean(target.is_secretariat_expert)),
+    is_line_station_expert: role === "expert" && readOptionalBoolean(body, "is_line_station_expert", Boolean(target.is_line_station_expert)),
+  };
 
   if (userId === callerId) throw new RequestError("تغییر نقش یا غیرفعال‌سازی حساب خودتان مجاز نیست.", 400);
   if (target.role === "admin" && callerProfile.data.role !== "admin") {
@@ -467,7 +497,7 @@ async function handleUpdate(req: Request, body: Record<string, unknown>): Promis
 
   const { error: updateError } = await admin
     .from("profiles")
-    .update({ full_name: fullName, role, driver_id: driverId, is_active: isActive, approval_status: "approved" })
+    .update({ full_name: fullName, role, driver_id: driverId, is_active: isActive, approval_status: "approved", ...specialtyValues })
     .eq("user_id", userId);
   if (updateError) {
     if (updateError.code === "23505") {
