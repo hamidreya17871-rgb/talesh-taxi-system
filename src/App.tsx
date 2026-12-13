@@ -185,6 +185,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
 
   const roleItems = [
     ...navItemsForRole(profile.role),
+    ...(profile.role === 'expert' && profile.is_administrative_affairs ? [navItems.find(item => item.key === 'vehicles')!] : []),
     ...(profile.role === 'expert' && (
       !profile.is_disciplinary_committee ||
       profile.is_secretariat_expert ||
@@ -212,7 +213,10 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_legal_expert
   );
   const specialistKeys = new Set<PageKey>([
-    'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence', 'requests',
+    'dashboard', 'entertainment', 'profile',
+    ...((profile.is_disciplinary_committee || profile.is_organization_inspector || profile.is_license_expert || profile.is_secretariat_expert || profile.is_line_station_expert)
+      ? ['leave' as PageKey, 'messages' as PageKey, 'correspondence' as PageKey, 'requests' as PageKey]
+      : []),
     ...(profile.is_organization_inspector ? ['inspection' as PageKey] : []),
     ...(profile.is_license_expert ? ['licenses' as PageKey] : []),
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
