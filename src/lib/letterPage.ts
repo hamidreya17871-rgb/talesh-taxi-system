@@ -81,8 +81,8 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page.plain .field-date { top:${paperSize === 'A5' ? '14.1mm' : '20.1mm'}; }
     .page.plain .field-attachment { top:${paperSize === 'A5' ? '22.9mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
-    .plain-motto-art { position:absolute; top:${paperSize === 'A5' ? '36.6mm' : '44mm'}; left:0; right:auto; display:block; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:0; overflow:hidden; direction:ltr; }
-    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '0mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
+    .plain-motto-art { position:absolute; top:${paperSize === 'A5' ? '35.4mm' : '44mm'}; left:0; right:auto; display:block; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:0; overflow:hidden; direction:ltr; }
+    .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-35.1mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
     .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }
     .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:${paperSize === 'A5' ? '1.2mm' : '0'}; }
     .plain-motto-art .plain-motto-mask-left { top:0; bottom:0; left:0; width:${paperSize === 'A5' ? '2.2mm' : '0'}; }
