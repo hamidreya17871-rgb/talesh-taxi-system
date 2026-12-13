@@ -1,4 +1,4 @@
-import { Bell, FileSignature, LogOut, Menu, MessageSquare } from 'lucide-react';
+import { Bell, FileSignature, LogOut, Menu, MessageSquare, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ROLE_LABELS, type Profile } from '@/lib/staff';
@@ -22,6 +22,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
   const [notifications, setNotifications] = useState<StaffNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [pendingSignatures, setPendingSignatures] = useState(0);
+  const [deletingNotificationId, setDeletingNotificationId] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile.role !== 'driver' || !profile.driver_id) {
@@ -103,6 +104,15 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
     }
   }
 
+  async function deleteNotification(notification: StaffNotification) {
+    if (!window.confirm('این اعلان حذف شود؟')) return;
+    setDeletingNotificationId(notification.id);
+    const { data, error } = await supabase.from('staff_notifications').delete().eq('id', notification.id).select('id').maybeSingle();
+    setDeletingNotificationId(null);
+    if (error || !data?.id) { window.alert('حذف اعلان انجام نشد؛ دسترسی حساب را بررسی کنید.'); return; }
+    setNotifications(items => items.filter(item => item.id !== notification.id));
+  }
+
   const unreadNotificationCount = notifications.filter(item => !item.read_at).length;
 
   return (
@@ -146,11 +156,14 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
                 {notifications.length === 0 ? <p className="py-5 text-center text-xs text-ink-500">اعلانی وجود ندارد.</p> : (
                   <div className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto">
                     {notifications.map(notification => (
-                      <button key={notification.id} type="button" onClick={() => void openNotification(notification)} className={`rounded-lg border p-3 text-right ${notification.read_at ? 'border-ink-100 bg-white' : 'border-gold-200 bg-gold-50'}`}>
-                        <span className="block text-xs font-bold">{notification.title}</span>
-                        <span className="mt-1 block text-xs text-ink-600">{notification.body}</span>
-                        <span className="mt-1 block text-[10px] text-ink-500">{new Date(notification.created_at).toLocaleString('fa-IR')}</span>
-                      </button>
+                      <div key={notification.id} className={notification.read_at ? 'rounded-lg border border-ink-100 bg-white p-3' : 'rounded-lg border border-gold-200 bg-gold-50 p-3'}>
+                        <button type="button" onClick={() => void openNotification(notification)} className="block w-full text-right">
+                          <span className="block text-xs font-bold">{notification.title}</span>
+                          <span className="mt-1 block text-xs text-ink-600">{notification.body}</span>
+                          <span className="mt-1 block text-[10px] text-ink-500">{new Date(notification.created_at).toLocaleString('fa-IR')}</span>
+                        </button>
+                        <button type="button" disabled={deletingNotificationId === notification.id} onClick={() => void deleteNotification(notification)} className="mt-2 inline-flex items-center gap-1 text-[11px] text-red-600 disabled:opacity-50"><Trash2 size={12}/>حذف اعلان</button>
+                      </div>
                     ))}
                   </div>
                 )}
