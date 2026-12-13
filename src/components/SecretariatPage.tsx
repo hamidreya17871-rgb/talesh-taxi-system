@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRightLeft, Pencil, Plus, Printer, RefreshCw, Search, Trash2, RotateCcw } from 'lucide-react';
+import { ArrowRightLeft, Eye, Pencil, Plus, Printer, RefreshCw, Search, Trash2, RotateCcw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { callStaffApi } from '@/lib/staffApi';
 import LetterFormModal, { letterDateText, type LetterRecord } from '@/components/LetterFormModal';
-import LetterAttachments from '@/components/LetterAttachments';
+import LetterPreviewModal from '@/components/LetterPreviewModal';
 import ReferralModal from '@/components/ReferralModal';
 import { printLetter } from '@/lib/letterhead';
 import type { Profile } from '@/lib/staff';
@@ -64,6 +64,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   const [staff, setStaff] = useState<StaffOption[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editor, setEditor] = useState<LetterRecord | null | undefined>(undefined);
+  const [viewingLetter, setViewingLetter] = useState<LetterRecord | null>(null);
   const [referralLetter, setReferralLetter] = useState<LetterRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'incoming' | 'outgoing'>('all');
@@ -374,15 +375,6 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-ink-100 px-2.5 py-1">فوریت: {PRIORITY_LABELS[letter.priority ?? 'normal'] ?? 'عادی'}</span>{letter.response_due_at && <span className="rounded-full bg-gold-50 px-2.5 py-1 text-gold-700">مهلت پاسخ: {formatTehranDateTime(letter.response_due_at)}</span>}</div>
-                {letter.body && <p className="line-clamp-2 text-sm text-ink-600">{letter.body}</p>}
-                <LetterAttachments
-                  letterId={letter.id}
-                  queuedFiles={[]}
-                  onQueuedFilesChange={() => undefined}
-                  canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={isSystemAdmin}
-                />
-
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
                   <div className="rounded-lg border border-ink-100 p-3 text-xs text-ink-600 flex flex-col gap-1">
                     {letter.expert_reviewed_at && <p>کارشناس بررسی‌کننده: {staff.find(member => member.user_id === letter.expert_reviewed_by)?.full_name ?? 'حساب کاربری ثبت‌شده'} · {new Date(letter.expert_reviewed_at).toLocaleString('fa-IR')}</p>}
@@ -451,6 +443,10 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                 )}
 
                 <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-tiny" onClick={() => setViewingLetter(letter)}>
+                    <Eye size={13} />
+                    مشاهده نامه
+                  </button>
                   {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
                     <Pencil size={13} />
                     ویرایش
@@ -530,6 +526,16 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
             );
           })}
         </div>
+      )}
+
+      {viewingLetter && (
+        <LetterPreviewModal
+          letter={viewingLetter}
+          paperSize={paperSize}
+          managerName={viewingLetter.manager_signed_by ? staff.find(member => member.user_id === viewingLetter.manager_signed_by)?.full_name ?? 'مدیر سازمان' : undefined}
+          managerSignature={viewingLetter.manager_signed_by ? staff.find(member => member.user_id === viewingLetter.manager_signed_by)?.signature_data_url ?? null : null}
+          onClose={() => setViewingLetter(null)}
+        />
       )}
 
       {editor !== undefined && (
