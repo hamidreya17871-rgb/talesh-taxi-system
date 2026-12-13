@@ -233,13 +233,13 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
     const archiveMatches = showArchived || (showClosedArchive
       ? isInFinalArchive(l)
       : !isInFinalArchive(l));
-    const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر');
+    const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && l.manager_signed_by === profile.user_id)));
     return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
   const countableLetters = (letters ?? []).filter(l => showArchived || (showClosedArchive
     ? isInFinalArchive(l)
     : !isInFinalArchive(l)));
-  const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر').length;
+  const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && l.manager_signed_by === profile.user_id))).length;
   const pendingCount = countableLetters.filter(l =>
     ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا'].includes(l.status)
   ).length;
