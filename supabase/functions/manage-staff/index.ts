@@ -210,7 +210,9 @@ type ProfileValues = {
   is_license_expert?: boolean;
   is_secretariat_expert?: boolean;
   is_line_station_expert?: boolean;
-};
+  is_administrative_affairs?: boolean;
+  is_archivist?: boolean;
+  is_legal_expert?: boolean;
 
 async function insertProfile(userId: string, values: ProfileValues): Promise<void> {
   const { error } = await admin.from("profiles").insert({ user_id: userId, ...values });
@@ -277,6 +279,9 @@ async function handleCreate(req: Request, body: Record<string, unknown>): Promis
     is_license_expert: role === "expert" && readOptionalBoolean(body, "is_license_expert"),
     is_secretariat_expert: role === "expert" && readOptionalBoolean(body, "is_secretariat_expert"),
     is_line_station_expert: role === "expert" && readOptionalBoolean(body, "is_line_station_expert"),
+    is_administrative_affairs: role === "expert" && readOptionalBoolean(body, "is_administrative_affairs"),
+    is_archivist: role === "expert" && readOptionalBoolean(body, "is_archivist"),
+    is_legal_expert: role === "expert" && readOptionalBoolean(body, "is_legal_expert"),
   };
   if (role === "admin") {
     throw new RequestError("ایجاد مدیرکل از فرم کاربران مجاز نیست؛ مدیرکل اولیه باید از مسیر امن راه‌اندازی تعیین شود.", 403);
@@ -442,7 +447,7 @@ async function handleUpdate(req: Request, body: Record<string, unknown>): Promis
 
   const { data: target, error: targetError } = await admin
     .from("profiles")
-    .select("user_id, role, is_line_inspector, is_disciplinary_committee, is_organization_inspector, is_license_expert, is_secretariat_expert, is_line_station_expert")
+    .select("user_id, role, is_line_inspector, is_disciplinary_committee, is_organization_inspector, is_license_expert, is_secretariat_expert, is_line_station_expert, is_administrative_affairs, is_archivist, is_legal_expert")
     .eq("user_id", userId)
     .maybeSingle();
   if (targetError) throw targetError;
@@ -462,6 +467,9 @@ async function handleUpdate(req: Request, body: Record<string, unknown>): Promis
     is_license_expert: role === "expert" && readOptionalBoolean(body, "is_license_expert", Boolean(target.is_license_expert)),
     is_secretariat_expert: role === "expert" && readOptionalBoolean(body, "is_secretariat_expert", Boolean(target.is_secretariat_expert)),
     is_line_station_expert: role === "expert" && readOptionalBoolean(body, "is_line_station_expert", Boolean(target.is_line_station_expert)),
+    is_administrative_affairs: role === "expert" && readOptionalBoolean(body, "is_administrative_affairs", Boolean(target.is_administrative_affairs)),
+    is_archivist: role === "expert" && readOptionalBoolean(body, "is_archivist", Boolean(target.is_archivist)),
+    is_legal_expert: role === "expert" && readOptionalBoolean(body, "is_legal_expert", Boolean(target.is_legal_expert)),
   };
 
   if (userId === callerId) throw new RequestError("تغییر نقش یا غیرفعال‌سازی حساب خودتان مجاز نیست.", 400);
