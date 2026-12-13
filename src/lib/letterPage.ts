@@ -77,9 +77,9 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .content p { margin:0 0 2.5mm; text-align:justify; }
     .page.plain .template-image { display:none; }
     .page.plain .field { display:block!important; width:${paperSize === 'A5' ? '38.5mm' : '55.3mm'}; height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; line-height:${paperSize === 'A5' ? '8.2mm' : '10mm'}; left:${paperSize === 'A5' ? '8mm' : '6.4mm'}; padding-left:${paperSize === 'A5' ? '1.5mm' : '2mm'}; text-align:left; direction:rtl; font-size:8pt; font-weight:700; color:#17211c; overflow:visible; white-space:nowrap; }
-    .page.plain .field-number { top:${paperSize === 'A5' ? '22.5mm' : '7.8mm'}; }
-    .page.plain .field-date { top:${paperSize === 'A5' ? '31.2mm' : '20.1mm'}; }
-    .page.plain .field-attachment { top:${paperSize === 'A5' ? '39.8mm' : '32.3mm'}; }
+    .page.plain .field-number { top:${paperSize === 'A5' ? '5.7mm' : '7.8mm'}; }
+    .page.plain .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
+    .page.plain .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
     .plain-motto-art { position:relative; top:auto; left:auto; right:auto; display:block; width:${paperSize === 'A5' ? 'calc(100% + 21.2mm)' : 'calc(100% + 30mm)'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:${paperSize === 'A5' ? '0 -10.6mm 8mm' : '0 -15mm 2mm'}; overflow:hidden; direction:ltr; }
     .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-35.1mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
