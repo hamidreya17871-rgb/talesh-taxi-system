@@ -77,7 +77,8 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
   const isSystemAdmin = profile.role === 'admin';
-  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert;
+  const isLegalOnly = profile.role === 'expert' && Boolean(profile.is_legal_expert) && !profile.is_secretariat_expert && !profile.is_administrative_affairs && !profile.is_archivist && !profile.is_disciplinary_committee;
+  const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert && !isLegalOnly;
 
   const load = useCallback(async () => {
     if (isCommitteeOnly) return;
@@ -385,7 +386,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                   </div>
                 )}
 
-                {!showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} managerUserId={staff.find(member => member.role === 'manager' && Boolean(member.signature_data_url))?.user_id ?? null} onSaved={() => void load()} onNotify={onNotify} />}
+                {!isLegalOnly && !showArchived && !showClosedArchive && <OutgoingLetterWorkflowActions letter={letter} profile={profile} managerUserId={staff.find(member => member.role === 'manager' && Boolean(member.signature_data_url))?.user_id ?? null} onSaved={() => void load()} onNotify={onNotify} />}
 
                 {(workflowEvents.get(letter.id) ?? []).length > 0 && (
                   <details className="border-t border-ink-100 pt-2">
@@ -430,7 +431,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                             <span className={ref.status === 'done' ? 'text-brand-600' : 'text-gold-700'}>
                               {ref.status === 'done' ? 'انجام شد' : 'در انتظار'}
                             </span>
-                            {!showArchived && !showClosedArchive && ref.status === 'pending' && (ref.action !== 'signature' || letter.direction === 'incoming') && ref.referred_to === profile.user_id && (
+                            {!isLegalOnly && !showArchived && !showClosedArchive && ref.status === 'pending' && (ref.action !== 'signature' || letter.direction === 'incoming') && ref.referred_to === profile.user_id && (
                               <button type="button" className="btn-tiny" disabled={busyId === ref.id} onClick={() => void completeReferral(ref, letter.direction)}>
                                 ثبت انجام
                               </button>
@@ -447,7 +448,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                     <Eye size={13} />
                     مشاهده نامه
                   </button>
-                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
+                  {!isLegalOnly && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
                     <Pencil size={13} />
                     ویرایش
                   </button>}
@@ -497,7 +498,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                     <Printer size={13} />
                     بدون سربرگ
                   </button>
-                  {!showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
+                  {!isLegalOnly && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'مختومه'].includes(letter.status)) && (
                     <button type="button" className="btn-tiny" onClick={() => setReferralLetter(letter)}>
                       <ArrowRightLeft size={13} />
                       ارجاع
