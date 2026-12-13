@@ -235,6 +235,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'lines',
     'profile',
     'drivers',
+    'vehicles',
     'licenses',
     'inspection',
     'disciplinary',
