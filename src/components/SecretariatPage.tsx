@@ -20,6 +20,7 @@ import DriverRequestsPanel from '@/components/DriverRequestsPanel';
 type Props = {
   profile: Profile;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
+  managerInboxRequest?: number;
 };
 
 type StaffOption = { user_id: string; full_name: string; role: 'admin' | 'manager' | 'expert'; signature_data_url?: string | null; is_secretariat_expert?: boolean; is_disciplinary_committee?: boolean };
@@ -44,6 +45,7 @@ const ACTION_LABELS: Record<string, string> = { review: 'بررسی', 'follow-up
 const PRIORITY_LABELS: Record<string, string> = { normal: 'عادی', urgent: 'فوری', immediate: 'آنی' };
 const EVENT_LABELS: Record<string, string> = { letter_registered: 'ثبت نامه', letter_edited: 'ویرایش محتوای نامه', priority_changed: 'تغییر فوریت', status_changed: 'تغییر وضعیت', referred: 'ارجاع به کارشناس', referral_completed: 'ثبت انجام ارجاع', deadline_changed: 'تغییر سررسید اقدام' };
 const FIELD_LABELS: Record<string, string> = { subject: 'موضوع', body: 'متن', correspondent: 'فرستنده/گیرنده', letter_no: 'شماره نامه', letter_date: 'تاریخ نامه', attachment_path: 'پیوست' };
+const ARCHIVED_LETTER_STATUSES = ['صادر شده', 'در انتظار پاسخ', 'مختومه'];
 const formatTehranDateTime = (value: string) => new Date(value).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' });
 const workflowValue = (value: unknown) => {
   if (typeof value !== 'string') return value == null ? '—' : String(value);
@@ -53,7 +55,7 @@ const workflowValue = (value: unknown) => {
   return value;
 };
 
-export default function SecretariatPage({ profile, onNotify }: Props) {
+export default function SecretariatPage({ profile, onNotify, managerInboxRequest = 0 }: Props) {
   const [letters, setLetters] = useState<LetterRecord[] | null>(null);
   const [referrals, setReferrals] = useState<Map<string, ReferralRow[]>>(new Map());
   const [workflowEvents, setWorkflowEvents] = useState<Map<string, WorkflowEvent[]>>(new Map());
@@ -117,6 +119,17 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (managerInboxRequest > 0) {
+      setManagerInboxOnly(true);
+      setShowArchived(false);
+      setShowClosedArchive(false);
+      setFilter('all');
+      setStatusFilter('all');
+      setSearch('');
+    }
+  }, [managerInboxRequest]);
 
   if (isCommitteeOnly) {
     return (
@@ -215,7 +228,9 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
     const directionMatches = filter === 'all' || l.direction === filter;
     const statusMatches = statusFilter === 'all' || l.status === statusFilter;
     const searchable = normalizeSearch([l.letter_no, l.subject, l.body, l.correspondent].filter(Boolean).join(' '));
-    const archiveMatches = !showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status);
+    const archiveMatches = showArchived || (showClosedArchive
+      ? ARCHIVED_LETTER_STATUSES.includes(l.status)
+      : !ARCHIVED_LETTER_STATUSES.includes(l.status));
     const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر');
     return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
@@ -256,15 +271,15 @@ export default function SecretariatPage({ profile, onNotify }: Props) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'نامه‌های حذف‌شده' : showClosedArchive ? 'مکاتبات بایگانی‌شده' : 'کل مکاتبات فعال'}</p>
-          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : showClosedArchive ? letters.filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : letters.length}</p>
+          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : showClosedArchive ? letters.filter(l => ARCHIVED_LETTER_STATUSES.includes(l.status)).length : letters.length}</p>
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'وارده حذف‌شده' : showClosedArchive ? 'وارده نهایی' : 'نامه‌های وارده'}</p>
-          <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming' && (!showClosedArchive || ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status))).length}</p>
+          <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming' && (!showClosedArchive || ARCHIVED_LETTER_STATUSES.includes(l.status))).length}</p>
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'مجموع نهایی' : 'در جریان اقدام'}</p>
-          <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ['امضا شده', 'صادر شده', 'مختومه'].includes(l.status)).length : pendingCount}</p>
+          <p className="mt-1 text-2xl font-bold">{showClosedArchive ? (letters ?? []).filter(l => ARCHIVED_LETTER_STATUSES.includes(l.status)).length : pendingCount}</p>
         </div>
       </div>
 
