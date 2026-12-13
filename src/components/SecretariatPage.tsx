@@ -75,6 +75,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   const [managerInboxOnly, setManagerInboxOnly] = useState(false);
 
   const isManager = profile.role === 'manager' || profile.role === 'admin';
+  const isSystemAdmin = profile.role === 'admin';
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert;
 
   const load = useCallback(async () => {
@@ -142,8 +143,8 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   }
 
   async function remove(letter: LetterRecord) {
-    if (!isManager) return;
-    if (!window.confirm('این نامه از فهرست فعال حذف و به سطل بازیافت منتقل شود؟ نامه، گردش کار و پیوست‌ها تا زمان حذف غیرقابل‌بازگشت حفظ می‌شوند و امکان بازیابی وجود دارد.')) return;
+    if (!isSystemAdmin) return;
+    if (!window.confirm('این نامه از هر مرحله‌ای که باشد به سطل بازیافت منتقل شود؟ سوابق و پیوست‌ها تا زمان حذف دائمی حفظ می‌شوند.')) return;
     setBusyId(letter.id);
     const { error } = await supabase.rpc('archive_letter_to_recycle_bin', { p_letter_id: letter.id });
     setBusyId(null);
@@ -170,7 +171,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   }
 
   async function permanentlyDelete(letter: LetterRecord) {
-    if (!isManager || !showArchived) return;
+    if (!isSystemAdmin || !showArchived) return;
     if (!window.confirm(`هشدار: نامه شماره ${letter.letter_no}، سوابق وابسته و فایل‌های پیوست آن برای همیشه حذف می‌شود. سابقه ممیزی حذف برای پیگیری اداری باقی می‌ماند. ادامه می‌دهید؟`)) return;
     const confirmation = window.prompt(`برای تأیید حذف دائمی، شماره نامه ${letter.letter_no} را وارد کنید:`);
     const normalized = (confirmation ?? '').replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).trim();
@@ -379,7 +380,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                   queuedFiles={[]}
                   onQueuedFilesChange={() => undefined}
                   canUpload={!showArchived && !showClosedArchive && profile.role !== 'driver' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
-                  canDelete={!showArchived && !showClosedArchive && isManager && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)}
+                  canDelete={isSystemAdmin}
                 />
 
                 {(letter.expert_reviewed_at || letter.manager_signed_at || letter.manager_order_note || letter.sent_at || letter.delivery_receipt_path) && (
@@ -512,22 +513,16 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                       بازیابی نامه
                     </button>
                   )}
-                  {showArchived && isManager && (
+                  {showArchived && isSystemAdmin && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void permanentlyDelete(letter)}>
                       <Trash2 size={13} />
                       حذف دائمی
                     </button>
                   )}
-                  {!showArchived && !showClosedArchive && isManager && letter.status === 'رد شده' && (
+                  {!showArchived && isSystemAdmin && (
                     <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
                       <Trash2 size={13} />
-                      حذف نامه ردشده
-                    </button>
-                  )}
-                  {!showArchived && !showClosedArchive && isManager && letter.status !== 'رد شده' && !letter.manager_signed_at && !['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status) && (
-                    <button type="button" className="btn-tiny btn-tiny-danger" disabled={busyId === letter.id} onClick={() => void remove(letter)}>
-                      <Trash2 size={13} />
-                      حذف از فهرست
+                      انتقال نامه به سطل بازیافت
                     </button>
                   )}
                 </div>
