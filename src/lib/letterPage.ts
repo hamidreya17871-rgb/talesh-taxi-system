@@ -90,6 +90,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .plain-motto .motto-title { border:1px solid #777; border-radius:1mm; padding:2mm 3mm; font-size:12pt; font-weight:700; line-height:1.6; }
     .plain-motto .motto-source { margin-top:1.5mm; font-size:9.5pt; font-weight:700; }
     .page.plain { display:block; position:relative; background:#fff; color:#202020; }
+    ${paperSize === 'A5' ? '.page.plain > * { transform:translateY(5mm); }' : ''}
     .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:${paperSize === 'A5' ? '78.7mm' : '72mm'}!important; left:${paperSize === 'A5' ? '10.6mm' : '15mm'}!important; right:${paperSize === 'A5' ? '10.6mm' : '15mm'}!important; bottom:${paperSize === 'A5' ? '19.7mm' : '28mm'}!important; padding-top:0!important; border:0!important; overflow:visible!important; z-index:1; color:#202020!important; background:transparent!important; }
     .page.plain .content h2,.page.plain .content p,.page.plain .content .plain-motto { display:block; visibility:visible; color:#202020!important; }
     ${input.footerCss ?? ''}
