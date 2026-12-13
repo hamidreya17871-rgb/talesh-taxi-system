@@ -81,7 +81,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page.plain .field-date { top:${paperSize === 'A5' ? '14.4mm' : '20.1mm'}; }
     .page.plain .field-attachment { top:${paperSize === 'A5' ? '23.4mm' : '32.3mm'}; }
     .plain-header-fields { position:absolute; top:12mm; left:15mm; right:15mm; display:flex; justify-content:space-between; gap:8mm; direction:rtl; font-size:10.5pt; line-height:1.8; font-weight:700; color:#202020; white-space:nowrap; }
-    .plain-motto-art { position:relative; top:auto; left:auto; right:auto; display:block; width:${paperSize === 'A5' ? 'calc(100% + 21.2mm)' : 'calc(100% + 30mm)'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:${paperSize === 'A5' ? '0 -10.6mm 8mm' : '0 -15mm 2mm'}; overflow:hidden; direction:ltr; }
+    .plain-motto-art { position:relative; top:auto; left:auto; right:auto; display:block; width:${paperSize === 'A5' ? 'calc(100% + 21.2mm)' : 'calc(100% + 30mm)'}; height:${paperSize === 'A5' ? '18.3mm' : '26mm'}; margin:${paperSize === 'A5' ? '-11.4mm -10.6mm 8mm' : '0 -15mm 2mm'}; overflow:hidden; direction:ltr; }
     .plain-motto-art img { position:absolute; z-index:0; display:block; left:0; top:${paperSize === 'A5' ? '-35.1mm' : '-49.8mm'}; width:${paperSize === 'A5' ? '148mm' : '210mm'}; height:${paperSize === 'A5' ? '209.2mm' : '297mm'}; max-width:none; object-fit:fill; }
     .plain-motto-art .plain-motto-mask { position:absolute; z-index:2; display:block; background:#fff; pointer-events:none; }
     .plain-motto-art .plain-motto-mask-top { top:0; left:0; right:0; height:${paperSize === 'A5' ? '1.2mm' : '0'}; }
