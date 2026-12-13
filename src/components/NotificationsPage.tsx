@@ -8,7 +8,7 @@ import type { FleetRecord } from '@/lib/fleetConfig';
 import type { Profile } from '@/lib/staff';
 
 type Circular = { id: string; title: string; description: string | null; file_path: string; file_name: string; created_at: string };
-type Notification = { id: string; title: string; body: string; created_at: string; read_at: string | null };
+type Notification = { id: string; title: string; body: string; created_at: string; read_at: string | null; notification_type: string; letter_id: string | null };
 type Props = {
   profile: Profile;
   drivers: FleetRecord[];
@@ -19,6 +19,7 @@ type Props = {
   onReviewReminder: (record: FleetRecord) => void;
   onExportReminders: () => void;
   onNotify: (message: string, kind?: 'success' | 'error') => void;
+  onSignatureInboxClick: () => void;
 };
 type Tab = 'announcements' | 'reminders' | 'circulars' | 'messages';
 
@@ -39,7 +40,7 @@ export default function NotificationsPage(props: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     const [noticeResult, circularResult] = await Promise.all([
-      supabase.from('staff_notifications').select('id,title,body,created_at,read_at').order('created_at', { ascending: false }).limit(100),
+      supabase.from('staff_notifications').select('id,title,body,created_at,read_at,notification_type,letter_id').order('created_at', { ascending: false }).limit(100),
       supabase.from('organization_circulars').select('id,title,description,file_path,file_name,created_at').order('created_at', { ascending: false }),
     ]);
     if (noticeResult.error) setNotificationError('دریافت اعلان‌ها انجام نشد؛ دسترسی جدول اعلان‌ها و اتصال سرور بررسی شود.');
@@ -165,6 +166,11 @@ export default function NotificationsPage(props: Props) {
       {notifications.map(item => <article key={item.id} className={`panel flex flex-col gap-2 ${item.read_at ? '' : 'border-r-4 border-r-gold-400'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.title}</h3><time className="text-xs text-ink-500">{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
         <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{item.body}</p>
+        {profile.role === 'manager' && item.notification_type === 'letter_referral' && item.title === 'نامه در انتظار امضای مدیر' && (
+          <button type="button" className="btn self-start" onClick={() => { void markRead(item); props.onSignatureInboxClick(); }}>
+            <FileText size={14} /> ورود به کارتابل امضای مدیر
+          </button>
+        )}
         {!item.read_at && <button type="button" className="btn-tiny self-start" onClick={() => void markRead(item)}>علامت‌گذاری به‌عنوان خوانده‌شده</button>}
       </article>)}
     </div>}
