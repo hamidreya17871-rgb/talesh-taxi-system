@@ -15,9 +15,15 @@ type Props = {
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 const ALLOWED_RECEIPT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
+function localDateTimeValue(date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved, onNotify, managerUserId }: Props) {
   const [orderNote, setOrderNote] = useState('');
   const [sentMethod, setSentMethod] = useState('');
+  const [sentAt, setSentAt] = useState(() => localDateTimeValue());
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +91,15 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   }
 
   async function dispatchLetter() {
+    if (!sentMethod.trim()) {
+      setError('روش ابلاغ را وارد کنید.');
+      return;
+    }
+    const dispatchDate = new Date(sentAt);
+    if (!sentAt || Number.isNaN(dispatchDate.getTime())) {
+      setError('تاریخ و ساعت ابلاغ معتبر نیست.');
+      return;
+    }
     setBusy(true);
     setError(null);
     const uploadedPath = await uploadReceipt();
@@ -94,7 +109,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
     }
     const ok = await update('امضا شده', {
       status: 'صادر شده',
-      sent_at: new Date().toISOString(),
+      sent_at: dispatchDate.toISOString(),
       sent_method: sentMethod.trim(),
       ...(uploadedPath ? { delivery_receipt_path: uploadedPath } : {}),
     }, 'صدور و روش ارسال نامه ثبت شد');
@@ -200,9 +215,18 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
 
       {canDispatch && (
         <>
-          <p className="rounded-md bg-brand-50 p-3 text-xs leading-6 text-brand-800">ابتدا نسخه امضاشده را چاپ کنید؛ سپس با ثبت روش ارسال و ابلاغ، نامه از فهرست فعال دبیرخانه خارج و در بایگانی مکاتبات ثبت می‌شود. بارگذاری رسید ارسال اختیاری است.</p>
+          <p className="rounded-md bg-brand-50 p-3 text-xs leading-6 text-brand-800">پس از چاپ نسخه امضاشده، ابلاغ را جداگانه در همین بخش ثبت کنید. با ثبت ابلاغ، تاریخ و روش آن در سوابق نامه درج و نامه به‌صورت خودکار به بایگانی منتقل می‌شود. بارگذاری رسید اختیاری است.</p>
           <label className="flex flex-col gap-1 text-xs text-ink-600">
-            روش ارسال (الزامی)
+            تاریخ و ساعت ابلاغ (الزامی)
+            <input
+              type="datetime-local"
+              value={sentAt}
+              onChange={event => setSentAt(event.target.value)}
+              className="field-input"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-ink-600">
+            روش ابلاغ (الزامی)
             <input
               value={sentMethod}
               maxLength={120}
@@ -227,7 +251,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
             onClick={() => void dispatchLetter()}
           >
             <Send size={15} />
-            ثبت صدور و ارسال نامه
+            ثبت ابلاغ و انتقال به بایگانی
           </button>
         </>
       )}
