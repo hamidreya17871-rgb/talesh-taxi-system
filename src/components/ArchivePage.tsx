@@ -11,6 +11,7 @@ import {
 } from '@/lib/archive';
 import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 import type { Profile } from '@/lib/staff';
 
 type Props = {
@@ -109,7 +110,9 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       onNotify(FILE_ERROR, 'error');
       return;
     }
-    const win = window.open(data.signedUrl, '_blank');
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) { onNotify(FILE_ERROR, 'error'); return; }
+    const win = window.open(proxyUrl, '_blank');
     if (!win) {
       onNotify(POPUP_BLOCKED, 'error');
       return;
@@ -130,7 +133,9 @@ export default function ArchivePage({ profile, onNotify }: Props) {
       return;
     }
     const anchor = document.createElement('a');
-    anchor.href = data.signedUrl;
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) { onNotify(FILE_ERROR, 'error'); return; }
+    anchor.href = proxyUrl;
     anchor.download = doc.file_name;
     anchor.rel = 'noopener';
     document.body.appendChild(anchor);

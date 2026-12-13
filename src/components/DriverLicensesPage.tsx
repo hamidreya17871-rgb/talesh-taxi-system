@@ -7,6 +7,7 @@ import { LICENSE_FILES_BUCKET, LICENSE_PENDING_STATUS } from '@/lib/driverLicens
 import type { FleetRecord, RecordValue } from '@/lib/fleetConfig';
 import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 import { printTaxiPermit } from '@/lib/taxiPermitPrint';
 
 type Props = {
@@ -35,7 +36,9 @@ export default function DriverLicensesPage({ licenses, driverId, driverName, onN
       onNotify(OPEN_ERROR, 'error');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) { onNotify(OPEN_ERROR, 'error'); return; }
+    window.open(proxyUrl, '_blank', 'noopener,noreferrer');
   }
 
   function closeModal() {

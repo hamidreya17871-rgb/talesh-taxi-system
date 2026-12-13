@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, FileText, Image as ImageIcon, Paperclip, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 
 const BUCKET = 'archive-documents';
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -132,7 +133,7 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
         const { data: signed, error: signedError } = await supabase.storage
           .from(BUCKET)
           .createSignedUrl(row.storage_path, 900);
-        return { ...row, signedUrl: signedError ? null : signed?.signedUrl ?? null };
+        return { ...row, signedUrl: signedError ? null : toStorageProxyUrl(signed?.signedUrl) };
       }));
 
       if (active) {
@@ -160,7 +161,7 @@ export default function LetterAttachments({ letterId, queuedFiles, onQueuedFiles
       const { data: signed, error: signedError } = await supabase.storage
         .from(BUCKET)
         .createSignedUrl(row.storage_path, 900);
-      return { ...row, signedUrl: signedError ? null : signed?.signedUrl ?? null };
+      return { ...row, signedUrl: signedError ? null : toStorageProxyUrl(signed?.signedUrl) };
     }));
     setAttachments(withUrls);
   }
