@@ -332,3 +332,8 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+-- The permanent-delete RPC is invoked only by the authenticated Edge Function
+-- using the service role. Prevent callers from spoofing p_actor_id directly.
+REVOKE ALL ON FUNCTION public.permanently_delete_archived_letter(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.permanently_delete_archived_letter(uuid, uuid) TO service_role;
