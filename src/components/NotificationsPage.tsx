@@ -177,7 +177,7 @@ export default function NotificationsPage(props: Props) {
       {notifications.map(item => <article key={item.id} className={item.read_at ? 'panel flex flex-col gap-2' : 'panel flex flex-col gap-2 border-r-4 border-r-gold-400'}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.title}</h3><time className="text-xs text-ink-500">{new Date(item.created_at).toLocaleString('fa-IR')}</time></div>
         <p className="whitespace-pre-line text-sm leading-7 text-ink-700">{item.body}</p>
-        {profile.role === 'manager' && item.notification_type === 'letter_referral' && item.title === 'نامه در انتظار امضای مدیر' && (
+        {['manager', 'admin'].includes(profile.role) && item.notification_type === 'letter_referral' && item.title === 'نامه در انتظار امضای مدیر' && (
           <button type="button" className="btn self-start" onClick={() => { void markRead(item); props.onSignatureInboxClick(); }}><FileText size={14} /> ورود به کارتابل امضای مدیر</button>
         )}
         <div className="flex flex-wrap gap-2">
