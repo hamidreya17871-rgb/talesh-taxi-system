@@ -170,6 +170,7 @@ function AccountMessage({ title, detail, onSignOut }: { title: string; detail: s
 
 function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const [page, setPage] = useState<PageKey>(() => defaultPageForRole());
+  const [signatureInboxRequest, setSignatureInboxRequest] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [licenseSection, setLicenseSection] = useState<'licenses' | 'documents' | 'review'>('licenses');
@@ -483,7 +484,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     if (page === 'audit' && profile.role === 'admin') return <SystemActivityAuditPage />;
     if (page === 'users') return <UsersPage onNotify={showToast} />;
     if (page === 'leave') return <LeavePage profile={profile} onNotify={showToast} />;
-    if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} />;
+    if (page === 'secretariat') return <SecretariatPage profile={profile} onNotify={showToast} managerInboxRequest={signatureInboxRequest} />;
     if (page === 'archive') return <ArchivePage profile={profile} onNotify={showToast} />;
     if (page === 'correspondence') return profile.role === 'driver' ? <CorrespondencePage profile={profile} drivers={data.drivers} onNotify={showToast} /> : <SecretariatPage profile={profile} onNotify={showToast} />;
     if (page === 'messages') {
@@ -497,6 +498,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
         onReviewReminder={record => void handleReview('reminders', record)}
         onExportReminders={() => handleExport('reminders')}
         onNotify={showToast}
+        onSignatureInboxClick={() => { setSignatureInboxRequest(value => value + 1); setPage('secretariat'); }}
       />;
     }
     if (page === 'profile') return <ProfilePage profile={profile} />;
@@ -527,7 +529,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
       <Sidebar items={items} page={page} onNavigate={setPage} />
       <main className="flex min-h-screen min-w-0 flex-1 flex-col">
         <IOSInstallGuide />
-        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => { setQuickMenuOpen(false); setDrawerOpen(true); }} onQuickMenuClick={() => { setDrawerOpen(false); setQuickMenuOpen(true); }} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} />
+        <TopBar title={pageLabel} profile={profile} onSignOut={onSignOut} onMenuClick={() => { setQuickMenuOpen(false); setDrawerOpen(true); }} onQuickMenuClick={() => { setDrawerOpen(false); setQuickMenuOpen(true); }} onMessagesClick={() => setPage('messages')} onSecretariatClick={() => setPage('secretariat')} onSignatureInboxClick={() => { setSignatureInboxRequest(value => value + 1); setPage('secretariat'); }} />
         <div className="mx-auto w-full max-w-[1560px] flex-1 p-7 max-[1000px]:p-[18px] max-[650px]:px-3 max-[650px]:pb-[85px] max-[650px]:pt-[15px]">
           {renderPage()}
         </div>
