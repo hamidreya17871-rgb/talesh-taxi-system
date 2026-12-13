@@ -51,14 +51,17 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
   }, [profile.driver_id, profile.role, profile.user_id]);
 
   useEffect(() => {
-    if (profile.role !== 'manager') {
+    if (!['manager', 'admin'].includes(profile.role)) {
       setPendingSignatures(0);
       return;
     }
     let active = true;
     const loadPendingSignatures = async () => {
+      const signedClause = profile.role === 'admin'
+        ? 'and(status.eq.امضا شده,manager_signed_at.not.is.null)'
+        : `and(status.eq.امضا شده,manager_signed_by.eq.${profile.user_id})`;
       const { count, error } = await supabase.from('letters').select('id', { count: 'exact', head: true })
-        .eq('direction', 'outgoing').or(`status.eq.در انتظار تأیید مدیر,and(status.eq.امضا شده,manager_signed_by.eq.${profile.user_id})`).is('deleted_at', null);
+        .eq('direction', 'outgoing').or(`status.eq.در انتظار تأیید مدیر,${signedClause}`).is('deleted_at', null);
       if (active && !error) setPendingSignatures(count ?? 0);
     };
     void loadPendingSignatures();
@@ -97,7 +100,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
       if (!error) setNotifications(items => items.map(item => item.id === notification.id ? { ...item, read_at: now } : item));
     }
     setNotificationsOpen(false);
-    if (profile.role === 'manager' && notification.notification_type === 'letter_referral' && notification.title === 'نامه در انتظار امضای مدیر') {
+    if (['manager', 'admin'].includes(profile.role) && notification.notification_type === 'letter_referral' && notification.title === 'نامه در انتظار امضای مدیر') {
       onSignatureInboxClick();
     } else {
       onSecretariatClick();
@@ -126,7 +129,7 @@ export default function TopBar({ title, profile, onSignOut, onMenuClick, onQuick
         </div>
       </div>
       <div className="flex items-center gap-2.5">
-        {profile.role === 'manager' && (
+        {['manager', 'admin'].includes(profile.role) && (
           <button type="button" className="btn-tiny relative" onClick={onSignatureInboxClick} aria-label={`کارتابل امضای مدیر، ${pendingSignatures} نامه در انتظار`}>
             <FileSignature size={15} />
             <span className="max-[650px]:hidden">امضای نامه‌ها</span>
