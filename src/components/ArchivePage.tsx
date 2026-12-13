@@ -37,9 +37,10 @@ function ownerLabel(doc: ArchiveDocument): string {
 export default function ArchivePage({ profile, onNotify }: Props) {
   const hasSecretariatAccess = profile.role === 'manager' || profile.role === 'admin'
     || (profile.role === 'expert' && profile.is_secretariat_expert === true);
-  const committeeOnly = profile.role === 'expert' && profile.is_disciplinary_committee === true && !hasSecretariatAccess;
-  const hasArchiveAccess = hasSecretariatAccess || committeeOnly;
-  const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : hasSecretariatAccess ? [...ARCHIVE_CATEGORIES] : [];
+  const hasArchivistAccess = profile.role === 'expert' && profile.is_archivist === true;
+  const committeeOnly = profile.role === 'expert' && profile.is_disciplinary_committee === true && !hasSecretariatAccess && !hasArchivistAccess;
+  const hasArchiveAccess = hasSecretariatAccess || hasArchivistAccess || committeeOnly;
+  const allowedCategories = committeeOnly ? (['committee'] as ArchiveCategory[]) : hasSecretariatAccess || hasArchivistAccess ? [...ARCHIVE_CATEGORIES] : [];
   const [category, setCategory] = useState<ArchiveCategory>(committeeOnly ? 'committee' : 'driver');
   const [ownerFilter, setOwnerFilter] = useState('');
   const [archivedView, setArchivedView] = useState(false);
