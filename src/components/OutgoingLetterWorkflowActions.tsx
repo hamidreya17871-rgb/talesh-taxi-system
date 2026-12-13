@@ -156,10 +156,10 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
   const isSigningManager = profile.role === 'manager' && (profile.user_id === managerUserId || profile.user_id === letter.manager_signed_by);
   const canManagerSign = isSigningManager && letter.status === 'در انتظار تأیید مدیر';
   const awaitingManagerSignature = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'در انتظار تأیید مدیر';
-  const canDispatch = letter.status === 'امضا شده' && (isSigningManager || (profile.role === 'admin' && Boolean(letter.manager_signed_at && letter.manager_signed_by)));
+  const canDispatch = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'امضا شده' && Boolean(letter.manager_signed_at && letter.manager_signed_by);
   const canMarkAwaitingResponse = isSigningManager && letter.status === 'صادر شده';
   const canClose = isSigningManager && ['صادر شده', 'در انتظار پاسخ'].includes(letter.status);
-  const canAttachReceipt = ['manager', 'admin'].includes(profile.role) && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
+  const canAttachReceipt = profile.role === 'expert' && profile.is_secretariat_expert === true && letter.status === 'صادر شده' && !letter.delivery_receipt_path;
 
   if (!canExpertReview && !awaitingManagerSignature && !canManagerSign && !canDispatch && !canMarkAwaitingResponse && !canClose && !canAttachReceipt && !letter.delivery_receipt_path) return null;
 
@@ -215,7 +215,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
 
       {canDispatch && (
         <>
-          <p className="rounded-md bg-brand-50 p-3 text-xs leading-6 text-brand-800">پس از چاپ نسخه امضاشده، ابلاغ را جداگانه در همین بخش ثبت کنید. با ثبت ابلاغ، تاریخ و روش آن در سوابق نامه درج و نامه به‌صورت خودکار به بایگانی منتقل می‌شود. بارگذاری رسید اختیاری است.</p>
+          <p className="rounded-md bg-brand-50 p-3 text-xs leading-6 text-brand-800">پس از چاپ نسخه امضاشده، کارشناس دبیرخانه ابلاغ را ثبت می‌کند. با ثبت ابلاغ، تاریخ و روش آن در سوابق نامه درج و نامه به‌صورت خودکار به بایگانی منتقل می‌شود. بارگذاری رسید اختیاری است.</p>
           <label className="flex flex-col gap-1 text-xs text-ink-600">
             تاریخ و ساعت ابلاغ (الزامی)
             <input
