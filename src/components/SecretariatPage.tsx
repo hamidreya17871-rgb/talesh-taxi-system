@@ -234,11 +234,14 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
     const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر');
     return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
-  const managerSignaturePendingCount = (letters ?? []).filter(l => l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر').length;
-  const pendingCount = (letters ?? []).filter(l =>
-    ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا', 'در انتظار پاسخ'].includes(l.status)
+  const countableLetters = (letters ?? []).filter(l => showArchived || (showClosedArchive
+    ? ARCHIVED_LETTER_STATUSES.includes(l.status)
+    : !ARCHIVED_LETTER_STATUSES.includes(l.status)));
+  const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && l.status === 'در انتظار تأیید مدیر').length;
+  const pendingCount = countableLetters.filter(l =>
+    ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا'].includes(l.status)
   ).length;
-  const statusOptions = [...new Set((letters ?? []).map(l => l.status).filter(Boolean))];
+  const statusOptions = [...new Set(countableLetters.map(l => l.status).filter(Boolean))];
 
   return (
     <section className="flex flex-col gap-5">
@@ -271,11 +274,11 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'نامه‌های حذف‌شده' : showClosedArchive ? 'مکاتبات بایگانی‌شده' : 'کل مکاتبات فعال'}</p>
-          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : showClosedArchive ? letters.filter(l => ARCHIVED_LETTER_STATUSES.includes(l.status)).length : letters.length}</p>
+          <p className="mt-1 text-2xl font-bold">{letters === null ? '—' : countableLetters.length}</p>
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'وارده حذف‌شده' : showClosedArchive ? 'وارده نهایی' : 'نامه‌های وارده'}</p>
-          <p className="mt-1 text-2xl font-bold">{(letters ?? []).filter(l => l.direction === 'incoming' && (!showClosedArchive || ARCHIVED_LETTER_STATUSES.includes(l.status))).length}</p>
+          <p className="mt-1 text-2xl font-bold">{countableLetters.filter(l => l.direction === 'incoming').length}</p>
         </div>
         <div className="panel">
           <p className="text-xs text-ink-600">{showArchived ? 'خروجی حذف‌شده' : showClosedArchive ? 'مجموع نهایی' : 'در جریان اقدام'}</p>
