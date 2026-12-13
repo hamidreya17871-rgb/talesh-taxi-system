@@ -250,13 +250,13 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
 
   return (
     <section className="flex flex-col gap-5">
-      <DriverRequestsPanel profile={profile} onNotify={onNotify} />
-      <CitizenReportsPanel profile={profile} />
-      <LineInspectorReports profile={profile} mode="staff" />
+      {!isLegalOnly && <DriverRequestsPanel profile={profile} onNotify={onNotify} />}
+      {!isLegalOnly && <CitizenReportsPanel profile={profile} />}
+      {!isLegalOnly && <LineInspectorReports profile={profile} mode="staff" />}
       {isManager && <DisciplinaryManagerApprovalPanel profile={profile} />}
       {isManager && <SecretariatManagementPanel profile={profile} onNotify={onNotify} />}
       {profile.role === 'admin' && <OrganizationCirculars profile={profile} onNotify={onNotify} />}
-      <AdministrativeWritingAssistant />
+      {!isLegalOnly && <AdministrativeWritingAssistant />}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">دبیرخانه</h2>
@@ -269,7 +269,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
             <RefreshCw size={16} />
             به‌روزرسانی
           </button>
-          {!showArchived && !showClosedArchive && <button type="button" className="btn" onClick={() => setEditor(null)}>
+          {!isLegalOnly && !showArchived && !showClosedArchive && <button type="button" className="btn" onClick={() => setEditor(null)}>
             <Plus size={16} />
             نامه جدید
           </button>}
