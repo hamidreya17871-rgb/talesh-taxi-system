@@ -206,7 +206,10 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     profile.is_organization_inspector ||
     profile.is_license_expert ||
     profile.is_secretariat_expert ||
-    profile.is_line_station_expert
+    profile.is_line_station_expert ||
+    profile.is_administrative_affairs ||
+    profile.is_archivist ||
+    profile.is_legal_expert
   );
   const specialistKeys = new Set<PageKey>([
     'dashboard', 'entertainment', 'profile', 'leave', 'messages', 'correspondence', 'requests',
@@ -215,6 +218,9 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     ...(profile.is_secretariat_expert ? ['secretariat' as PageKey, 'archive' as PageKey] : []),
     ...(profile.is_line_station_expert ? ['lines' as PageKey] : []),
     ...(profile.is_disciplinary_committee ? ['disciplinary' as PageKey] : []),
+    ...(profile.is_administrative_affairs ? ['drivers' as PageKey, 'vehicles' as PageKey, 'leave' as PageKey] : []),
+    ...(profile.is_archivist ? ['archive' as PageKey] : []),
+    ...(profile.is_legal_expert ? ['secretariat' as PageKey] : []),
   ]);
   // Keep the primary navigation focused on the five sections requested by the organization.
   // Existing role and specialty permissions still determine which of these sections are available.
