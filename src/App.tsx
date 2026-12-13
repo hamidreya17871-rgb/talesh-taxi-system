@@ -234,7 +234,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
     'messages',
     'correspondence',
   ]);
-  const items = roleItems.filter(item =>
+  const items = profile.role === 'admin' ? roleItems : roleItems.filter(item =>
     primaryNavigationKeys.has(item.key) &&
     (!hasSpecialty || specialistKeys.has(item.key))
   );
