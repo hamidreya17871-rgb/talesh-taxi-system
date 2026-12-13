@@ -233,13 +233,13 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
     const archiveMatches = showArchived || (showClosedArchive
       ? isInFinalArchive(l)
       : !isInFinalArchive(l));
-    const managerInboxMatches = !managerInboxOnly || (profile.role === 'manager' && l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && l.manager_signed_by === profile.user_id)));
+    const managerInboxMatches = !managerInboxOnly || (['manager', 'admin'].includes(profile.role) && l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && (profile.role === 'admin' ? Boolean(l.manager_signed_at) : l.manager_signed_by === profile.user_id))));
     return directionMatches && statusMatches && archiveMatches && managerInboxMatches && (!query || searchable.includes(query));
   });
   const countableLetters = (letters ?? []).filter(l => showArchived || (showClosedArchive
     ? isInFinalArchive(l)
     : !isInFinalArchive(l)));
-  const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && l.manager_signed_by === profile.user_id))).length;
+  const managerSignaturePendingCount = countableLetters.filter(l => l.direction === 'outgoing' && (l.status === 'در انتظار تأیید مدیر' || (l.status === 'امضا شده' && (profile.role === 'admin' ? Boolean(l.manager_signed_at) : l.manager_signed_by === profile.user_id)))).length;
   const pendingCount = countableLetters.filter(l =>
     ['ثبت شده', 'در حال بررسی', 'ارجاع شده', 'در انتظار بررسی کارشناس', 'در انتظار تأیید مدیر', 'در انتظار امضا'].includes(l.status)
   ).length;
@@ -288,9 +288,9 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
         </div>
       </div>
 
-      {profile.role === 'manager' && (
+      {['manager', 'admin'].includes(profile.role) && (
         <button type="button" className={`btn-tiny ${managerInboxOnly ? 'bg-brand-600 text-white' : ''}`} aria-pressed={managerInboxOnly} onClick={() => { setManagerInboxOnly(value => !value); setShowClosedArchive(false); setShowArchived(false); setFilter('all'); setStatusFilter('all'); }}>
-          کارتابل امضای مدیر ({managerSignaturePendingCount})
+          {profile.role === 'admin' ? 'کارتابل مدیرکل سامانه' : 'کارتابل امضای مدیر'} ({managerSignaturePendingCount})
         </button>
       )}
 
