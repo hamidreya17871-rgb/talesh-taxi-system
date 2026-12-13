@@ -200,6 +200,7 @@ export default function OutgoingLetterWorkflowActions({ letter, profile, onSaved
 
       {canDispatch && (
         <>
+          <p className="rounded-md bg-brand-50 p-3 text-xs leading-6 text-brand-800">ابتدا نسخه امضاشده را چاپ کنید؛ سپس با ثبت روش ارسال و ابلاغ، نامه از فهرست فعال دبیرخانه خارج و در بایگانی مکاتبات ثبت می‌شود. بارگذاری رسید ارسال اختیاری است.</p>
           <label className="flex flex-col gap-1 text-xs text-ink-600">
             روش ارسال (الزامی)
             <input
