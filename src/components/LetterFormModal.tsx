@@ -49,13 +49,14 @@ type Props = {
   managerName?: string;
   managerSignature?: string | null;
   profile: Profile;
+  printLayoutOnly?: boolean;
 };
 
 const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
 
 type MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
-export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName = 'اسحاق قربانی', managerSignature, profile }: Props) {
+export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName = 'اسحاق قربانی', managerSignature, profile, printLayoutOnly = false }: Props) {
   const isEdit = !!letter;
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>(letter?.direction ?? 'outgoing');
   const [subject, setSubject] = useState(letter?.subject ?? '');
@@ -73,7 +74,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   const [attachmentType, setAttachmentType] = useState('attachment');
   const [priority, setPriority] = useState<LetterPriority>(letter?.priority ?? 'normal');
   const [priorityDays, setPriorityDays] = useState<Record<LetterPriority, number>>({ normal: 5, urgent: 2, immediate: 1 });
-  const isLocked = Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
+  const isLocked = printLayoutOnly || Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
   const [printLayout, setPrintLayout] = useState<LetterPrintLayoutConfig>(letter?.print_layout ?? { profiles: {} });
   const [activePrintProfile, setActivePrintProfile] = useState<LetterPrintProfileKey>('a4_letterhead');
@@ -337,7 +338,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
           </button>
         </div>
 
-        {isLocked && <p className="mb-3 rounded-lg bg-gold-50 p-3 text-xs leading-6 text-gold-800">این نامه پس از تأیید مدیر قفل شده است؛ برای اصلاح، باید نسخه اصلاحی یا نامه پیرو ثبت شود.</p>}
+        {isLocked && !printLayoutOnly && <p className="mb-3 rounded-lg bg-gold-50 p-3 text-xs leading-6 text-gold-800">این نامه پس از تأیید مدیر قفل شده است؛ برای اصلاح، باید نسخه اصلاحی یا نامه پیرو ثبت شود.</p>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-[13px]">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-[7px]">
