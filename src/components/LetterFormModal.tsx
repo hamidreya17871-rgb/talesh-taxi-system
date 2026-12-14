@@ -300,7 +300,18 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
       .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
       .replace(/[٫،]/g, '.')
       .replace(/,/g, '.')
+      .replace(/[−–—﹣－]/g, '-')
       .trim();
+  }
+
+  function togglePrintOffsetSign(key: keyof LetterPrintLayout, axis: 'x' | 'y') {
+    const profiles = 'profiles' in printLayout ? printLayout.profiles : {
+      a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout,
+    };
+    const current = profiles[activePrintProfile]?.[key]?.[axis] ?? 0;
+    const next = current === 0 ? -1 : -current;
+    changePrintOffset(key, axis, String(next));
+    setPrintOffsetDrafts(drafts => ({ ...drafts, [activePrintProfile + ':' + key + ':' + axis]: String(next) }));
   }
 
   function changePrintOffset(key: keyof LetterPrintLayout, axis: 'x' | 'y', value: string) {
@@ -531,7 +542,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                     <div key={key} className="grid grid-cols-[1fr_92px_92px] items-center gap-2">
                       <span className="text-xs font-medium text-ink-700">{label}</span>
                       <label className="text-[10px] text-ink-500">افقی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی افقی'} type="text" inputMode="decimal" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':x'] ?? String(activeProfileLayout[key]?.x ?? 0)} onChange={event => {
+                        <div className="mt-1 flex items-center gap-1">
+                        <input aria-label={label + ' جابه‌جایی افقی'} type="text" inputMode="text" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':x'] ?? String(activeProfileLayout[key]?.x ?? 0)} onChange={event => {
                           const value = event.target.value;
                           setPrintOffsetDrafts(current => ({ ...current, [activePrintProfile + ':' + key + ':x']: value }));
                           const normalized = normalizePrintNumber(value);
@@ -540,10 +552,13 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                           const value = event.target.value;
                           if (value.trim() !== '') changePrintOffset(key, 'x', value);
                           setPrintOffsetDrafts(current => { const next = { ...current }; delete next[activePrintProfile + ':' + key + ':x']; return next; });
-                        }} className="field-input mt-1 !px-2 !py-1" />
+                        }} className="field-input min-w-0 flex-1 !px-2 !py-1" />
+                        <button type="button" aria-label="تغییر علامت جابه‌جایی افقی" title="تغییر علامت مثبت/منفی" className="btn btn-secondary !px-2 !py-1" onClick={() => togglePrintOffsetSign(key, 'x')}>±</button>
+                        </div>
                       </label>
                       <label className="text-[10px] text-ink-500">عمودی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی عمودی'} type="text" inputMode="decimal" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':y'] ?? String(activeProfileLayout[key]?.y ?? 0)} onChange={event => {
+                        <div className="mt-1 flex items-center gap-1">
+                        <input aria-label={label + ' جابه‌جایی عمودی'} type="text" inputMode="text" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':y'] ?? String(activeProfileLayout[key]?.y ?? 0)} onChange={event => {
                           const value = event.target.value;
                           setPrintOffsetDrafts(current => ({ ...current, [activePrintProfile + ':' + key + ':y']: value }));
                           const normalized = normalizePrintNumber(value);
@@ -552,7 +567,9 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                           const value = event.target.value;
                           if (value.trim() !== '') changePrintOffset(key, 'y', value);
                           setPrintOffsetDrafts(current => { const next = { ...current }; delete next[activePrintProfile + ':' + key + ':y']; return next; });
-                        }} className="field-input mt-1 !px-2 !py-1" />
+                        }} className="field-input min-w-0 flex-1 !px-2 !py-1" />
+                        <button type="button" aria-label="تغییر علامت جابه‌جایی عمودی" title="تغییر علامت مثبت/منفی" className="btn btn-secondary !px-2 !py-1" onClick={() => togglePrintOffsetSign(key, 'y')}>±</button>
+                        </div>
                       </label>
                     </div>
                   ))}
