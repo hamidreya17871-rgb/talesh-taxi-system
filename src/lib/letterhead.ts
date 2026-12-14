@@ -1,5 +1,5 @@
 import { todayIso } from '@/lib/format';
-import { buildLetterPageHtml, escapeHtml, openLetterPrintWindow, paragraphsHtml } from '@/lib/letterPage';
+import { buildLetterPageHtml, escapeHtml, openLetterPrintWindow, paragraphsHtml, type LetterPrintLayout } from '@/lib/letterPage';
 import { municipalSealSvg } from '@/lib/municipalSeal';
 import { toPersianDigits } from '@/lib/jalali';
 
@@ -17,6 +17,7 @@ export type LetterheadData = {
   previewOfficialSeal?: boolean;
   managerName?: string;
   managerSignature?: string | null;
+  printLayout?: LetterPrintLayout;
 };
 
 export function buildLetterHtml(data: LetterheadData): string {
@@ -50,6 +51,7 @@ export function buildLetterHtml(data: LetterheadData): string {
     footerHtml: previewWatermarkHtml,
     includeLetterhead: data.includeLetterhead,
     paperSize: data.paperSize,
+    printLayout: data.printLayout,
   });
 }
 
