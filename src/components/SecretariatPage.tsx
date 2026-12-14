@@ -469,6 +469,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                         managerApproved: Boolean(letter.manager_signed_at),
                         managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'اسحاق قربانی',
                         managerSignature: staff.find(member => member.user_id === letter.manager_signed_by)?.signature_data_url ?? null,
+                        printLayout: letter.print_layout,
                       })
                     }
                   >
@@ -542,6 +543,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
       {editor !== undefined && (
         <LetterFormModal
           letter={editor}
+          profile={profile}
           managerName={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.full_name ?? 'اسحاق قربانی' : undefined}
           managerSignature={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.signature_data_url ?? null : null}
           onNotify={onNotify}
