@@ -37,10 +37,16 @@ export type LetterPageInput = {
   footerCss?: string;
   includeLetterhead?: boolean;
   paperSize?: 'A4' | 'A5';
-  printLayout?: LetterPrintLayout;
+  printLayout?: LetterPrintLayoutConfig;
 };
 
 export type LetterPrintLayout = Partial<Record<'number' | 'date' | 'attachment' | 'motto' | 'content', { x?: number; y?: number }>>;
+export type LetterPrintProfileKey = 'a4_letterhead' | 'a4_plain' | 'a5_letterhead' | 'a5_plain';
+export type LetterPrintLayoutConfig = LetterPrintLayout | { profiles: Partial<Record<LetterPrintProfileKey, LetterPrintLayout>> };
+
+export function getLetterPrintProfileKey(paperSize: 'A4' | 'A5', includeLetterhead: boolean): LetterPrintProfileKey {
+  return `${paperSize.toLowerCase()}_${includeLetterhead ? 'letterhead' : 'plain'}` as LetterPrintProfileKey;
+}
 
 function layoutOffset(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(-30, Math.min(30, value)) : 0;
@@ -57,7 +63,9 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
-  const layout = input.printLayout ?? {};
+  const storedLayout = input.printLayout ?? {};
+  const profileKey = getLetterPrintProfileKey(paperSize, includeLetterhead);
+  const layout = 'profiles' in storedLayout ? (storedLayout.profiles[profileKey] ?? {}) : storedLayout;
   const layoutCss = (selector: string, key: keyof LetterPrintLayout) => {
     const x = layoutOffset(layout[key]?.x);
     const y = layoutOffset(layout[key]?.y);
