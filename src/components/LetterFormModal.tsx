@@ -272,7 +272,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   async function savePrintLayout() {
     if (!letter?.id) return;
     setSavingPrintLayout(true);
-    const { error: layoutError } = await (supabase as any).rpc('save_letter_print_layout', {
+    const saveLayoutRpc = supabase.rpc as unknown as (name: string, args: { p_letter_id: string; p_layout: LetterPrintLayout }) => Promise<{ error: { message: string } | null }>;
+    const { error: layoutError } = await saveLayoutRpc('save_letter_print_layout', {
       p_letter_id: letter.id,
       p_layout: printLayout,
     });
