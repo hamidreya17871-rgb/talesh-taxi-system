@@ -64,6 +64,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   const [staff, setStaff] = useState<StaffOption[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editor, setEditor] = useState<LetterRecord | null | undefined>(undefined);
+  const [editorPrintLayoutOnly, setEditorPrintLayoutOnly] = useState(false);
   const [viewingLetter, setViewingLetter] = useState<LetterRecord | null>(null);
   const [referralLetter, setReferralLetter] = useState<LetterRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -78,6 +79,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
   const isManager = profile.role === 'manager' || profile.role === 'admin';
   const isSystemAdmin = profile.role === 'admin';
   const isLegalOnly = profile.role === 'expert' && Boolean(profile.is_legal_expert) && !profile.is_secretariat_expert;
+  const canManagePrintLayout = profile.role === 'admin' || profile.role === 'manager' || (profile.role === 'expert' && profile.is_active && profile.approval_status === 'approved' && profile.is_secretariat_expert === true);
   const isCommitteeOnly = profile.role === 'expert' && Boolean(profile.is_disciplinary_committee) && !profile.is_secretariat_expert && !isLegalOnly;
 
   const load = useCallback(async () => {
@@ -448,7 +450,13 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                     <Eye size={13} />
                     مشاهده نامه
                   </button>
-                  {!isLegalOnly && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => setEditor(letter)}>
+                  {canManagePrintLayout && (
+                    <button type="button" className="btn-tiny" onClick={() => { setEditorPrintLayoutOnly(true); setEditor(letter); }}>
+                      <Pencil size={13} />
+                      تنظیم چاپ همین نامه
+                    </button>
+                  )}
+                  {!isLegalOnly && !showArchived && !showClosedArchive && !(letter.direction === 'outgoing' && ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)) && <button type="button" className="btn-tiny" onClick={() => { setEditorPrintLayoutOnly(false); setEditor(letter); }}>
                     <Pencil size={13} />
                     ویرایش
                   </button>}
@@ -545,12 +553,14 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
         <LetterFormModal
           letter={editor}
           profile={profile}
+          printLayoutOnly={editorPrintLayoutOnly}
           managerName={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.full_name ?? 'اسحاق قربانی' : undefined}
           managerSignature={editor?.manager_signed_by ? staff.find(member => member.user_id === editor.manager_signed_by)?.signature_data_url ?? null : null}
           onNotify={onNotify}
-          onClose={() => setEditor(undefined)}
+          onClose={() => { setEditor(undefined); setEditorPrintLayoutOnly(false); }}
           onSaved={() => {
             setEditor(undefined);
+            setEditorPrintLayoutOnly(false);
             void load();
           }}
         />
