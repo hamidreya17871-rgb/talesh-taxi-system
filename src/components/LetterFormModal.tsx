@@ -3,9 +3,10 @@ import { BookmarkPlus, Printer, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatPersianDate, todayIso } from '@/lib/format';
 import { printLetter } from '@/lib/letterhead';
-import type { LetterPrintLayout } from '@/lib/letterPage';
+import { getLetterPrintProfileKey, type LetterPrintLayout, type LetterPrintLayoutConfig, type LetterPrintProfileKey } from '@/lib/letterPage';
 import LetterAttachments, { uploadLetterAttachments } from '@/components/LetterAttachments';
 import JalaliDateInput from '@/components/JalaliDateInput';
+import type { Profile } from '@/lib/staff';
 
 export type LetterPriority = 'normal' | 'urgent' | 'immediate';
 
@@ -37,7 +38,7 @@ export type LetterRecord = {
   delivery_receipt_path?: string | null;
   driver_id?: string | null;
   created_at: string;
-  print_layout?: LetterPrintLayout;
+  print_layout?: LetterPrintLayoutConfig;
 };
 
 type Props = {
@@ -47,13 +48,14 @@ type Props = {
   onNotify: (message: string, kind?: 'success' | 'error') => void;
   managerName?: string;
   managerSignature?: string | null;
+  profile: Profile;
 };
 
 const GENERIC_ERROR = 'ذخیره نامه انجام نشد. لطفاً دوباره تلاش کنید.';
 
 type MinuteTemplate = { id: string; title: string; body: string; direction: 'incoming' | 'outgoing' | 'both' };
 
-export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName = 'اسحاق قربانی', managerSignature }: Props) {
+export default function LetterFormModal({ letter, onSaved, onClose, onNotify, managerName = 'اسحاق قربانی', managerSignature, profile }: Props) {
   const isEdit = !!letter;
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>(letter?.direction ?? 'outgoing');
   const [subject, setSubject] = useState(letter?.subject ?? '');
@@ -73,7 +75,10 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   const [priorityDays, setPriorityDays] = useState<Record<LetterPriority, number>>({ normal: 5, urgent: 2, immediate: 1 });
   const isLocked = Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
-  const [printLayout, setPrintLayout] = useState<LetterPrintLayout>(letter?.print_layout ?? {});
+  const [printLayout, setPrintLayout] = useState<LetterPrintLayoutConfig>(letter?.print_layout ?? { profiles: {} });
+  const [activePrintProfile, setActivePrintProfile] = useState<LetterPrintProfileKey>('a4_letterhead');
+  const canManagePrintLayout = profile.role === 'admin' || profile.role === 'manager' || (profile.role === 'expert' && profile.is_active && profile.approval_status === 'approved' && profile.is_secretariat_expert === true);
+  const activeProfileLayout: LetterPrintLayout = 'profiles' in printLayout ? (printLayout.profiles[activePrintProfile] ?? {}) : printLayout;
   const [showPrintLayout, setShowPrintLayout] = useState(false);
   const [savingPrintLayout, setSavingPrintLayout] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -97,7 +102,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
       setPendingAttachments([]);
       setAttachmentType('attachment');
       setPriority(letter.priority ?? 'normal');
-      setPrintLayout(letter.print_layout ?? {});
+      setPrintLayout(letter.print_layout ?? { profiles: {} });
+      setActivePrintProfile('a4_letterhead');
       setShowPrintLayout(false);
     }
   }, [letter]);
@@ -275,7 +281,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
     const saveLayoutRpc = supabase.rpc as unknown as (name: string, args: { p_letter_id: string; p_layout: LetterPrintLayout }) => Promise<{ error: { message: string } | null }>;
     const { error: layoutError } = await saveLayoutRpc('save_letter_print_layout', {
       p_letter_id: letter.id,
-      p_layout: printLayout,
+      p_layout: 'profiles' in printLayout ? printLayout : { profiles: { a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout } },
     });
     setSavingPrintLayout(false);
     if (layoutError) {
@@ -289,10 +295,17 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   function changePrintOffset(key: keyof LetterPrintLayout, axis: 'x' | 'y', value: string) {
     const parsed = value.trim() === '' ? 0 : Number(value);
     if (!Number.isFinite(parsed)) return;
-    setPrintLayout(current => ({
-      ...current,
-      [key]: { ...(current[key] ?? {}), [axis]: Math.max(-30, Math.min(30, parsed)) },
-    }));
+    setPrintLayout(current => {
+      const profiles = 'profiles' in current
+        ? { ...current.profiles }
+        : { a4_letterhead: current, a4_plain: current, a5_letterhead: current, a5_plain: current };
+      const currentProfile = profiles[activePrintProfile] ?? {};
+      profiles[activePrintProfile] = {
+        ...currentProfile,
+        [key]: { ...(currentProfile[key] ?? {}), [axis]: Math.max(-30, Math.min(30, parsed)) },
+      };
+      return { profiles };
+    });
   }
 
   function handlePrint(includeLetterhead: boolean) {
@@ -464,7 +477,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
             <textarea id="letter-body" rows={8} disabled={isLocked} value={body} onChange={e => setBody(e.target.value)} className="field-input" />
           </div>
 
-          {isEdit && (
+          {isEdit && canManagePrintLayout && (
             <section className="rounded-xl border border-brand-200 bg-brand-50/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -487,17 +500,17 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                     <div key={key} className="grid grid-cols-[1fr_92px_92px] items-center gap-2">
                       <span className="text-xs font-medium text-ink-700">{label}</span>
                       <label className="text-[10px] text-ink-500">افقی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی افقی'} type="number" min={-30} max={30} step={0.5} value={printLayout[key]?.x ?? 0} onChange={event => changePrintOffset(key, 'x', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                        <input aria-label={label + ' جابه‌جایی افقی'} type="number" min={-30} max={30} step={0.5} value={activeProfileLayout[key]?.x ?? 0} onChange={event => changePrintOffset(key, 'x', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
                       </label>
                       <label className="text-[10px] text-ink-500">عمودی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی عمودی'} type="number" min={-30} max={30} step={0.5} value={printLayout[key]?.y ?? 0} onChange={event => changePrintOffset(key, 'y', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                        <input aria-label={label + ' جابه‌جایی عمودی'} type="number" min={-30} max={30} step={0.5} value={activeProfileLayout[key]?.y ?? 0} onChange={event => changePrintOffset(key, 'y', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
                       </label>
                     </div>
                   ))}
                   <p className="text-[10px] leading-5 text-ink-500">عدد مثبت، حرکت به راست/پایین و عدد منفی، حرکت به چپ/بالا است. محدوده هر جابه‌جایی ۳۰ میلی‌متر است.</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn" disabled={savingPrintLayout} onClick={() => void savePrintLayout()}>{savingPrintLayout ? 'در حال ذخیره…' : 'ذخیره تنظیمات همین نامه'}</button>
-                    <button type="button" className="btn btn-secondary" disabled={savingPrintLayout} onClick={() => setPrintLayout({})}>بازگشت به حالت اولیه</button>
+                    <button type="button" className="btn btn-secondary" disabled={savingPrintLayout} onClick={() => setPrintLayout(current => ({ profiles: { ...('profiles' in current ? current.profiles : {}), [activePrintProfile]: {} } }))}>بازگشت همین قالب به حالت اولیه</button>
                   </div>
                 </div>
               )}
