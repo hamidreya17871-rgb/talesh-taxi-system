@@ -61,15 +61,15 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
   const layoutCss = (selector: string, key: keyof LetterPrintLayout) => {
     const x = layoutOffset(layout[key]?.x);
     const y = layoutOffset(layout[key]?.y);
-    return `.page ${selector}{transform:translate(${x}mm,${y}mm)!important;}`;
+    return `${selector}{transform:translate(${x}mm,${y}mm)!important;}`;
   };
   const perLetterLayoutCss = [
-    layoutCss('.field-number', 'number'),
-    layoutCss('.field-date', 'date'),
-    layoutCss('.field-attachment', 'attachment'),
-    layoutCss('.plain-motto-art', 'motto'),
+    layoutCss('.page .field-number,.page.plain .field-number', 'number'),
+    layoutCss('.page .field-date,.page.plain .field-date', 'date'),
+    layoutCss('.page .field-attachment,.page.plain .field-attachment', 'attachment'),
+    layoutCss('.page .plain-motto-art,.page.plain .plain-motto-art', 'motto'),
     // Only the editable text block moves. Signature and seal elements are siblings and remain fixed.
-    layoutCss('.content .letter-copy', 'content'),
+    layoutCss('.page .content .letter-copy,.page.plain .content .letter-copy', 'content'),
   ].join('\\n');
   const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>`;
 
