@@ -3,7 +3,7 @@ import { BookmarkPlus, Printer, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatPersianDate, todayIso } from '@/lib/format';
 import { printLetter } from '@/lib/letterhead';
-import { getLetterPrintProfileKey, type LetterPrintLayout, type LetterPrintLayoutConfig, type LetterPrintProfileKey } from '@/lib/letterPage';
+import { type LetterPrintLayout, type LetterPrintLayoutConfig, type LetterPrintProfileKey } from '@/lib/letterPage';
 import LetterAttachments, { uploadLetterAttachments } from '@/components/LetterAttachments';
 import JalaliDateInput from '@/components/JalaliDateInput';
 import type { Profile } from '@/lib/staff';
@@ -278,7 +278,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   async function savePrintLayout() {
     if (!letter?.id) return;
     setSavingPrintLayout(true);
-    const saveLayoutRpc = supabase.rpc as unknown as (name: string, args: { p_letter_id: string; p_layout: LetterPrintLayout }) => Promise<{ error: { message: string } | null }>;
+    const saveLayoutRpc = supabase.rpc as unknown as (name: string, args: { p_letter_id: string; p_layout: LetterPrintLayoutConfig }) => Promise<{ error: { message: string } | null }>;
     const { error: layoutError } = await saveLayoutRpc('save_letter_print_layout', {
       p_letter_id: letter.id,
       p_layout: 'profiles' in printLayout ? printLayout : { profiles: { a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout } },
@@ -379,7 +379,11 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
 
           <div className="flex flex-col gap-[7px]">
             <label htmlFor="letter-paper-size" className="text-xs text-ink-600">اندازه کاغذ چاپ</label>
-            <select id="letter-paper-size" value={paperSize} onChange={e => setPaperSize(e.target.value as 'A4' | 'A5')} className="field-input">
+            <select id="letter-paper-size" value={paperSize} onChange={e => {
+              const nextSize = e.target.value as 'A4' | 'A5';
+              setPaperSize(nextSize);
+              setActivePrintProfile(current => `${nextSize.toLowerCase()}_${current.endsWith('_plain') ? 'plain' : 'letterhead'}` as LetterPrintProfileKey);
+            }} className="field-input">
               <option value="A4">A4 — ۲۱۰ × ۲۹۷ میلی‌متر</option>
               <option value="A5">A5 — ۱۴۸ × ۲۱۰ میلی‌متر</option>
             </select>
@@ -490,6 +494,18 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
               </div>
               {showPrintLayout && (
                 <div className="mt-3 flex flex-col gap-3">
+                  <label className="flex flex-col gap-1 text-xs text-ink-600">قالب چاپی که تنظیم می‌کنید
+                    <select className="field-input" value={activePrintProfile} onChange={event => {
+                      const next = event.target.value as LetterPrintProfileKey;
+                      setActivePrintProfile(next);
+                      setPaperSize(next.startsWith('a5_') ? 'A5' : 'A4');
+                    }}>
+                      <option value="a4_letterhead">A4 با سربرگ</option>
+                      <option value="a4_plain">A4 بدون سربرگ</option>
+                      <option value="a5_letterhead">A5 با سربرگ</option>
+                      <option value="a5_plain">A5 بدون سربرگ</option>
+                    </select>
+                  </label>
                   {([
                     ['number', 'شماره نامه'],
                     ['date', 'تاریخ'],
