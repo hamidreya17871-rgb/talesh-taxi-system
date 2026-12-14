@@ -37,7 +37,14 @@ export type LetterPageInput = {
   footerCss?: string;
   includeLetterhead?: boolean;
   paperSize?: 'A4' | 'A5';
+  printLayout?: LetterPrintLayout;
 };
+
+export type LetterPrintLayout = Partial<Record<'number' | 'date' | 'attachment' | 'motto' | 'content', { x?: number; y?: number }>>;
+
+function layoutOffset(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(-30, Math.min(30, value)) : 0;
+}
 
 export function buildLetterPageHtml(title: string, input: LetterPageInput): string {
   const includeLetterhead = input.includeLetterhead !== false;
@@ -50,6 +57,20 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     : '—';
   const attachmentText = input.attachment?.trim() ? input.attachment.trim() : "ندارد";
   const plainNumberText = toPersianDigits(String(input.letterNo));
+  const layout = input.printLayout ?? {};
+  const layoutCss = (selector: string, key: keyof LetterPrintLayout) => {
+    const x = layoutOffset(layout[key]?.x);
+    const y = layoutOffset(layout[key]?.y);
+    return `.page ${selector}{transform:translate(${x}mm,${y}mm)!important;}`;
+  };
+  const perLetterLayoutCss = [
+    layoutCss('.field-number', 'number'),
+    layoutCss('.field-date', 'date'),
+    layoutCss('.field-attachment', 'attachment'),
+    layoutCss('.plain-motto-art', 'motto'),
+    // Only the editable text block moves. Signature and seal elements are siblings and remain fixed.
+    layoutCss('.content .letter-copy', 'content'),
+  ].join('\\n');
   const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>`;
 
   return `<!doctype html>
@@ -94,6 +115,7 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     .page.plain .content { display:block!important; visibility:visible!important; opacity:1!important; position:absolute!important; top:${paperSize === 'A5' ? '83.7mm' : '72mm'}!important; transform:none!important; left:${paperSize === 'A5' ? '10.6mm' : '15mm'}!important; right:${paperSize === 'A5' ? '10.6mm' : '15mm'}!important; bottom:${paperSize === 'A5' ? '19.7mm' : '28mm'}!important; padding-top:0!important; border:0!important; overflow:visible!important; z-index:1; color:#202020!important; background:transparent!important; }
     .page.plain .content h2,.page.plain .content p,.page.plain .content .plain-motto { display:block; visibility:visible; color:#202020!important; }
     ${input.footerCss ?? ''}
+    ${perLetterLayoutCss}
     @media screen { body { background:#e9eeeb; padding:10px; } .page { margin:0 auto; box-shadow:0 2px 18px #0002; } }
     @media print {
       html,body { margin:0!important; padding:0!important; }
