@@ -470,6 +470,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                         managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'اسحاق قربانی',
                         managerSignature: staff.find(member => member.user_id === letter.manager_signed_by)?.signature_data_url ?? null,
                         printLayout: letter.print_layout,
+                        printLayout: letter.print_layout,
                       })
                     }
                   >
@@ -493,6 +494,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                         managerApproved: Boolean(letter.manager_signed_at),
                         managerName: staff.find(member => member.user_id === letter.manager_signed_by)?.full_name ?? 'اسحاق قربانی',
                         managerSignature: staff.find(member => member.user_id === letter.manager_signed_by)?.signature_data_url ?? null,
+                        printLayout: letter.print_layout,
                       })
                     }
                   >
