@@ -340,6 +340,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
 
         {isLocked && !printLayoutOnly && <p className="mb-3 rounded-lg bg-gold-50 p-3 text-xs leading-6 text-gold-800">این نامه پس از تأیید مدیر قفل شده است؛ برای اصلاح، باید نسخه اصلاحی یا نامه پیرو ثبت شود.</p>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-[13px]">
+          <fieldset disabled={printLayoutOnly} className="flex flex-col gap-[13px] border-0 p-0 m-0 min-w-0">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-[7px]">
               <label htmlFor="letter-number" className="text-xs text-ink-600">{direction === 'outgoing' ? (isEdit ? 'شماره نامه خروجی (قابل ویرایش)' : 'شماره نامه خروجی (تخصیص خودکار)') : 'شماره نامه وارده'}</label>
@@ -482,6 +483,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
             <textarea id="letter-body" rows={8} disabled={isLocked} value={body} onChange={e => setBody(e.target.value)} className="field-input" />
           </div>
 
+          </fieldset>
+
           {isEdit && canManagePrintLayout && (
             <section className="rounded-xl border border-brand-200 bg-brand-50/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -526,6 +529,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                   ))}
                   <p className="text-[10px] leading-5 text-ink-500">عدد مثبت، حرکت به راست/پایین و عدد منفی، حرکت به چپ/بالا است. محدوده هر جابه‌جایی ۳۰ میلی‌متر است.</p>
                   <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn btn-secondary" onClick={() => handlePrint(activePrintProfile.endsWith('_letterhead'))}>پیش‌نمایش قالب انتخاب‌شده</button>
                     <button type="button" className="btn" disabled={savingPrintLayout} onClick={() => void savePrintLayout()}>{savingPrintLayout ? 'در حال ذخیره…' : 'ذخیره تنظیمات همین نامه'}</button>
                     <button type="button" className="btn btn-secondary" disabled={savingPrintLayout} onClick={() => setPrintLayout(current => ({ profiles: { ...('profiles' in current ? current.profiles : {}), [activePrintProfile]: {} } }))}>بازگشت همین قالب به حالت اولیه</button>
                   </div>
