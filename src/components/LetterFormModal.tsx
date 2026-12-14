@@ -3,6 +3,7 @@ import { BookmarkPlus, Printer, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatPersianDate, todayIso } from '@/lib/format';
 import { printLetter } from '@/lib/letterhead';
+import type { LetterPrintLayout } from '@/lib/letterPage';
 import LetterAttachments, { uploadLetterAttachments } from '@/components/LetterAttachments';
 import JalaliDateInput from '@/components/JalaliDateInput';
 
@@ -36,6 +37,7 @@ export type LetterRecord = {
   delivery_receipt_path?: string | null;
   driver_id?: string | null;
   created_at: string;
+  print_layout?: LetterPrintLayout;
 };
 
 type Props = {
@@ -71,6 +73,9 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   const [priorityDays, setPriorityDays] = useState<Record<LetterPriority, number>>({ normal: 5, urgent: 2, immediate: 1 });
   const isLocked = Boolean(letter?.direction === 'outgoing' && (letter.manager_signed_at || ['امضا شده', 'صادر شده', 'در انتظار پاسخ', 'مختومه'].includes(letter.status)));
   const [paperSize, setPaperSize] = useState<'A4' | 'A5'>('A4');
+  const [printLayout, setPrintLayout] = useState<LetterPrintLayout>(letter?.print_layout ?? {});
+  const [showPrintLayout, setShowPrintLayout] = useState(false);
+  const [savingPrintLayout, setSavingPrintLayout] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [minuteTemplates, setMinuteTemplates] = useState<MinuteTemplate[]>([]);
@@ -92,6 +97,8 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
       setPendingAttachments([]);
       setAttachmentType('attachment');
       setPriority(letter.priority ?? 'normal');
+      setPrintLayout(letter.print_layout ?? {});
+      setShowPrintLayout(false);
     }
   }, [letter]);
 
@@ -262,6 +269,31 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
     onSaved();
   }
 
+  async function savePrintLayout() {
+    if (!letter?.id) return;
+    setSavingPrintLayout(true);
+    const { error: layoutError } = await (supabase as any).rpc('save_letter_print_layout', {
+      p_letter_id: letter.id,
+      p_layout: printLayout,
+    });
+    setSavingPrintLayout(false);
+    if (layoutError) {
+      onNotify(layoutError.message || 'ذخیره تنظیمات چاپ انجام نشد؛ سطح دسترسی را بررسی کنید.', 'error');
+      return;
+    }
+    onNotify('تنظیمات چاپ فقط برای همین نامه ذخیره شد.');
+    onSaved();
+  }
+
+  function changePrintOffset(key: keyof LetterPrintLayout, axis: 'x' | 'y', value: string) {
+    const parsed = value.trim() === '' ? 0 : Number(value);
+    if (!Number.isFinite(parsed)) return;
+    setPrintLayout(current => ({
+      ...current,
+      [key]: { ...(current[key] ?? {}), [axis]: Math.max(-30, Math.min(30, parsed)) },
+    }));
+  }
+
   function handlePrint(includeLetterhead: boolean) {
     if (!letter) return;
     printLetter({
@@ -277,6 +309,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
       managerApproved: Boolean(letter.manager_signed_at),
       managerName: managerName ?? 'مدیر سازمان',
       managerSignature: managerSignature ?? null,
+      printLayout,
     });
   }
 
@@ -429,6 +462,46 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
             <label htmlFor="letter-body" className="text-xs text-ink-600">متن نامه / مینوت</label>
             <textarea id="letter-body" rows={8} disabled={isLocked} value={body} onChange={e => setBody(e.target.value)} className="field-input" />
           </div>
+
+          {isEdit && (
+            <section className="rounded-xl border border-brand-200 bg-brand-50/40 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-ink-800">تنظیم اختصاصی چاپ همین نامه</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-ink-600">فقط موقعیت شماره، تاریخ، پیوست، طرح بالایی و بلوک متن قابل تغییر است. مهر، امضا، لوگو و ساختار اصلی قفل هستند.</p>
+                </div>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowPrintLayout(value => !value)}>
+                  {showPrintLayout ? 'بستن تنظیمات' : 'ویرایش موقعیت‌ها'}
+                </button>
+              </div>
+              {showPrintLayout && (
+                <div className="mt-3 flex flex-col gap-3">
+                  {([
+                    ['number', 'شماره نامه'],
+                    ['date', 'تاریخ'],
+                    ['attachment', 'پیوست'],
+                    ['motto', 'طرح بالای کادر'],
+                    ['content', 'بلوک متن نامه'],
+                  ] as const).map(([key, label]) => (
+                    <div key={key} className="grid grid-cols-[1fr_92px_92px] items-center gap-2">
+                      <span className="text-xs font-medium text-ink-700">{label}</span>
+                      <label className="text-[10px] text-ink-500">افقی (میلی‌متر)
+                        <input aria-label={label + ' جابه‌جایی افقی'} type="number" min={-30} max={30} step={0.5} value={printLayout[key]?.x ?? 0} onChange={event => changePrintOffset(key, 'x', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                      </label>
+                      <label className="text-[10px] text-ink-500">عمودی (میلی‌متر)
+                        <input aria-label={label + ' جابه‌جایی عمودی'} type="number" min={-30} max={30} step={0.5} value={printLayout[key]?.y ?? 0} onChange={event => changePrintOffset(key, 'y', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                      </label>
+                    </div>
+                  ))}
+                  <p className="text-[10px] leading-5 text-ink-500">عدد مثبت، حرکت به راست/پایین و عدد منفی، حرکت به چپ/بالا است. محدوده هر جابه‌جایی ۳۰ میلی‌متر است.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn" disabled={savingPrintLayout} onClick={() => void savePrintLayout()}>{savingPrintLayout ? 'در حال ذخیره…' : 'ذخیره تنظیمات همین نامه'}</button>
+                    <button type="button" className="btn btn-secondary" disabled={savingPrintLayout} onClick={() => setPrintLayout({})}>بازگشت به حالت اولیه</button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {error && <p className="text-sm text-error-500">{error}</p>}
 
