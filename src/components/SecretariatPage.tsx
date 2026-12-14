@@ -450,7 +450,7 @@ export default function SecretariatPage({ profile, onNotify, managerInboxRequest
                     <Eye size={13} />
                     مشاهده نامه
                   </button>
-                  {canManagePrintLayout && (
+                  {canManagePrintLayout && !showArchived && (
                     <button type="button" className="btn-tiny" onClick={() => { setEditorPrintLayoutOnly(true); setEditor(letter); }}>
                       <Pencil size={13} />
                       تنظیم چاپ همین نامه
