@@ -27,6 +27,7 @@ export default function LetterPreviewModal({ letter, paperSize, managerName, man
       managerApproved: Boolean(letter.manager_signed_at),
       managerName: managerName ?? 'مدیر سازمان',
       managerSignature: managerSignature ?? null,
+      printLayout: letter.print_layout,
     });
   }
 
