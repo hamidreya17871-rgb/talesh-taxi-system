@@ -82,6 +82,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   const activeProfileLayout: LetterPrintLayout = 'profiles' in printLayout ? (printLayout.profiles[activePrintProfile] ?? {}) : printLayout;
   const [showPrintLayout, setShowPrintLayout] = useState(false);
   const [savingPrintLayout, setSavingPrintLayout] = useState(false);
+  const [printOffsetDrafts, setPrintOffsetDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [minuteTemplates, setMinuteTemplates] = useState<MinuteTemplate[]>([]);
@@ -293,8 +294,18 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
     onSaved();
   }
 
+  function normalizePrintNumber(value: string): string {
+    return value
+      .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .replace(/[٫،]/g, '.')
+      .replace(/,/g, '.')
+      .trim();
+  }
+
   function changePrintOffset(key: keyof LetterPrintLayout, axis: 'x' | 'y', value: string) {
-    const parsed = value.trim() === '' ? 0 : Number(value);
+    const normalized = normalizePrintNumber(value);
+    const parsed = normalized === '' ? 0 : Number(normalized);
     if (!Number.isFinite(parsed)) return;
     setPrintLayout(current => {
       const profiles = 'profiles' in current
@@ -520,10 +531,28 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
                     <div key={key} className="grid grid-cols-[1fr_92px_92px] items-center gap-2">
                       <span className="text-xs font-medium text-ink-700">{label}</span>
                       <label className="text-[10px] text-ink-500">افقی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی افقی'} type="number" min={-30} max={30} step={0.5} value={activeProfileLayout[key]?.x ?? 0} onChange={event => changePrintOffset(key, 'x', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                        <input aria-label={label + ' جابه‌جایی افقی'} type="text" inputMode="decimal" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':x'] ?? String(activeProfileLayout[key]?.x ?? 0)} onChange={event => {
+                          const value = event.target.value;
+                          setPrintOffsetDrafts(current => ({ ...current, [activePrintProfile + ':' + key + ':x']: value }));
+                          const normalized = normalizePrintNumber(value);
+                          if (normalized !== '' && normalized !== '-' && normalized !== '.' && normalized !== '-.' && Number.isFinite(Number(normalized))) changePrintOffset(key, 'x', value);
+                        }} onBlur={event => {
+                          const value = event.target.value;
+                          if (value.trim() !== '') changePrintOffset(key, 'x', value);
+                          setPrintOffsetDrafts(current => { const next = { ...current }; delete next[activePrintProfile + ':' + key + ':x']; return next; });
+                        }} className="field-input mt-1 !px-2 !py-1" />
                       </label>
                       <label className="text-[10px] text-ink-500">عمودی (میلی‌متر)
-                        <input aria-label={label + ' جابه‌جایی عمودی'} type="number" min={-30} max={30} step={0.5} value={activeProfileLayout[key]?.y ?? 0} onChange={event => changePrintOffset(key, 'y', event.target.value)} className="field-input mt-1 !px-2 !py-1" />
+                        <input aria-label={label + ' جابه‌جایی عمودی'} type="text" inputMode="decimal" dir="ltr" value={printOffsetDrafts[activePrintProfile + ':' + key + ':y'] ?? String(activeProfileLayout[key]?.y ?? 0)} onChange={event => {
+                          const value = event.target.value;
+                          setPrintOffsetDrafts(current => ({ ...current, [activePrintProfile + ':' + key + ':y']: value }));
+                          const normalized = normalizePrintNumber(value);
+                          if (normalized !== '' && normalized !== '-' && normalized !== '.' && normalized !== '-.' && Number.isFinite(Number(normalized))) changePrintOffset(key, 'y', value);
+                        }} onBlur={event => {
+                          const value = event.target.value;
+                          if (value.trim() !== '') changePrintOffset(key, 'y', value);
+                          setPrintOffsetDrafts(current => { const next = { ...current }; delete next[activePrintProfile + ':' + key + ':y']; return next; });
+                        }} className="field-input mt-1 !px-2 !py-1" />
                       </label>
                     </div>
                   ))}
