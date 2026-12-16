@@ -36,6 +36,7 @@ export function useFleetData() {
         ? prev[entity].map(record => (record.id === id ? saved : record))
         : [...prev[entity], saved],
     }));
+    return saved;
   }, []);
 
   const removeRecord = useCallback(async (entity: EntityKey, id: string) => {
