@@ -66,7 +66,9 @@ export async function onRequest({ request }: { request: Request }): Promise<Resp
       method,
       headers,
       body: method === 'GET' || method === 'HEAD' ? undefined : request.body,
-      redirect: 'manual',
+      // Follow Supabase Storage's upstream redirects on the server. Returning a manual
+      // redirect to the browser sends it back to the blocked Storage host (VPN-only).
+      redirect: 'follow',
     }));
 
     const responseHeaders = new Headers();
