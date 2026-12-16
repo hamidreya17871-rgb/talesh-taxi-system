@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, FileText, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 import type { Profile } from '@/lib/staff';
 
 type Circular = {
@@ -98,7 +99,12 @@ export default function OrganizationCirculars({ profile, onNotify }: {
       onNotify('بازکردن فایل بخشنامه ممکن نشد؛ فایل یا دسترسی آن را بررسی کنید.', 'error');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) {
+      onNotify('مسیر امن دریافت فایل در دسترس نیست.', 'error');
+      return;
+    }
+    window.open(proxyUrl, '_blank', 'noopener,noreferrer');
   }
 
   async function remove(item: Circular) {
