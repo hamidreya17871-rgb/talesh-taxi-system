@@ -11,6 +11,7 @@ type Report = {
   delivered_at: string | null; delivery_receipt_note: string | null; created_at: string;
 };
 type Props = { mode: 'citizen' | 'driver' | 'staff'; profile?: Profile };
+type TrackingResult = Pick<Report, 'receipt_code' | 'item_description' | 'status' | 'staff_note' | 'found_at' | 'delivered_at' | 'delivered_to' | 'delivery_receipt_note' | 'created_at'> & { updated_at: string | null };
 
 const statusOptions = ['ثبت‌شده','در حال بررسی','پیدا شده','آماده تحویل','تحویل شد','مختومه'];
 const toLocalInput = (date: Date) => {
@@ -45,7 +46,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
   const [message, setMessage] = useState('');
   const [receipt, setReceipt] = useState<Partial<Report> | null>(null);
   const [trackingCode, setTrackingCode] = useState('');
-  const [trackingResult, setTrackingResult] = useState<any>(null);
+  const [trackingResult, setTrackingResult] = useState<TrackingResult | null>(null);
   const [trackingBusy, setTrackingBusy] = useState(false);
   const [trackingMessage, setTrackingMessage] = useState('');
 
