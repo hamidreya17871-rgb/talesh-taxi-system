@@ -1,5 +1,5 @@
 const UPSTREAM_ORIGIN = 'https://xrhzsafezpwdztjytkob.supabase.co';
-const ALLOWED_BUCKETS = new Set(['archive-documents', 'driver-licenses', 'driver-avatars']);
+const ALLOWED_BUCKETS = new Set(['archive-documents', 'disciplinary-case-documents', 'driver-avatars', 'driver-licenses', 'driver-renewal-documents', 'driver-request-files', 'line-report-evidence', 'organization-circulars']);
 const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const FORBIDDEN_HEADERS = new Set([
   'host', 'content-length', 'connection', 'origin', 'referer', 'cookie',
