@@ -4,6 +4,7 @@ import StatusBadge from '@/components/StatusBadge';
 import type { FleetRecord } from '@/lib/fleetConfig';
 import { formatPersianDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 
 type Props = {
   documents: FleetRecord[];
@@ -101,7 +102,12 @@ export default function DriverRenewalDocuments({ documents, driverId, driverName
       onNotify('فایل مدرک باز نشد؛ دوباره تلاش کنید.', 'error');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) {
+      onNotify('مسیر امن دریافت فایل در دسترس نیست.', 'error');
+      return;
+    }
+    window.open(proxyUrl, '_blank', 'noopener,noreferrer');
   }
 
   return (
