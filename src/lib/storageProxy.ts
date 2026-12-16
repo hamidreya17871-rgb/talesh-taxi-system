@@ -1,6 +1,6 @@
 import { supabaseUrl } from '@/lib/supabase';
 
-const ALLOWED_BUCKETS = new Set(['archive-documents', 'driver-licenses', 'driver-avatars']);
+const ALLOWED_BUCKETS = new Set(['archive-documents', 'disciplinary-case-documents', 'driver-avatars', 'driver-licenses', 'driver-renewal-documents', 'driver-request-files', 'line-report-evidence', 'organization-circulars']);
 
 function bucketFromStoragePath(pathname: string): string | null {
   const prefix = '/storage/v1/object/';
