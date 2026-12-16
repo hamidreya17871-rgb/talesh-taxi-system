@@ -7,7 +7,7 @@ type RecordFormModalProps = {
   entity: EntityKey;
   record: FleetRecord | null;
   drivers: FleetRecord[];
-  onSave: (payload: RecordPayload) => Promise<boolean>;
+  onSave: (payload: RecordPayload, photoFile?: File | null) => Promise<boolean>;
   onClose: () => void;
 };
 
@@ -37,6 +37,8 @@ export default function RecordFormModal({ entity, record, drivers, onSave, onClo
   const [values, setValues] = useState<FormValues>(() => initialValues(config.fields, record));
   const [saving, setSaving] = useState(false);
   const [driverSearch, setDriverSearch] = useState('');
+  const [driverPhoto, setDriverPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -54,7 +56,7 @@ export default function RecordFormModal({ entity, record, drivers, onSave, onClo
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
-    const saved = await onSave(toPayload(config.fields, values));
+    const saved = await onSave(toPayload(config.fields, values), entity === 'drivers' ? driverPhoto : null);
     if (!saved) setSaving(false);
   }
 
@@ -131,6 +133,31 @@ export default function RecordFormModal({ entity, record, drivers, onSave, onClo
               );
             })}
           </div>
+          {entity === 'drivers' && (
+            <div className="mt-4 flex flex-col gap-2">
+              <label htmlFor="driver-record-photo" className="text-xs text-ink-600">عکس پرسنلی راننده (JPG / PNG / WebP، حداکثر ۵ مگابایت)</label>
+              <input
+                id="driver-record-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="field-input"
+                onChange={event => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+                    setDriverPhoto(null);
+                    setPhotoError(file.size > 5 * 1024 * 1024 ? 'حجم عکس نباید بیشتر از ۵ مگابایت باشد.' : 'فقط عکس JPG، PNG یا WebP قابل قبول است.');
+                    event.target.value = '';
+                    return;
+                  }
+                  setPhotoError(null);
+                  setDriverPhoto(file);
+                }}
+              />
+              {driverPhoto && <p className="text-xs text-ink-600">عکس انتخاب‌شده: {driverPhoto.name}</p>}
+              {record && <p className="text-xs text-ink-500">در صورت انتخاب عکس جدید، تصویر قبلی با عکس جدید جایگزین می‌شود.</p>}
+              {photoError && <p className="text-xs text-error-500">{photoError}</p>}
+            </div>
+          )}
           <div className="mt-5 flex gap-2">
             <button type="submit" className="btn" disabled={saving}>
               {saving ? 'در حال ذخیره…' : 'ذخیره'}
