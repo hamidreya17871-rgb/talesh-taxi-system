@@ -21,7 +21,9 @@ const faDate = (value: string | null) => value ? new Date(value).toLocaleString(
 
 function makeReceiptCode() {
   const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(2,12);
-  const suffix = Math.random().toString(36).slice(2,7).toUpperCase();
+  const random = new Uint8Array(5);
+  crypto.getRandomValues(random);
+  const suffix = Array.from(random, value => value.toString(36).padStart(2, '0')).join('').slice(0,8).toUpperCase();
   return `TJ-${stamp}-${suffix}`;
 }
 
@@ -42,6 +44,10 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [receipt, setReceipt] = useState<Partial<Report> | null>(null);
+  const [trackingCode, setTrackingCode] = useState('');
+  const [trackingResult, setTrackingResult] = useState<any>(null);
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  const [trackingMessage, setTrackingMessage] = useState('');
 
   async function load() {
     if (mode === 'citizen') return;
@@ -53,6 +59,19 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
     setRows((result.data ?? []) as Report[]);
   }
   useEffect(() => { void load(); }, [mode]);
+
+  async function trackReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const normalizedCode = trackingCode.trim().toUpperCase();
+    if (!normalizedCode) return;
+    setTrackingBusy(true); setTrackingMessage(''); setTrackingResult(null);
+    const { data, error } = await supabase.rpc('track_taxi_lost_item', { p_receipt_code: normalizedCode });
+    setTrackingBusy(false);
+    if (error) { setTrackingMessage('پیگیری در حال حاضر ممکن نیست. کمی بعد دوباره تلاش کنید.'); return; }
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result) { setTrackingMessage('گزارشی با این کد رهگیری پیدا نشد. کد را بررسی کنید.'); return; }
+    setTrackingResult(result);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,6 +164,25 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
           <button className="btn justify-self-start sm:col-span-2" type="submit" disabled={busy || (mode === 'driver' && !profile?.driver_id)}><Plus size={16}/>{busy ? 'در حال ثبت…' : mode === 'citizen' ? 'ثبت گزارش و دریافت رسید' : 'اعلام پیدا شدن شیء'}</button>
         </form>
       )}
+
+      {mode === 'citizen' && <section className="rounded-xl border border-brand-200 bg-brand-50/40 p-3">
+        <h3 className="font-bold">پیگیری گزارش با کد رهگیری</h3>
+        <p className="mt-1 text-xs leading-6 text-ink-600">کدی را که هنگام ثبت گزارش دریافت کرده‌اید وارد کنید تا آخرین وضعیت آن نمایش داده شود.</p>
+        <form onSubmit={trackReport} className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input className="field-input min-w-0 flex-1" dir="ltr" value={trackingCode} onChange={event => setTrackingCode(event.target.value.toUpperCase())} placeholder="مثلاً TJ-…" required maxLength={32}/>
+          <button type="submit" className="btn" disabled={trackingBusy}>{trackingBusy ? 'در حال بررسی…' : 'پیگیری وضعیت'}</button>
+        </form>
+        {trackingMessage && <p className="mt-2 rounded-lg bg-white p-2 text-sm">{trackingMessage}</p>}
+        {trackingResult && <article className="mt-3 rounded-xl border border-ink-200 bg-white p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong>کد: <bdi>{trackingResult.receipt_code}</bdi></strong><span className="rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-800">{trackingResult.status}</span></div>
+          <p className="mt-2 text-sm leading-7">شرح گزارش: {trackingResult.item_description}</p>
+          <p className="mt-1 text-xs text-ink-600">آخرین به‌روزرسانی: {faDate(trackingResult.updated_at || trackingResult.created_at)}</p>
+          {trackingResult.found_at && <p className="mt-2 text-sm font-semibold text-green-700">شیء پیدا شده است. برای هماهنگی تحویل با سازمان تاکسیرانی تماس بگیرید.</p>}
+          {trackingResult.staff_note && <p className="mt-2 rounded-lg bg-ink-50 p-2 text-sm">توضیح کارشناس: {trackingResult.staff_note}</p>}
+          {trackingResult.delivered_at && <p className="mt-2 text-sm">تاریخ تحویل: {faDate(trackingResult.delivered_at)} · تحویل‌گیرنده: {trackingResult.delivered_to || '—'}</p>}
+          {trackingResult.delivery_receipt_note && <p className="mt-1 text-sm">توضیحات رسید: {trackingResult.delivery_receipt_note}</p>}
+        </article>}
+      </section>}
 
       {mode === 'staff' && <>
         <div className="flex flex-wrap items-center gap-2"><label className="relative min-w-[220px] flex-1"><Search className="absolute right-3 top-3 text-ink-400" size={16}/><input className="field-input pr-9" value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجو در گزارش‌ها، کد پیگیری، پلاک…"/></label><button className="btn btn-secondary" type="button" onClick={() => void load()}>به‌روزرسانی</button></div>
