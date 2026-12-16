@@ -66,13 +66,14 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       return;
     }
     let active = true;
-    void (async () => {
+    const loadPhotos = async () => {
       const { data, error } = await supabase.from('driver_photos').select('driver_id, storage_path');
-      if (!active || error || !data?.length) return;
-      const photos = data.filter(item => item.driver_id && item.storage_path);
-      if (!photos.length) return;
-      // Sign each image independently. A single stale/missing object must not
-      // prevent every other driver's photo from appearing in the list.
+      if (!active) return;
+      if (error) {
+        console.warn('Driver photo records could not be loaded:', error.message);
+        return;
+      }
+      const photos = (data ?? []).filter(item => item.driver_id && item.storage_path);
       const signedPhotos = await Promise.all(photos.map(async photo => {
         const { data: signed, error: signedError } = await supabase.storage
           .from('driver-avatars')
@@ -86,12 +87,16 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       }));
       if (!active) return;
       const urls: Record<string, string> = {};
-      for (const entry of signedPhotos) {
-        if (entry) urls[entry[0]] = entry[1];
-      }
+      for (const entry of signedPhotos) if (entry) urls[entry[0]] = entry[1];
       setDriverPhotoUrls(urls);
-    })();
-    return () => { active = false; };
+    };
+    void loadPhotos();
+    const refresh = () => { void loadPhotos(); };
+    window.addEventListener('driver-photo-updated', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('driver-photo-updated', refresh);
+    };
   }, [entity]);
   useEffect(() => {
     if (entity !== 'drivers') {
