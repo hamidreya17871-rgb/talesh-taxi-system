@@ -11,6 +11,7 @@ import type { Profile } from '@/lib/staff';
 import LineInspectorReports from '@/components/LineInspectorReports';
 import OrganizationContactCard from '@/components/OrganizationContactCard';
 import DailyInformationPanel from '@/components/DailyInformationPanel';
+import TaxiLostItemsPanel from '@/components/TaxiLostItemsPanel';
 
 type Props = {
   data: FleetData;
@@ -77,6 +78,8 @@ export default function DriverDashboard({ data, profile, onNavigate }: Props) {
       </div>
 
       <DailyInformationPanel canManage={false} />
+
+      <TaxiLostItemsPanel mode="driver" profile={profile} />
 
       {profile.is_line_inspector && <LineInspectorReports profile={profile} mode="driver" />}
 
