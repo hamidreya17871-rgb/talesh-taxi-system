@@ -71,15 +71,24 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       if (!active || error || !data?.length) return;
       const photos = data.filter(item => item.driver_id && item.storage_path);
       if (!photos.length) return;
-      const { data: signed, error: signedError } = await supabase.storage.from('driver-avatars').createSignedUrls(
-        photos.map(item => item.storage_path), 3600,
-      );
-      if (!active || signedError || !signed) return;
+      // Sign each image independently. A single stale/missing object must not
+      // prevent every other driver's photo from appearing in the list.
+      const signedPhotos = await Promise.all(photos.map(async photo => {
+        const { data: signed, error: signedError } = await supabase.storage
+          .from('driver-avatars')
+          .createSignedUrl(photo.storage_path, 3600);
+        if (signedError || !signed?.signedUrl) {
+          console.warn('Driver photo could not be signed:', photo.driver_id, signedError?.message);
+          return null;
+        }
+        const url = toStorageProxyUrl(signed.signedUrl);
+        return photo.driver_id && url ? [photo.driver_id, url] as const : null;
+      }));
+      if (!active) return;
       const urls: Record<string, string> = {};
-      photos.forEach((photo, index) => {
-        const url = toStorageProxyUrl(signed[index]?.signedUrl);
-        if (photo.driver_id && url) urls[photo.driver_id] = url;
-      });
+      for (const entry of signedPhotos) {
+        if (entry) urls[entry[0]] = entry[1];
+      }
       setDriverPhotoUrls(urls);
     })();
     return () => { active = false; };
