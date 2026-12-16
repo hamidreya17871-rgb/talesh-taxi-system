@@ -68,6 +68,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       return;
     }
     let active = true;
+    let objectUrls: string[] = [];
     const loadPhotos = async () => {
       const { data, error } = await supabase.from('driver_photos').select('driver_id, storage_path');
       if (!active) return;
@@ -83,27 +84,41 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
         setDriverPhotoStatus('برای این حساب کاربری، رکورد عکس راننده از پایگاه داده دریافت نشد. دسترسی نقش کارشناس یا اتصال عکس را بررسی کنید.');
         return;
       }
-      let signingFailure = '';
-      const signedPhotos = await Promise.all(photos.map(async photo => {
-        const { data: signed, error: signedError } = await supabase.storage
+
+      const downloadedPhotos = await Promise.all(photos.map(async photo => {
+        const { data: file, error: downloadError } = await supabase.storage
           .from('driver-avatars')
-          .createSignedUrl(photo.storage_path, 3600);
-        if (signedError || !signed?.signedUrl) {
-          console.warn('Driver photo could not be signed:', photo.driver_id, signedError?.message);
-          signingFailure = signedError?.message || 'لینک امن عکس ساخته نشد';
-          return null;
+          .download(photo.storage_path);
+        if (downloadError || !file) {
+          console.warn('Driver photo could not be downloaded:', photo.driver_id, downloadError?.message);
+          return { driverId: photo.driver_id, error: downloadError?.message || 'دریافت فایل عکس ناموفق بود' };
         }
-        const url = toStorageProxyUrl(signed.signedUrl);
-        if (!url) signingFailure = 'تبدیل لینک عکس به مسیر امن سایت ناموفق بود';
-        return photo.driver_id && url ? [photo.driver_id, url] as const : null;
+        const url = URL.createObjectURL(file);
+        return { driverId: photo.driver_id, url };
       }));
-      if (!active) return;
+
+      if (!active) {
+        for (const item of downloadedPhotos) if ('url' in item && item.url) URL.revokeObjectURL(item.url);
+        return;
+      }
+
       const urls: Record<string, string> = {};
-      for (const entry of signedPhotos) if (entry) urls[entry[0]] = entry[1];
+      const nextObjectUrls: string[] = [];
+      const failures: string[] = [];
+      for (const item of downloadedPhotos) {
+        if ('url' in item && item.url) {
+          urls[item.driverId] = item.url;
+          nextObjectUrls.push(item.url);
+        } else if ('error' in item && item.error) {
+          failures.push(item.error);
+        }
+      }
+      for (const oldUrl of objectUrls) URL.revokeObjectURL(oldUrl);
+      objectUrls = nextObjectUrls;
       setDriverPhotoUrls(urls);
       setDriverPhotoStatus(Object.keys(urls).length
-        ? (signingFailure ? 'برخی عکس‌ها بارگذاری نشدند: ' + signingFailure : '')
-        : 'رکورد عکس دریافت شد، اما ساخت لینک امن تصویر ناموفق بود: ' + (signingFailure || 'خطای نامشخص'));
+        ? (failures.length ? 'برخی عکس‌ها دریافت نشدند: ' + failures[0] : '')
+        : 'رکورد عکس دریافت شد، اما دریافت فایل تصویر ناموفق بود: ' + (failures[0] || 'خطای نامشخص'));
     };
     void loadPhotos();
     const refresh = () => { void loadPhotos(); };
@@ -111,6 +126,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
     return () => {
       active = false;
       window.removeEventListener('driver-photo-updated', refresh);
+      for (const url of objectUrls) URL.revokeObjectURL(url);
     };
   }, [entity]);
   useEffect(() => {
