@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, ClipboardList, Printer, Search, PackageCheck, Plus } from 'lucide-react';
+import { Check, CheckCircle2, ClipboardList, Copy, Printer, Search, PackageCheck, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/lib/staff';
 
@@ -44,7 +44,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [receipt, setReceipt] = useState<Partial<Report> | null>(null);
+  const [receipt, setReceipt] = useState<Partial<Report> | null>(null);\n  const [receiptCopied, setReceiptCopied] = useState(false);
   const [trackingCode, setTrackingCode] = useState('');
   const [trackingResult, setTrackingResult] = useState<TrackingResult | null>(null);
   const [trackingBusy, setTrackingBusy] = useState(false);
@@ -107,7 +107,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
       reporter_phone: isCitizen ? reporterPhone.trim() : profile?.phone,
       created_at: new Date().toISOString(), status: 'ثبت‌شده',
     };
-    setReceipt(receiptData);
+    setReceipt(receiptData);\n    setReceiptCopied(false);
     setDescription(''); setTaxiRowNo(''); setPlate('');
     if (mode === 'driver') void load();
     setMessage('گزارش با موفقیت ثبت شد. کد پیگیری و رسید را نگهداری کنید.');
@@ -203,7 +203,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
               <label className="field-wrap sm:col-span-2"><span>توضیحات رسید تحویل</span><textarea className="field-input" value={deliveryNote[row.id] ?? row.delivery_receipt_note ?? ''} onChange={e => setDeliveryNote(old => ({...old,[row.id]:e.target.value}))}/></label>
             </>}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn" disabled={busy} onClick={() => void saveStaff(row)}><CheckCircle2 size={15}/>ذخیره تغییرات</button>{row.status === 'تحویل شد' && <button type="button" className="btn btn-secondary" onClick={() => setReceipt(row)}><Printer size={15}/>چاپ رسید تحویل</button>}</div>
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn" disabled={busy} onClick={() => void saveStaff(row)}><CheckCircle2 size={15}/>ذخیره تغییرات</button>{row.status === 'تحویل شد' && <button type="button" className="btn btn-secondary" onClick={() => { setReceipt(row); setReceiptCopied(false); }}><Printer size={15}/>چاپ رسید تحویل</button>}</div>
         </article>)}
       </>}
       {mode === 'driver' && <div className="border-t border-ink-100 pt-3"><h3 className="mb-2 flex items-center gap-2 font-bold"><ClipboardList size={17}/>اعلام‌های قبلی من</h3>{rows.length === 0 ? <p className="text-sm text-ink-600">هنوز شیء پیدا‌شده‌ای اعلام نکرده‌اید.</p> : rows.map(row => <div key={row.id} className="border-b border-ink-100 py-2 text-sm"><p className="font-semibold">{row.receipt_code} · {row.status}</p><p className="text-ink-600">{row.item_description}</p></div>)}</div>}
@@ -224,7 +224,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
             {receipt.delivery_receipt_note && <p className="mt-1 text-right text-sm">توضیحات: {receipt.delivery_receipt_note}</p>}
             <p className="mt-4 border-t border-ink-200 pt-2 text-xs text-ink-500">این رسید جهت پیگیری و ثبت سوابق صادر شده است.</p>
           </div>
-          <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-secondary" onClick={() => setReceipt(null)}>بستن</button><button type="button" className="btn" onClick={() => window.print()}><Printer size={15}/>چاپ رسید</button></div>
+          <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" className="btn btn-secondary" onClick={() => setReceipt(null)}>بستن</button><button type="button" className="btn btn-secondary" onClick={async () => { if (!receipt.receipt_code) return; try { await navigator.clipboard.writeText(receipt.receipt_code); setReceiptCopied(true); } catch { setReceiptCopied(false); } }}>{receiptCopied ? <Check size={15}/> : <Copy size={15}/>} {receiptCopied ? 'کد کپی شد' : 'کپی کد رهگیری'}</button><button type="button" className="btn" onClick={() => window.print()}><Printer size={15}/>چاپ رسید</button></div>
         </div>
       </div>}
       <style>{`@media print { body * { visibility: hidden !important; } #lost-item-receipt, #lost-item-receipt * { visibility: visible !important; } #lost-item-receipt { position: fixed; inset: 0; width: 100%; background: white; } }`}</style>
