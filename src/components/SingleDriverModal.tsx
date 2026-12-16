@@ -5,6 +5,7 @@ import { normalizePhone, isValidPhone } from '@/lib/phone';
 import PlateInput from '@/components/PlateInput';
 import { ARCHIVE_BUCKET, ARCHIVE_DOCUMENT_TYPE_LABELS, ARCHIVE_DOCUMENT_TYPES, archiveFileExtension, validateArchiveFile, type ArchiveDocumentType } from '@/lib/archive';
 import { supabase } from '@/lib/supabase';
+import { uploadDriverPhoto, validateDriverPhoto } from '@/lib/driverPhotos';
 
 type Activation = { driver_id: string; name: string; phone: string; activation_code: string; expires_at: string };
 type Props = { onClose: () => void; onCreated: (activation: Activation) => void; onNotify: (message: string, kind?: 'success' | 'error') => void };
@@ -18,6 +19,7 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
   const [model, setModel] = useState('');
   const [row, setRow] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [driverPhoto, setDriverPhoto] = useState<File | null>(null);
   const [documentType, setDocumentType] = useState<ArchiveDocumentType>('identity');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +32,8 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
     if (!isValidPhone(mobile)) return setError('شماره موبایل معتبر نیست.');
     if (!/^\d{10}$/.test(national)) return setError('کد ملی باید ۱۰ رقم باشد.');
     if (files.length > 10) return setError('در هر نوبت حداکثر ۱۰ مدرک انتخاب کنید.');
+    const photoError = validateDriverPhoto(driverPhoto);
+    if (photoError) return setError(photoError);
     for (const file of files) {
       const fileError = validateArchiveFile(file);
       if (fileError) return setError(file.name + ': ' + fileError);
@@ -42,6 +46,13 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
         full_name: name.trim(), national_code: national, phone: mobile, auxiliary_driver_name: auxiliaryDriverName.trim(), plate, model: model.trim(), taxi_row_no: normalizePhone(row),
       });
       let failedUploads = 0;
+      if (driverPhoto) {
+        try {
+          await uploadDriverPhoto(result.driver_id, driverPhoto);
+        } catch (photoCause) {
+          onNotify('پرونده ایجاد شد، اما عکس راننده بارگذاری نشد: ' + (photoCause instanceof Error ? photoCause.message : 'خطای نامشخص'), 'error');
+        }
+      }
       for (const file of files) {
         const extension = archiveFileExtension(file);
         if (!extension) { failedUploads += 1; continue; }
