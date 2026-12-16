@@ -285,11 +285,9 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
       const layoutToSave: LetterPrintLayoutConfig = 'profiles' in printLayout
         ? printLayout
         : { profiles: { a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout } };
-      const saveLayoutRpc = supabase.rpc as unknown as (
-        name: string,
-        args: { p_letter_id: string; p_layout: LetterPrintLayoutConfig },
-      ) => Promise<{ error: { message: string } | null }>;
-      const request = saveLayoutRpc('save_letter_print_layout', {
+      // Keep rpc bound to the Supabase client instance; extracting the method
+      // loses its internal REST client context and throws while reading "rest".
+      const request = supabase.rpc('save_letter_print_layout', {
         p_letter_id: letter.id,
         p_layout: layoutToSave,
       });
