@@ -7,6 +7,7 @@ import { formatNumber, formatPersianDate } from '@/lib/format';
 import { reviewLabelFor } from '@/lib/reviews';
 import { supabase } from '@/lib/supabase';
 import ImageLightbox from '@/components/ImageLightbox';
+import { toStorageProxyUrl } from '@/lib/storageProxy';
 
 type RecordsPageProps = {
   entity: EntityKey;
@@ -76,7 +77,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       if (!active || signedError || !signed) return;
       const urls: Record<string, string> = {};
       photos.forEach((photo, index) => {
-        const url = signed[index]?.signedUrl;
+        const url = toStorageProxyUrl(signed[index]?.signedUrl);
         if (photo.driver_id && url) urls[photo.driver_id] = url;
       });
       setDriverPhotoUrls(urls);
@@ -120,7 +121,12 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       window.alert('فایل مدرک باز نشد. دسترسی فایل را بررسی کنید.');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    const proxyUrl = toStorageProxyUrl(data.signedUrl);
+    if (!proxyUrl) {
+      window.alert('مسیر امن دریافت فایل در دسترس نیست.');
+      return;
+    }
+    window.open(proxyUrl, '_blank', 'noopener,noreferrer');
   }
 
   const normalizedQuery = query.trim().toLowerCase();
