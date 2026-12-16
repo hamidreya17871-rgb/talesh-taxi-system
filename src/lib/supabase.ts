@@ -66,7 +66,19 @@ export const supabaseFetch: typeof fetch = async (input, init) => {
     getProxyOrigin(),
   );
   proxyUrl.searchParams.set('url', target.toString());
-  return nativeFetch(new Request(proxyUrl, request));
+  // Rebuild the request explicitly: auth sign-in is a POST with a streamed body.
+  // Passing a Request as RequestInit can lose its body or fail on duplex handling.
+  const proxyInit: RequestInit & { duplex?: 'half' } = {
+    method: request.method,
+    headers: request.headers,
+    body: request.body,
+    signal: request.signal,
+    redirect: request.redirect,
+    credentials: request.credentials,
+    cache: 'no-store',
+    ...(request.body ? { duplex: 'half' } : {}),
+  };
+  return nativeFetch(new Request(proxyUrl, proxyInit));
 };
 
 export const supabase = createClient(
