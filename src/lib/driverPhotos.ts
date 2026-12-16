@@ -43,6 +43,8 @@ export async function uploadDriverPhoto(driverId: string, file: File): Promise<v
     throw saveError;
   }
 
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('driver-photo-updated'));
+
   if (previous?.storage_path && previous.storage_path !== path) {
     const { error: removeError } = await supabase.storage.from('driver-avatars').remove([previous.storage_path]);
     if (removeError) console.warn('Previous driver photo could not be removed:', removeError.message);
