@@ -280,7 +280,7 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   async function savePrintLayout() {
     if (!letter?.id || savingPrintLayout) return;
     setSavingPrintLayout(true);
-    let timeoutId: ReturnType<typeof window.setTimeout> | undefined;
+    let timeoutId: number | undefined;
     try {
       const layoutToSave: LetterPrintLayoutConfig = 'profiles' in printLayout
         ? printLayout
