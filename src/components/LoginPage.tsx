@@ -50,12 +50,33 @@ export default function LoginPage() {
     }
     setBusy(true);
     setError(null);
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: phoneToAccountEmail(normalizedPhone),
-      password,
-    });
-    if (signInError) setError(LOGIN_ERROR);
-    setBusy(false);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: phoneToAccountEmail(normalizedPhone),
+        password,
+      });
+      if (signInError) {
+        const code = 'code' in signInError && typeof signInError.code === 'string'
+          ? signInError.code
+          : '';
+        const status = 'status' in signInError && typeof signInError.status === 'number'
+          ? signInError.status
+          : 0;
+        if (code === 'invalid_credentials' || signInError.message.toLowerCase().includes('invalid login credentials')) {
+          setError(LOGIN_ERROR);
+        } else if (status === 0 || status >= 500 || /fetch|network|timeout/i.test(signInError.message)) {
+          setError(`ارتباط با سرور ورود برقرار نشد. لطفاً اتصال اینترنت را بررسی کنید. (${code || status || 'NETWORK'})`);
+        } else {
+          setError(`ورود انجام نشد؛ خطای سامانه: ${code || status || 'AUTH_ERROR'}`);
+        }
+      }
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? `خطای ارتباط هنگام ورود: ${cause.message.slice(0, 140)}`
+        : 'خطای پیش‌بینی‌نشده هنگام ورود به سامانه.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSetup(event: FormEvent<HTMLFormElement>) {
