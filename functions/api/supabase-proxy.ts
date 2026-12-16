@@ -12,7 +12,7 @@ const FORBIDDEN_HEADERS = new Set([
 ]);
 
 function isAllowedPath(pathname: string): boolean {
-  if (pathname.includes('\\\\') || pathname.includes('//')) return false;
+  if (pathname.includes('\\') || pathname.includes('//')) return false;
   return ALLOWED_PREFIXES.some(prefix => pathname.startsWith(prefix));
 }
 
