@@ -56,6 +56,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   const dateKeys = new Set(config.fields.filter(field => field.type === 'date').map(field => field.key));
   const [query, setQuery] = useState('');
   const [driverPhotoUrls, setDriverPhotoUrls] = useState<Record<string, string>>({});
+  const [driverPhotoStatus, setDriverPhotoStatus] = useState('');
   const [driverRoutes, setDriverRoutes] = useState<Record<string, string>>({});
   const [selectedPhoto, setSelectedPhoto] = useState<{ src: string; alt: string } | null>(null);
   const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
   useEffect(() => {
     if (entity !== 'drivers') {
       setDriverPhotoUrls({});
+      setDriverPhotoStatus('');
       return;
     }
     let active = true;
@@ -71,24 +73,37 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
       if (!active) return;
       if (error) {
         console.warn('Driver photo records could not be loaded:', error.message);
+        setDriverPhotoUrls({});
+        setDriverPhotoStatus('خطا در خواندن اطلاعات عکس رانندگان: ' + error.message);
         return;
       }
       const photos = (data ?? []).filter(item => item.driver_id && item.storage_path);
+      if (photos.length === 0) {
+        setDriverPhotoUrls({});
+        setDriverPhotoStatus('برای این حساب کاربری، رکورد عکس راننده از پایگاه داده دریافت نشد. دسترسی نقش کارشناس یا اتصال عکس را بررسی کنید.');
+        return;
+      }
+      let signingFailure = '';
       const signedPhotos = await Promise.all(photos.map(async photo => {
         const { data: signed, error: signedError } = await supabase.storage
           .from('driver-avatars')
           .createSignedUrl(photo.storage_path, 3600);
         if (signedError || !signed?.signedUrl) {
           console.warn('Driver photo could not be signed:', photo.driver_id, signedError?.message);
+          signingFailure = signedError?.message || 'لینک امن عکس ساخته نشد';
           return null;
         }
         const url = toStorageProxyUrl(signed.signedUrl);
+        if (!url) signingFailure = 'تبدیل لینک عکس به مسیر امن سایت ناموفق بود';
         return photo.driver_id && url ? [photo.driver_id, url] as const : null;
       }));
       if (!active) return;
       const urls: Record<string, string> = {};
       for (const entry of signedPhotos) if (entry) urls[entry[0]] = entry[1];
       setDriverPhotoUrls(urls);
+      setDriverPhotoStatus(Object.keys(urls).length
+        ? (signingFailure ? 'برخی عکس‌ها بارگذاری نشدند: ' + signingFailure : '')
+        : 'رکورد عکس دریافت شد، اما ساخت لینک امن تصویر ناموفق بود: ' + (signingFailure || 'خطای نامشخص'));
     };
     void loadPhotos();
     const refresh = () => { void loadPhotos(); };
@@ -189,6 +204,9 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
           </div>
         </div>
 
+        {entity === 'drivers' && driverPhotoStatus && (
+          <div role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{driverPhotoStatus}</div>
+        )}
         <div className="table-wrap overflow-auto">
           <table className="w-full whitespace-nowrap border-collapse text-sm">
             <thead>
@@ -212,7 +230,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
                   {entity === 'drivers' && (
                     <td className="border-b border-ink-200 px-2.5 py-2">
                       {driverPhotoUrls[record.id]
-                        ? <button type="button" className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500" title="برای مشاهده تصویر بزرگ‌تر لمس کنید" aria-label={'نمایش بزرگ تصویر ' + String(record.name ?? 'راننده')} onClick={() => setSelectedPhoto({ src: driverPhotoUrls[record.id], alt: 'تصویر ' + String(record.name ?? 'راننده') })}><img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/></button>
+                        ? <button type="button" className="rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500" title="برای مشاهده تصویر بزرگ‌تر لمس کنید" aria-label={'نمایش بزرگ تصویر ' + String(record.name ?? 'راننده')} onClick={() => setSelectedPhoto({ src: driverPhotoUrls[record.id], alt: 'تصویر ' + String(record.name ?? 'راننده') })}><img src={driverPhotoUrls[record.id]} alt={'تصویر ' + String(record.name ?? 'راننده')} onError={() => setDriverPhotoStatus('لینک عکس دریافت شد، اما مرورگر نتوانست تصویر را از پراکسی سایت بارگذاری کند. مسیر /api/storage-proxy و پاسخ Storage باید بررسی شود.')} className="h-11 w-11 rounded-full border border-ink-200 object-cover"/></button>
                         : <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-700"><span className="text-sm font-bold">{String(record.name ?? 'ر').trim().charAt(0) || 'ر'}</span></span>}
                     </td>
                   )}
