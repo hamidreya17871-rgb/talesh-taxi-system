@@ -150,6 +150,15 @@ export default function SingleDriverModal({ onClose, onCreated, onNotify }: Prop
               <input required maxLength={20} className="field-input" value={row} onChange={e => setRow(e.target.value)}/>
             </label>
             <div className="flex flex-col gap-2 sm:col-span-2">
+              <label className="text-xs text-ink-600" htmlFor="single-driver-photo">عکس پرسنلی راننده (JPG / PNG / WebP، حداکثر ۵ مگابایت)</label>
+              <input id="single-driver-photo" type="file" accept="image/jpeg,image/png,image/webp" className="field-input" onChange={event => {
+                const file = event.target.files?.[0] ?? null;
+                const validation = validateDriverPhoto(file);
+                if (validation) { setDriverPhoto(null); setError(validation); event.target.value = ''; return; }
+                setError(null);
+                setDriverPhoto(file);
+              }}/>
+              {driverPhoto && <p className="text-xs text-ink-600">عکس انتخاب‌شده: {driverPhoto.name}</p>}
               <label className="text-xs text-ink-600" htmlFor="single-driver-document-type">نوع مدارک پیوست</label>
               <select id="single-driver-document-type" className="field-input" value={documentType} onChange={e => setDocumentType(e.target.value as ArchiveDocumentType)}>
                 {ARCHIVE_DOCUMENT_TYPES.filter(type => ['identity','license','vehicle_card','insurance','other'].includes(type)).map(type => <option key={type} value={type}>{ARCHIVE_DOCUMENT_TYPE_LABELS[type]}</option>)}
