@@ -27,7 +27,7 @@ const nativeFetch = globalThis.fetch.bind(globalThis);
 const DEFAULT_WEB_PROXY_ORIGIN = 'https://talesh-taxi-system.pages.dev';
 
 function getProxyOrigin(): string {
-  const current = new URL(window.location.origin);
+  const current = new URL(window.location.href);
   const isCapacitorOrigin =
     current.protocol === 'capacitor:' ||
     (current.hostname === 'localhost' && !current.port);
