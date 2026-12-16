@@ -52,7 +52,8 @@ import { todayIso } from '@/lib/format';
 import { LICENSE_APPROVED_STATUS } from '@/lib/reviews';
 import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import type { Profile } from '@/lib/staff';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { uploadDriverPhoto } from '@/lib/driverPhotos';
 
 const GENERIC_ERROR = 'عملیات انجام نشد. لطفاً دوباره تلاش کنید.';
 
@@ -253,9 +254,10 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
   const pageLabel = page === 'news' ? 'اخبار' : page === 'correspondence' && profile.role !== 'driver' ? 'دبیرخانه' : navItems.find(item => item.key === page)?.label ?? '';
   const readOnly = profile.role === 'driver';
 
-  async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload): Promise<boolean> {
+  async function handleSave(entity: EntityKey, id: string | null, payload: RecordPayload, photoFile?: File | null): Promise<boolean> {
     try {
-      await saveRecord(entity, id, payload);
+      const saved = await saveRecord(entity, id, payload);
+      if (entity === 'drivers' && photoFile) await uploadDriverPhoto(saved.id, photoFile);
       showToast('اطلاعات با موفقیت ذخیره شد');
       setEditor(null);
       return true;
@@ -563,7 +565,7 @@ function Workspace({ profile, onSignOut }: { profile: Profile; onSignOut: () => 
           entity={editor.entity}
           record={editor.record}
           drivers={data.drivers}
-          onSave={payload => handleSave(editor.entity, editor.record?.id ?? null, payload)}
+          onSave={(payload, photoFile) => handleSave(editor.entity, editor.record?.id ?? null, payload, photoFile)}
           onClose={() => setEditor(null)}
         />
       )}
