@@ -44,7 +44,8 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [receipt, setReceipt] = useState<Partial<Report> | null>(null);\n  const [receiptCopied, setReceiptCopied] = useState(false);
+  const [receipt, setReceipt] = useState<Partial<Report> | null>(null);
+  const [receiptCopied, setReceiptCopied] = useState(false);
   const [trackingCode, setTrackingCode] = useState('');
   const [trackingResult, setTrackingResult] = useState<TrackingResult | null>(null);
   const [trackingBusy, setTrackingBusy] = useState(false);
