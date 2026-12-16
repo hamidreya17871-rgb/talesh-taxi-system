@@ -50,12 +50,16 @@ export async function onRequest({ request }: { request: Request }): Promise<Resp
   });
 
   try {
-    const upstream = await fetch(new Request(target.toString(), {
+    const upstreamInit: RequestInit & { duplex?: 'half' } = {
       method,
       headers,
       body: method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ? undefined : request.body,
       redirect: 'manual',
-    }));
+      ...(method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || !request.body
+        ? {}
+        : { duplex: 'half' }),
+    };
+    const upstream = await fetch(new Request(target.toString(), upstreamInit));
 
     const responseHeaders = new Headers();
     for (const name of [
