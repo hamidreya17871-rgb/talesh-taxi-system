@@ -211,9 +211,37 @@ export function openLetterPrintWindow(html: string): boolean {
   const previewStyle = parsed.createElement('style');
   previewStyle.textContent = '@media screen{html,body{width:100%!important;height:auto!important;min-height:100%}body{margin:0!important;padding:12px 0!important;box-sizing:border-box;overflow:auto!important;background:#e9eeeb!important}.page{margin:0 auto!important}}@media print{html,body{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff!important}body{overflow:visible!important}.page{zoom:1!important;margin:0!important;box-shadow:none!important}}';
   parsed.head.appendChild(previewStyle);
-  frame.srcdoc = '<!doctype html>\n' + parsed.documentElement.outerHTML;
   printButton.disabled = true;
   window.addEventListener('resize', setPreviewFit);
+  void (async () => {
+    // Resolve same-origin print assets in the application document first, then
+    // embed them into srcdoc. This avoids iframe-origin and Android WebView
+    // failures when the print preview tries to fetch the letterhead image.
+    await Promise.all(Array.from(parsed.images).map(async image => {
+      const source = image.getAttribute('src')?.trim();
+      if (!source || /^(data:|blob:)/i.test(source)) return;
+      const assetUrl = new URL(source, window.location.href);
+      if (assetUrl.origin !== window.location.origin) {
+        throw new Error('تصویر چاپ باید از دامنه خود سامانه دریافت شود: ' + (image.alt || assetUrl.pathname));
+      }
+      const response = await fetch(assetUrl.toString(), { credentials: 'same-origin', cache: 'force-cache' });
+      if (!response.ok) {
+        throw new Error('دریافت تصویر چاپ ناموفق بود (' + response.status + '): ' + (image.alt || assetUrl.pathname));
+      }
+      const blob = await response.blob();
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('تبدیل تصویر چاپ ناموفق بود.'));
+        reader.onerror = () => reject(new Error('خواندن تصویر چاپ ناموفق بود.'));
+        reader.readAsDataURL(blob);
+      });
+      image.setAttribute('src', dataUrl);
+    }));
+    frame.srcdoc = '<!doctype html>\\n' + parsed.documentElement.outerHTML;
+  })().catch(error => {
+    printButton.disabled = true;
+    window.alert(error instanceof Error ? error.message : 'آماده‌سازی تصویر چاپ ناموفق بود.');
+  });
   printButton.addEventListener('click', async () => {
     if (nativePrint?.print) {
       printButton.disabled = true;
