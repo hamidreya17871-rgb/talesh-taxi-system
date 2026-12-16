@@ -12,7 +12,7 @@ function allowedBucket(pathname: string): boolean {
   const segments = pathname.slice(prefix.length).split('/');
   try {
     const first = decodeURIComponent(segments[0] ?? '');
-    const bucket = first === 'sign' || first === 'list' ? decodeURIComponent(segments[1] ?? '') : first;
+    const bucket = ['sign', 'list', 'authenticated', 'public'].includes(first) ? decodeURIComponent(segments[1] ?? '') : first;
     return ALLOWED_BUCKETS.has(bucket);
   } catch {
     return false;
