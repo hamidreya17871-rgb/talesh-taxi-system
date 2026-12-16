@@ -108,7 +108,8 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
       reporter_phone: isCitizen ? reporterPhone.trim() : profile?.phone,
       created_at: new Date().toISOString(), status: 'ثبت‌شده',
     };
-    setReceipt(receiptData);\n    setReceiptCopied(false);
+    setReceipt(receiptData);
+    setReceiptCopied(false);
     setDescription(''); setTaxiRowNo(''); setPlate('');
     if (mode === 'driver') void load();
     setMessage('گزارش با موفقیت ثبت شد. کد پیگیری و رسید را نگهداری کنید.');
