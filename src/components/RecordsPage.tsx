@@ -67,7 +67,7 @@ export default function RecordsPage({ entity, records, readOnly = false, onCreat
     }
     let active = true;
     void (async () => {
-      const { data, error } = await supabase.from('profile_photos').select('driver_id, storage_path').not('driver_id', 'is', null);
+      const { data, error } = await supabase.from('driver_photos').select('driver_id, storage_path');
       if (!active || error || !data?.length) return;
       const photos = data.filter(item => item.driver_id && item.storage_path);
       if (!photos.length) return;
