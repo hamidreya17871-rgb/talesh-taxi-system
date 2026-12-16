@@ -278,20 +278,38 @@ export default function LetterFormModal({ letter, onSaved, onClose, onNotify, ma
   }
 
   async function savePrintLayout() {
-    if (!letter?.id) return;
+    if (!letter?.id || savingPrintLayout) return;
     setSavingPrintLayout(true);
-    const saveLayoutRpc = supabase.rpc as unknown as (name: string, args: { p_letter_id: string; p_layout: LetterPrintLayoutConfig }) => Promise<{ error: { message: string } | null }>;
-    const { error: layoutError } = await saveLayoutRpc('save_letter_print_layout', {
-      p_letter_id: letter.id,
-      p_layout: 'profiles' in printLayout ? printLayout : { profiles: { a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout } },
-    });
-    setSavingPrintLayout(false);
-    if (layoutError) {
-      onNotify(layoutError.message || 'ذخیره تنظیمات چاپ انجام نشد؛ سطح دسترسی را بررسی کنید.', 'error');
-      return;
+    let timeoutId: ReturnType<typeof window.setTimeout> | undefined;
+    try {
+      const layoutToSave: LetterPrintLayoutConfig = 'profiles' in printLayout
+        ? printLayout
+        : { profiles: { a4_letterhead: printLayout, a4_plain: printLayout, a5_letterhead: printLayout, a5_plain: printLayout } };
+      const saveLayoutRpc = supabase.rpc as unknown as (
+        name: string,
+        args: { p_letter_id: string; p_layout: LetterPrintLayoutConfig },
+      ) => Promise<{ error: { message: string } | null }>;
+      const request = saveLayoutRpc('save_letter_print_layout', {
+        p_letter_id: letter.id,
+        p_layout: layoutToSave,
+      });
+      const timeout = new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error('مهلت پاسخ سرور تمام شد. اتصال را بررسی کنید و سپس وضعیت ذخیره را دوباره بررسی کنید.')), 20000);
+      });
+      const { error: layoutError } = await Promise.race([request, timeout]);
+      if (layoutError) {
+        onNotify(layoutError.message || 'ذخیره تنظیمات چاپ انجام نشد؛ سطح دسترسی را بررسی کنید.', 'error');
+        return;
+      }
+      onNotify('تنظیمات چاپ فقط برای همین نامه ذخیره شد.');
+      onSaved();
+    } catch (saveError) {
+      const message = saveError instanceof Error ? saveError.message : 'خطای نامشخص هنگام ذخیره تنظیمات چاپ';
+      onNotify(`ذخیره تنظیمات چاپ ناموفق بود: ${message}`, 'error');
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      setSavingPrintLayout(false);
     }
-    onNotify('تنظیمات چاپ فقط برای همین نامه ذخیره شد.');
-    onSaved();
   }
 
   function normalizePrintNumber(value: string): string {
