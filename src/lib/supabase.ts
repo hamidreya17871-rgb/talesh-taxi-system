@@ -24,6 +24,16 @@ export const isSupabaseConfigured =
   isValidSupabaseUrl(supabaseUrl) && Boolean(supabasePublicKey);
 
 const nativeFetch = globalThis.fetch.bind(globalThis);
+const DEFAULT_WEB_PROXY_ORIGIN = 'https://talesh-taxi-system.pages.dev';
+
+function getProxyOrigin(): string {
+  const current = new URL(window.location.origin);
+  const isCapacitorOrigin =
+    current.protocol === 'capacitor:' ||
+    (current.hostname === 'localhost' && !current.port);
+  return import.meta.env.VITE_API_PROXY_ORIGIN?.trim() ||
+    (isCapacitorOrigin ? DEFAULT_WEB_PROXY_ORIGIN : current.origin);
+}
 
 /**
  * Route browser-side Supabase HTTP requests through same-origin Pages Functions.
@@ -53,7 +63,7 @@ export const supabaseFetch: typeof fetch = async (input, init) => {
   const isStorageRequest = target.pathname.startsWith('/storage/v1/object/');
   const proxyUrl = new URL(
     isStorageRequest ? '/api/storage-proxy' : '/api/supabase-proxy',
-    window.location.origin,
+    getProxyOrigin(),
   );
   proxyUrl.searchParams.set('url', target.toString());
   return nativeFetch(new Request(proxyUrl, request));
