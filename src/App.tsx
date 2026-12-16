@@ -52,7 +52,7 @@ import { todayIso } from '@/lib/format';
 import { LICENSE_APPROVED_STATUS } from '@/lib/reviews';
 import { LICENSE_PENDING_STATUS } from '@/lib/driverLicenses';
 import type { Profile } from '@/lib/staff';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { uploadDriverPhoto } from '@/lib/driverPhotos';
 
 const GENERIC_ERROR = 'عملیات انجام نشد. لطفاً دوباره تلاش کنید.';
