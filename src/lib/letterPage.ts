@@ -76,8 +76,8 @@ export function buildLetterPageHtml(title: string, input: LetterPageInput): stri
     layoutCss('.page .field-date,.page.plain .field-date', 'date'),
     layoutCss('.page .field-attachment,.page.plain .field-attachment', 'attachment'),
     layoutCss('.page .plain-motto-art,.page.plain .plain-motto-art', 'motto'),
-    // Only the editable text block moves. Signature and seal elements are siblings and remain fixed.
-    layoutCss('.page .content .letter-copy,.page.plain .content .letter-copy', 'content'),
+    // Move the text and its attached approval block as one flow; preserve the approval block's internal layout.
+    layoutCss('.page .content .letter-flow,.page.plain .content .letter-flow', 'content'),
   ].join('\\n');
   const plainMetaHtml = `<div class="field field-number plain-secretariat-number">${escapeHtml(plainNumberText)}</div><div class="field field-date plain-secretariat-date">${escapeHtml(dateText)}</div><div class="field field-attachment plain-secretariat-attachment">${escapeHtml(toPersianDigits(attachmentText))}</div>`;
 
