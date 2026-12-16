@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase, supabasePublicKey, supabaseUrl } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase, supabaseFetch, supabasePublicKey } from '@/lib/supabase';
 
 const GENERIC_ERROR = 'عملیات انجام نشد. لطفاً دوباره تلاش کنید.';
 
@@ -8,7 +8,7 @@ export async function callStaffApi<T>(action: string, body: Record<string, unkno
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token ?? anonKey;
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/manage-staff`, {
+  const response = await supabaseFetch('https://xrhzsafezpwdztjytkob.supabase.co/functions/v1/manage-staff', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
