@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { MapPin, MessageSquare, RefreshCw, Send, Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import TaxiLostItemsPanel from '@/components/TaxiLostItemsPanel';
 
 type Line = { id: string; name: string; code: string | null };
 type Station = { id: string; line_name: string; name: string; address: string | null; description: string | null; display_order: number };
@@ -168,6 +169,7 @@ export default function CitizenPortal() {
             );
           })}
         </section>
+        <TaxiLostItemsPanel mode="citizen" />
         <a href="/report.html" className="btn flex items-center justify-center gap-2"><MessageSquare size={17}/>ثبت گزارش یا شکایت شهروندی</a>
         <p className="text-center text-xs text-ink-500">سازمان تاکسیرانی شهرداری تالش</p>
       </div>
