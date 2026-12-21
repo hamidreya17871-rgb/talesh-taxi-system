@@ -172,9 +172,8 @@ async function sendProxyResponse(request, response, isStorage) {
         try {
           const redirectUrl = new URL(location, target);
           if (redirectUrl.origin === UPSTREAM_ORIGIN && isAllowedSupabasePath(redirectUrl.pathname)) {
-            const proxiedLocation = new URL('/api/supabase-proxy', incoming.origin);
-            proxiedLocation.searchParams.set('url', redirectUrl.toString());
-            responseHeaders.location = proxiedLocation.toString();
+            const proxiedLocation = new URLSearchParams({ url: redirectUrl.toString() });
+            responseHeaders.location = `/api/supabase-proxy?${proxiedLocation.toString()}`;
           } else {
             responseHeaders.location = location;
           }
