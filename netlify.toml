@@ -1,0 +1,27 @@
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/supabase-proxy"
+  to = "/.netlify/functions/supabase-proxy"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/storage-proxy"
+  to = "/.netlify/functions/storage-proxy"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
