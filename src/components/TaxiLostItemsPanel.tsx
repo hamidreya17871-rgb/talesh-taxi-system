@@ -11,7 +11,7 @@ type Report = {
   delivered_at: string | null; delivery_receipt_note: string | null; created_at: string;
 };
 type Props = { mode: 'citizen' | 'driver' | 'staff'; profile?: Profile };
-type TrackingResult = Pick<Report, 'receipt_code' | 'item_description' | 'status' | 'staff_note' | 'found_at' | 'delivered_at' | 'delivered_to' | 'delivery_receipt_note' | 'created_at'> & { updated_at: string | null };
+type TrackingResult = Pick<Report, 'receipt_code' | 'item_description' | 'status' | 'found_at' | 'delivered_at' | 'created_at'> & { updated_at: string | null };
 
 const statusOptions = ['ثبت‌شده','در حال بررسی','پیدا شده','آماده تحویل','تحویل شد','مختومه'];
 const toLocalInput = (date: Date) => {
@@ -181,9 +181,7 @@ export default function TaxiLostItemsPanel({ mode, profile }: Props) {
           <p className="mt-2 text-sm leading-7">شرح گزارش: {trackingResult.item_description}</p>
           <p className="mt-1 text-xs text-ink-600">آخرین به‌روزرسانی: {faDate(trackingResult.updated_at || trackingResult.created_at)}</p>
           {trackingResult.found_at && <p className="mt-2 text-sm font-semibold text-green-700">شیء پیدا شده است. برای هماهنگی تحویل با سازمان تاکسیرانی تماس بگیرید.</p>}
-          {trackingResult.staff_note && <p className="mt-2 rounded-lg bg-ink-50 p-2 text-sm">توضیح کارشناس: {trackingResult.staff_note}</p>}
-          {trackingResult.delivered_at && <p className="mt-2 text-sm">تاریخ تحویل: {faDate(trackingResult.delivered_at)} · تحویل‌گیرنده: {trackingResult.delivered_to || '—'}</p>}
-          {trackingResult.delivery_receipt_note && <p className="mt-1 text-sm">توضیحات رسید: {trackingResult.delivery_receipt_note}</p>}
+          {trackingResult.delivered_at && <p className="mt-2 text-sm">تاریخ تحویل: {faDate(trackingResult.delivered_at)}</p>}
         </article>}
       </section>}
 
